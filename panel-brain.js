@@ -225,19 +225,82 @@
   }
 
   /* ---------- Skills ---------- */
+  /* An on or off switch, like the ones under Switches */
+  function toggle(parent, on, label, onChange){
+    var b = el('button', 'p-switch');
+    b.type = 'button';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.setAttribute('aria-label', label);
+    b.appendChild(el('span', 'p-switch-knob'));
+    b.addEventListener('click', function(){ onChange(!on, b); });
+    parent.appendChild(b);
+    return b;
+  }
+  /* Paste several: one JSON paste, one press. The bot checks every item and answers for each one. */
+  var pasted = null, pasteText = '';
+  function drawPaste(w){
+    var pc = P.card(body, 'Paste several');
+    line(pc, 'p-note', 'Paste JSON like {"skills": [{"title": "How to ...", "when": "...", "steps": "...", "texting": true}], "style": ["..."]}. Each one gets the same checks as adding it by hand. One that is too long is refused, not cut, so you can fix it and paste it again.');
+    var box = el('textarea', 'p-input p-area');
+    box.setAttribute('aria-label', 'Skills to paste, as JSON');
+    box.spellcheck = false;
+    box.value = pasteText;
+    box.addEventListener('input', function(){ pasteText = box.value; });
+    pc.appendChild(box);
+    var pa = el('div', 'p-actions');
+    P.button(pa, 'Add them', 'main', function(b){
+      var data;
+      try{ data = JSON.parse(box.value); }catch(e){ P.say('That is not JSON the panel can read: ' + e.message, true); return; }
+      if(!data || typeof data !== 'object' || Array.isArray(data)){ P.say('Paste one object with "skills" and "style" lists.', true); return; }
+      P.press('skill_paste', { skills: data.skills || [], style: data.style || [] }, b).then(function(x){
+        if(!told(x, x.body.applies || 'Done.')){ return; }
+        pasted = x.body.results;
+        if(x.body.refused === 0){ pasteText = ''; }
+        w.skills = x.body.skills; w.style = x.body.style; if(x.body.texting){ w.texting = x.body.texting; }
+        drawSkills(w);
+      }).catch(function(){});
+    });
+    pc.appendChild(pa);
+    if(!pasted){ return; }
+    var got = pasted.filter(function(r){ return r.added; }).length;
+    line(pc, 'p-note p-outcome', 'Last paste: ' + got + ' added, ' + (pasted.length - got) + ' refused.');
+    var list = el('ul', 'p-rows');
+    pasted.forEach(function(r){
+      var li = el('li'), top = el('div', 'p-row-top');
+      top.appendChild(el('div', 'p-row-main', r.name));
+      top.appendChild(el('span', 'p-pill ' + (r.added ? 'ok' : 'bad'), r.added ? (r.texting ? 'added, texting on' : 'added') : 'refused'));
+      li.appendChild(top);
+      li.appendChild(el('div', 'p-row-sub', r.kind + (r.added ? '' : ': ' + r.why)));
+      list.appendChild(li);
+    });
+    pc.appendChild(list);
+  }
   function showSkills(){
     load('/panel/skills', function(w){ drawSkills(w); });
   }
   function drawSkills(w){
     body.textContent = '';
-    line(body, 'p-note', 'How-tos I saved after your jobs, and notes on how you like emails written. Agents read a how-to when a job fits, so there is nothing to run. Edits apply from the next job.');
+    line(body, 'p-note', 'How-tos I saved after your jobs, and notes on how you like emails written. Agents read a how-to when a job fits, so there is nothing to run. Edits apply from the next job. Turn on "Use when texting" for one the texting model should follow too.');
     if(!w.on){ line(body, 'p-row-meta', 'Learning new skills is switched off. The saved ones are still used.'); }
     if(!w.skills.length){ line(P.card(body, 'How-tos'), 'p-empty', 'Nothing learned yet.'); }
+    var tx = w.texting || { on: 0, chars: 0 };
+    if(w.skills.length){ line(body, 'p-row-meta', 'Used when texting: ' + tx.on + ' of ' + w.most.texting + ' how-tos, ' + tx.chars.toLocaleString('en-US') + ' of ' + w.most.texting_chars.toLocaleString('en-US') + ' characters.'); }
     w.skills.forEach(function(s){
       var c = P.card(body, s.title);
       line(c, 'p-site-line', 'Use when: ' + s.when);
       c.appendChild(el('div', 'p-mail-body', s.steps));
       line(c, 'p-row-meta', 'Saved ' + P.when(s.saved) + (s.task ? ' from task #' + s.task : '') + (s.edited ? ' · you edited it ' + P.when(s.edited) : ''));
+      var row = el('div', 'p-row-with-btn'), rowText = el('div');
+      rowText.appendChild(el('div', 'p-row-main', 'Use when texting'));
+      rowText.appendChild(el('div', 'p-row-sub', s.texting ? 'On: the texting model follows it too.' : 'Off: only agents read it.'));
+      row.appendChild(rowText);
+      toggle(row, s.texting, 'Use "' + s.title + '" when texting', function(want, b){
+        P.press('skill_edit', { slug: s.slug, texting: want }, b).then(function(x){
+          if(told(x, x.body.applies || 'Saved.')){ w.skills = x.body.skills; if(x.body.texting){ w.texting = x.body.texting; } drawSkills(w); }
+        }).catch(function(){});
+      });
+      c.appendChild(row);
       var a = el('div', 'p-actions');
       c.appendChild(a);
       P.button(a, 'Edit', '', function(){
@@ -281,6 +344,8 @@
       abox.appendChild(aa);
       ac.appendChild(abox);
     }
+
+    drawPaste(w);
 
     var c = P.card(body, 'Email style notes');
     if(w.style.length < w.most.style){
