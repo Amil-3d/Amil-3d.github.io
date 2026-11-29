@@ -99,7 +99,12 @@
     current = s.id;
     if(String(id || '').indexOf('/') < 0){ try{ history.replaceState(null, '', '#' + s.id); }catch(e){} }
     Array.prototype.forEach.call($('tabs').children, function(t){
-      if(t.dataset.id === s.id){ t.setAttribute('aria-current', 'page'); } else { t.removeAttribute('aria-current'); }
+      if(t.dataset.id === s.id){
+        t.setAttribute('aria-current', 'page');
+        /* on a phone the tab row can scroll sideways: keep the open tab in sight */
+        var bar = $('tabs');
+        if(bar.scrollWidth > bar.clientWidth){ bar.scrollLeft = Math.max(0, t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2); }
+      } else { t.removeAttribute('aria-current'); }
     });
     var view = $('view');
     view.textContent = '';
