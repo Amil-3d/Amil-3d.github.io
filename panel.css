@@ -304,14 +304,19 @@ html.p-book-open{overflow:hidden}
   .p-btn.p-book-tab[aria-pressed="true"]{border-bottom-color:var(--p-accent)}
 }
 
-/* section tabs, fixed to the bottom on a phone */
+/* section tabs, fixed to the bottom on a phone. When there are more than fit, the row scrolls sideways
+   (centered with auto margins, so the first tab can always be reached) */
 .p-tabs{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:flex-start;
   background:var(--p-surface);border-top:1.5px solid var(--p-rule);
   padding-bottom:env(safe-area-inset-bottom);
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
 }
+.p-tabs::-webkit-scrollbar{display:none}
+.p-tab:first-child{margin-left:auto}
+.p-tab:last-child{margin-right:auto}
 .p-tab{
-  flex:1;max-width:160px;min-height:var(--p-tabs-height);border:0;background:transparent;cursor:pointer;
+  flex:1 0 auto;padding:0 10px;max-width:160px;min-height:var(--p-tabs-height);border:0;background:transparent;cursor:pointer;
   font-family:var(--p-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--p-ink-3);border-top:2px solid transparent;
   -webkit-tap-highlight-color:transparent;transition:color .2s,border-color .25s var(--p-ease),background-color .2s;
 }
@@ -332,6 +337,7 @@ html.p-book-open{overflow:hidden}
     padding:64px 10px 10px;border-top:0;border-right:1.5px solid var(--p-rule)}
   .p-tab{flex:none;max-width:none;width:100%;min-height:var(--p-tap);padding:0 12px;text-align:left;font-size:13px;
     border-top:0;border-left:3px solid transparent;border-radius:var(--p-radius-small)}
+  .p-tab:first-child,.p-tab:last-child{margin:0}
   .p-tab:hover{color:var(--p-ink);border-left-color:var(--p-line-strong)}
   .p-tab[aria-current="page"]{background:var(--p-accent-soft);border-left-color:var(--p-accent)}
   #view .p-stack{display:flex;flex-wrap:wrap;align-items:flex-start}
@@ -457,3 +463,33 @@ a.p-pill{text-decoration:none}
 .p-misc-tags .p-pill{margin:0}
 .p-misc-list .p-row-top{flex-wrap:wrap;row-gap:2px}
 .p-misc-list .p-row-main{overflow-wrap:anywhere}
+
+/* Budget: the month's numbers, the balance chart, categories with their purchases */
+.p-budget-month{width:auto;max-width:220px;margin:0 0 12px}
+.p-budget-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 8px}
+.p-budget-num{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border:1px solid var(--p-line);background:var(--p-bg)}
+.p-budget-num strong{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.p-budget-num.bad strong{color:var(--p-bad)}
+.p-budget-chart-wrap{width:100%;margin:0 0 4px}
+.p-budget-chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.p-chart-grid{stroke:var(--p-line);stroke-width:1}
+.p-chart-zero{stroke:var(--p-bad);stroke-width:1;stroke-dasharray:2 3}
+.p-chart-label{fill:var(--p-ink-3);font-family:var(--p-mono);font-size:11px}
+.p-chart-line{fill:none;stroke:var(--p-accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.p-chart-area{fill:var(--p-accent-soft);opacity:.7}
+.p-chart-dot{fill:var(--p-accent);stroke:var(--p-surface);stroke-width:2}
+.p-chart-pace{stroke:var(--p-ink-3);stroke-width:1.5;stroke-dasharray:6 5}
+.p-chart-mark{stroke:var(--p-ink-2);stroke-width:1}
+.p-budget-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:var(--p-size-small);color:var(--p-ink-2)}
+.p-budget-key span::before{content:"";display:inline-block;width:18px;height:0;margin-right:6px;vertical-align:middle}
+.p-key-line::before{border-top:2.5px solid var(--p-accent)}
+.p-key-pace::before{border-top:1.5px dashed var(--p-ink-3)}
+.p-budget-read{min-height:1.5em}
+.p-budget-cat .p-meter{margin-top:6px}
+.p-budget-items{margin:8px 0 0;padding-left:12px;border-left:2px solid var(--p-line)}
+.p-budget-dollars{max-width:120px}
+@media (max-width:420px){
+  .p-budget-nums{gap:6px}
+  .p-budget-num{padding:8px}
+  .p-budget-num strong{font-size:16px}
+}
