@@ -62,6 +62,11 @@ No changes to any file in this repo.
 `assistant.html` is the public project page with the view-only private dashboard. `panel.html` is the control
 panel. Both hold no data, no keys and nothing private: after the login they ask the bot for everything.
 
+- `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: tabs at the
+  bottom (Home, Day, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
+  the same buttons as the panel, so every tap is in the log; it adds nothing to the bot. Rarely used parts (Brain,
+  Inside, Misc, the study library, the Ideas board) link to the full panel. In Safari, Share → Add to Home Screen
+  opens it full screen like an app.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
 - `panel.css` is the only stylesheet the panel uses. To reskin the panel, change the values at the top of that
   one file.
