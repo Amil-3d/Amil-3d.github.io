@@ -395,7 +395,7 @@ window.Pulse = (function(){
       if(!alive()){ return; }
       return opts.ask('/panel/pulse').then(function(r){
         if(!alive()){ return; }
-        if(r.status !== 200){ dot.className = 'pu-dot bad'; heard.textContent = 'The bot did not answer.'; return; }
+        if(r.status !== 200){ dot.className = 'pu-dot bad'; heard.textContent = r.status === 404 ? 'The bot has not been updated for this view yet.' : 'The bot did not answer.'; return; }
         var server = Date.parse(r.body.now);
         state.skew = isNaN(server) ? 0 : server - Date.now();
         state.got = Date.now();
