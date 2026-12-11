@@ -67,6 +67,10 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   the same buttons as the panel, so every tap is in the log. Rarely used parts (Brain,
   Inside, Misc, the study library, the Ideas board) link to the full panel. In Safari, Share → Add to Home Screen
   opens it full screen like an app.
+- On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
+  450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and a row of four tiles. 600px and up: Home, Day,
+  Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about 890 x 626): the tabs move
+  to a rail on the left so the short screen keeps its height. Phones 440px wide or less look as before.
 - `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
   due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
   finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
