@@ -603,3 +603,40 @@ button.btn{cursor:pointer;font-weight:400}
 .pf .stage.ringhost .sl img,.pf .stage.ringhost .sl video{animation:none}
 .ringhost.dragging .sl img{translate:none}
 .ringhost.dragging .xh{opacity:0}
+
+/* ---- livelier details ----
+   Theme switch, the live "Now" light, the hero dimension line, and the index thumbnails that play on hover.
+   The reduced-motion block above already switches every animation and transition here off. */
+
+/* theme switch: the new theme sweeps out from the ◐ button (View Transitions), or cross-fades where that is missing */
+html.flip::view-transition-old(root),html.flip::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.fade body,html.fade body *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
+
+/* "Now" gets a small status light, like the power LED on a board */
+.glance dt .live{display:inline-block;position:relative;width:6px;height:6px;margin-right:7px;vertical-align:1px;border-radius:50%;background:var(--accent)}
+.glance dt .live::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--accent);animation:ping 2.6s ease-out infinite}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}70%,100%{transform:scale(1.9);opacity:0}}
+
+/* hero: the dimension line draws itself out from the middle, the way a dimension goes onto a drawing */
+.pf .hero .dim i{animation:dimdraw .9s var(--ease) .55s both}
+.pf .hero .dim i:first-child{transform-origin:right center}
+.pf .hero .dim i:last-child{transform-origin:left center}
+@keyframes dimdraw{from{transform:scaleX(0)}to{transform:none}}
+
+/* index thumbnails: video badge, and the hover preview (flight clip or a flip through the photos) */
+.row .th{position:relative}
+.row .vb{position:absolute;left:6px;bottom:6px;z-index:2;padding:2px 5px;font-size:9px;line-height:1.3;font-weight:500;
+  background:var(--bg);color:var(--text);border:1px solid var(--line);transition:opacity .2s}
+.row .pv{position:absolute;inset:0;z-index:1;opacity:0;background:var(--surface);transition:opacity .25s ease}
+.row .pv.on{opacity:1}
+.row .pv img,.row .pv video{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;object-fit:cover;opacity:0;transition:opacity .35s ease}
+.row .pv img.cur,.row .pv video{opacity:1}
+.row .pvt{position:absolute;left:6px;bottom:6px;z-index:2;padding:2px 5px;font-size:9px;line-height:1.3;font-weight:500;
+  background:var(--accent);color:var(--on-accent);border:1px solid var(--accent)}
+.row.pv-on .vb{opacity:0}
+.pf .row:hover .th .pv img,.pf .row:hover .th .pv video{transform:none}
+@media(max-width:480px){.row .vb{font-size:8.5px;left:4px;bottom:4px;padding:1px 4px}}
+
+/* touch: a row answers the tap before the next page loads */
+@media (hover:none){.pf .row:active{background:var(--surface)}.pf .row:active::before{transform:scaleY(1)}}
+@media print{.row .vb,.row .pv{display:none}}
