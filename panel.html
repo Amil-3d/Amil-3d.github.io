@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- The whole panel is styled from this one file. Reskin the panel by changing it and nothing else. -->
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="pulse.css">
 </head>
 <body>
 
@@ -18,6 +19,7 @@
   <a class="p-brand" href="assistant.html">Assistant <span>panel</span></a>
   <span class="p-grow"></span>
   <span class="p-device" id="device"></span>
+  <button class="p-btn quiet p-theme" type="button" id="themebtn" aria-label="Switch between light and dark">&#9680;</button>
   <button class="p-btn quiet" type="button" id="signout" hidden>Sign out</button>
 </header>
 
@@ -44,7 +46,9 @@
 <nav class="p-tabs" id="tabs" aria-label="Panel sections" hidden></nav>
 
 <script src="assistant-login.js"></script>
+<script src="pulse.js"></script>
 <script src="panel.js"></script>
+<script src="panel-now.js"></script>
 <script src="panel-extras.js"></script>
 <script src="panel-daily.js"></script>
 <script src="panel-inside.js"></script>

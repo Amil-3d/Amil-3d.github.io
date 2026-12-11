@@ -3,7 +3,8 @@
      (assistant-login.js), and every value from the bot goes on the page as text, never as HTML.
    - Every button goes through the bot's one door for buttons (/panel/do/<name>), the same presses the full
      panel makes, so each one is in the panel's log and keeps every rule the bot holds (the send lock, his yes,
-     Pause Everything). This page adds no route and no button of its own.
+     Pause Everything). The Now part of Home (pulse.js, shared with the full panel) reads /panel/pulse and
+     uses the same buttons, plus snooze_set for check-ins.
    - Anything not here (Brain, Inside, Misc, the study library, the Ideas board) opens in the full panel. */
 (function(){
   'use strict';
@@ -318,6 +319,8 @@
       var p = tapCard(root, function(){ go('switches'); }, 'alert');
       add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, no email is sent and no check-ins go out. Tap to turn it back on.'));
     }
+    /* Now: the next deadline counting down, what is due, finals, what the assistant is doing, quick actions, texts */
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div')).lastChild, { ask: ask, press: press, compact: true, openChat: function(){ go('chat'); } }); }
     var dayBox = add(root, el('div', 'stack')).lastChild, tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div')).lastChild;
     skeleton(dayBox);
     var mailTile = tile(tiles, 'Waiting on you', '…', function(){ go('mail'); });
@@ -745,11 +748,12 @@
     openPanel.href = 'panel.html';
     add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, Study library, Ideas board, Misc, Budget editing')), icon('chev', 'chev'))));
     openPanel.style.color = 'inherit'; openPanel.style.textDecoration = 'none';
-    item('theme', 'Light or dark', 'Follows your phone unless you pick', function(){
+    item('theme', 'Light or dark', 'Follows your phone unless you pick', function(e){
+      if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
       var now = document.documentElement.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       var next = now === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
-      try{ localStorage.setItem('theme', next); }catch(e){}
+      try{ localStorage.setItem('theme', next); }catch(e2){}
       setThemeColor();
     });
     var outRow = add(root, el('div', 'btns')).lastChild;

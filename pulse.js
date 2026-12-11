@@ -1,0 +1,425 @@
+/* The "Now" view: what is due and how long is left, tests and finals, what the bot is doing, the newest texts,
+   today's slot and to-dos, and a few quick actions. Shared by the full panel (a section) and the phone page (Home).
+   - Holds no data and no key. It reads /panel/pulse and /panel/today after the login, and every value from the
+     bot goes on the page as text, never as HTML.
+   - Every button goes through the bot's one door (/panel/do/<name>), so each press is in the panel's log.
+     The ask buttons are the chat box: the same as texting the Assistant.
+   - Countdowns tick every second while the view is on screen; the data refreshes every minute and when the
+     page comes back into view. Motion stops under reduced motion and Save-Data. */
+window.Pulse = (function(){
+  'use strict';
+  var TZ = 'America/New_York';
+  var REFRESH = 60000;
+  var HOUR = 3600000, DAY = 24 * HOUR;
+  var calm = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+             !!(navigator.connection && navigator.connection.saveData);
+  if(calm){ document.documentElement.classList.add('calm'); }
+
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if(cls){ n.className = cls; }
+    if(text != null && text !== ''){ n.textContent = String(text); }
+    return n;
+  }
+  function add(parent){ for(var i = 1; i < arguments.length; i++){ if(arguments[i]){ parent.appendChild(arguments[i]); } } return parent; }
+  function fmt(date, opts){ opts.timeZone = TZ; return date.toLocaleString('en-US', opts); }
+  function clock(date){ return fmt(date, { hour: 'numeric', minute: '2-digit' }); }
+  function dayKey(date){ return fmt(date, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
+  function weekday(date){ return fmt(date, { weekday: 'short' }); }
+  function monthDay(date){ return fmt(date, { month: 'short', day: 'numeric' }); }
+  function pad(n){ return n < 10 ? '0' + n : String(n); }
+
+  /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" */
+  function dueWords(due, now){
+    var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(now))) / DAY);
+    var t = clock(due), late = due.getTime() > 0 && +fmt(due, { hour: 'numeric', hour12: false }) >= 17;
+    if(gap === 0){ return (late ? 'Tonight ' : 'Today ') + t; }
+    if(gap === 1){ return 'Tomorrow ' + t; }
+    if(gap > 1 && gap < 7){ return weekday(due) + ' ' + t; }
+    return monthDay(due) + ' ' + t;
+  }
+  /* time left as words: "2d 4h", "3h 12m", "12m 08s" (seconds only in the last hour) */
+  function left(ms){
+    if(ms <= 0){ return 'Past due'; }
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if(d >= 1){ return d + 'd ' + h + 'h'; }
+    if(h >= 1){ return h + 'h ' + pad(m) + 'm'; }
+    return m + 'm ' + pad(s % 60) + 's';
+  }
+  function tone(ms, done){
+    if(done){ return 'tone-done'; }
+    if(ms < 6 * HOUR){ return 'tone-bad'; }
+    if(ms < DAY){ return 'tone-warn'; }
+    return 'tone-ok';
+  }
+  function ago(ms){
+    var s = Math.max(0, Math.round(ms / 1000));
+    if(s < 45){ return 'just now'; }
+    if(s < 3600){ return Math.round(s / 60) + ' min ago'; }
+    if(s < 86400){ return Math.round(s / 3600) + ' h ago'; }
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function card(parent, title, i, more){
+    var c = add(parent, el('section', 'pu-card' + (calm ? '' : ' pu-in'))).lastChild;
+    c.style.setProperty('--i', i || 0);
+    var h = add(c, el('h2', 'pu-h')).lastChild;
+    add(h, el('span', '', title));
+    if(more){ add(h, el('span', 'pu-grow')); var b = add(h, el('button', '', more[0])).lastChild; b.type = 'button'; b.addEventListener('click', more[1]); }
+    return c;
+  }
+
+  /* The circle wipe for the light/dark switch, from the element that was tapped */
+  function flipTheme(from, after){
+    var root = document.documentElement;
+    var cur = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    function apply(){
+      root.setAttribute('data-theme', next);
+      try{ localStorage.setItem('theme', next); }catch(e){}
+      if(after){ after(next); }
+    }
+    if(calm || !from){ apply(); return; }
+    if(document.startViewTransition){
+      var r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      var R = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      root.classList.add('flip');
+      var vt = document.startViewTransition(apply);
+      vt.ready.then(function(){
+        root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' });
+      }).catch(function(){});
+      vt.finished.then(function(){ root.classList.remove('flip'); }, function(){ root.classList.remove('flip'); });
+      return;
+    }
+    root.classList.add('fade');
+    apply();
+    setTimeout(function(){ root.classList.remove('fade'); }, 450);
+  }
+
+  /* ------------------------------------------------------------------
+     mount(root, opts): draws the view into root and keeps it live.
+     opts.ask(path) and opts.press(name, args, btn) are the page's own (they handle the login).
+     opts.openChat() opens the page's chat; opts.openDay() its day view; opts.wide uses two columns on a desk.
+     opts.compact keeps it short (the phone's Home). Returns a stop() function.
+     ------------------------------------------------------------------ */
+  function mount(root, opts){
+    var wrap = add(root, el('div', 'pu' + (opts.wide ? ' wide' : ''))).lastChild;
+    var live = add(wrap, el('div', 'pu-live')).lastChild;
+    var colA = add(wrap, el('div', 'pu-col')).lastChild, colB = add(wrap, el('div', 'pu-col')).lastChild;
+    var dot = el('span', 'pu-dot'), nowText = el('strong'), heard = el('span');
+    add(live, dot, nowText, heard);
+    var slots = {
+      hero: add(colA, el('div')).lastChild, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
+      today: opts.compact ? null : add(colA, el('div')).lastChild,
+      doing: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
+    };
+    var state = { data: null, skew: 0, got: 0, ticking: [], first: true, showAll: false, timer: null, tick: null, stopped: false };
+    nowText.textContent = 'Loading';
+
+    function now(){ return new Date(Date.now() + state.skew); }
+    function alive(){ return !state.stopped && wrap.isConnected; }
+
+    /* ---------- the second hand ---------- */
+    function tick(){
+      if(!alive()){ stop(); return; }
+      var n = now();
+      nowText.textContent = fmt(n, { weekday: 'short', hour: 'numeric', minute: '2-digit', second: calm ? undefined : '2-digit' });
+      heard.textContent = state.got ? 'Updated ' + ago(Date.now() - state.got) : '';
+      state.ticking.forEach(function(f){ f(n); });
+    }
+
+    /* ---------- the next deadline, large ---------- */
+    function hero(items){
+      slots.hero.textContent = '';
+      var next = items.filter(function(d){ return !d.done && new Date(d.due) > now(); })[0];
+      if(!next){ return; }
+      var due = new Date(next.due), c = card(slots.hero, 'Next due', 0);
+      c.classList.add('pu-hero');
+      var count = add(c, el('div', 'pu-count')).lastChild;
+      add(c, el('p', 'pu-what', next.title));
+      add(c, el('p', 'pu-sub', next.course + ' · ' + dueWords(due, now()) + (next.lockdown ? ' · LockDown Browser' : '')));
+      var bar = add(c, el('div', 'pu-bar')).lastChild, fill = add(bar, el('i')).lastChild;
+      var last = '';
+      state.ticking.push(function(n){
+        var ms = due - n, t = tone(ms, false);
+        if(t !== last){ c.classList.remove('tone-ok', 'tone-warn', 'tone-bad'); c.classList.add(t); last = t; }
+        c.classList.toggle('hot', ms > 0 && ms < HOUR);
+        var words = left(ms), parts = words.split(' ');
+        count.textContent = '';
+        parts.forEach(function(p, i){
+          var num = p.replace(/[a-z]+$/, ''), unit = p.slice(num.length);
+          add(count, document.createTextNode((i ? ' ' : '') + num));
+          if(unit){ add(count, el('small', '', unit)); }
+        });
+        /* the bar shows the last day running out: full a day ahead, empty at the deadline */
+        fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, ms / DAY)).toFixed(4) + ')';
+      });
+    }
+
+    /* ---------- every deadline in the next days ---------- */
+    function deadlines(d){
+      slots.due.textContent = '';
+      var c = card(slots.due, 'Deadlines', 1);
+      if(d && d.error){ add(c, el('p', 'pu-empty', 'Canvas could not be read just now.')); return; }
+      if(!d || !d.on){ add(c, el('p', 'pu-empty', 'No Canvas feed is connected to the bot.')); return; }
+      var items = d.items || [];
+      if(!items.length){ add(c, el('p', 'pu-empty', 'Nothing due on Canvas in the next 10 days.')); return; }
+      var limit = opts.compact && !state.showAll ? 5 : items.length, shown = items.slice(0, limit), group = '', list = null;
+      shown.forEach(function(item){
+        var due = new Date(item.due), n = now();
+        var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(n))) / DAY);
+        var g = gap < 0 ? 'Earlier' : gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap < 7 ? 'This week' : 'Later';
+        if(g !== group){ group = g; add(c, el('p', 'pu-group', g)); list = add(c, el('ul', 'pu-list')).lastChild; }
+        var row = add(list, el('li', 'pu-row')).lastChild;
+        add(row, el('span', 'pu-chip', item.course || 'VT'));
+        var t = add(row, el('div', 'pu-title', item.title)).lastChild;
+        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + (item.lockdown ? ' · LockDown Browser' : '') +
+          (item.done === true ? ' · checked off' : '')));
+        var l = add(row, el('div', 'pu-left')).lastChild, lastTone = '';
+        function paint(nn){
+          var ms = due - nn, tn = tone(ms, item.done === true);
+          if(tn !== lastTone){ row.classList.remove('tone-ok', 'tone-warn', 'tone-bad', 'tone-done'); row.classList.add(tn); lastTone = tn; }
+          l.textContent = item.done === true ? 'Done' : left(ms);
+        }
+        paint(n);
+        state.ticking.push(paint);
+      });
+      if(items.length > limit){
+        var more = add(c, el('button', 'pu-more', '+ ' + (items.length - limit) + ' more')).lastChild;
+        more.type = 'button';
+        more.addEventListener('click', function(){ state.showAll = true; deadlines(d); });
+      }
+    }
+
+    /* ---------- tests and finals ---------- */
+    function tests(list){
+      slots.tests.textContent = '';
+      if(!Array.isArray(list) || !list.length){ return; }
+      var finals = list.filter(function(t){ return t.final; });
+      var show = (finals.length ? finals : list).slice(0, opts.compact ? 4 : 8);
+      var c = card(slots.tests, finals.length ? 'Finals' : 'Tests ahead', 2);
+      var tiles = add(c, el('div', 'pu-tiles')).lastChild;
+      show.forEach(function(t){
+        /* a test with no time counts down to the start of its day */
+        var at = new Date(t.date + 'T' + (t.time || '00:00') + ':00'), offset = fmt(at, { timeZoneName: 'shortOffset' }).split('GMT')[1] || '-5';
+        var sign = offset[0] === '+' ? '+' : '-', hh = offset.replace(/^[+-]/, '').split(':');
+        at = new Date(t.date + 'T' + (t.time || '00:00') + ':00' + sign + pad(+hh[0] || 0) + ':' + (hh[1] || '00'));
+        var tile = add(tiles, el('div', 'pu-tile')).lastChild;
+        add(tile, el('span', 'pu-chip', t.class));
+        var big = add(tile, el('b')).lastChild;
+        add(tile, el('span', '', t.title));
+        add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) : '')));
+        var lastTone = '';
+        function paint(n){
+          var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 3 days */
+          if(tn !== lastTone){ tile.classList.remove('tone-ok', 'tone-warn', 'tone-bad'); tile.classList.add(tn); lastTone = tn; }
+          if(t.time){ big.textContent = ms > 0 ? left(ms) : 'Now'; }
+          else{
+            var days = Math.round((new Date(t.date) - new Date(dayKey(n).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2'))) / DAY);
+            big.textContent = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : days + ' days';
+          }
+        }
+        paint(now());
+        state.ticking.push(paint);
+      });
+    }
+
+    /* ---------- what the bot is doing ---------- */
+    function doing(d){
+      slots.doing.textContent = '';
+      var c = card(slots.doing, 'The assistant right now', 3);
+      var list = add(c, el('ul', 'pu-doing')).lastChild, busy = false;
+      function line(kind, text, sub){
+        var li = add(list, el('li')).lastChild;
+        add(li, el('span', 'pu-dot ' + kind));
+        var p = add(li, el('p', '', text)).lastChild;
+        if(sub){ add(p, el('small', '', sub)); }
+        return p;
+      }
+      if(!d){ add(c, el('p', 'pu-empty', 'The bot did not answer.')); return; }
+      if(d.paused){ line('bad', 'Everything is paused.', 'No jobs start, no email goes out and no check-ins are sent.'); }
+      (Array.isArray(d.jobs) ? d.jobs : []).forEach(function(j){
+        busy = busy || j.status === 'running';
+        line(j.status === 'running' ? 'busy' : 'off', (j.status === 'running' ? 'Working on: ' : 'Waiting on you: ') + j.job,
+          '#' + j.n + ' · ' + j.kind + (j.waiting_on ? ' · ' + j.waiting_on : '') + (j.since ? ' · since ' + j.since.slice(11) : ''));
+      });
+      (Array.isArray(d.long_jobs) ? d.long_jobs : []).forEach(function(j){
+        busy = true;
+        line('busy', 'Long job in the Claude app: ' + j.title, j.status === 'late' ? 'Taking longer than usual' : 'Asked ' + (j.at || '').slice(11));
+      });
+      if(d.chat === true){ busy = true; line('busy', 'Answering your chat message.'); }
+      var hb = d.heartbeat;
+      if(hb && !hb.error){
+        if(hb.snoozed_until){
+          var until = new Date(hb.snoozed_until);
+          line('off', 'Check-ins snoozed until ' + clock(until) + '.', 'Reminders and urgent texts still come.');
+        }
+        var latest = hb.latest, next = new Date(hb.next);
+        var nxt = line(hb.mode === 'off' ? 'off' : '', hb.mode === 'off' ? 'Check-ins are off.' : 'Next check-in look in …',
+          hb.counts ? (hb.counts.texted || 0) + ' texted · ' + (hb.counts.quiet || 0) + ' quiet · ' + (hb.counts.held || 0) + ' held today' : '');
+        if(hb.mode !== 'off'){
+          var first = nxt.firstChild;
+          state.ticking.push(function(n){ first.textContent = 'Next check-in look ' + (next - n > 0 ? 'in ' + left(next - n) : 'now'); });
+        }
+        if(latest){
+          var p = line(latest.kind === 'sent' ? '' : 'off', 'Last look ' + latest.run + ': ' + (latest.kind === 'sent' ? 'texted you' :
+            latest.kind === 'held' ? 'held a text back' : latest.kind === 'quiet' ? 'stayed quiet' : (latest.did || 'no record')), '');
+          var why = latest.text || latest.why;
+          if(why){ add(p, el('div', 'pu-why', why)); }
+        }
+      } else if(hb && hb.error){ line('off', 'The check-in log could not be read just now.'); }
+      if(!busy && !d.paused){ list.insertBefore(add(el('li'), el('span', 'pu-dot'), add(el('p', '', 'Idle and watching.'), el('small', '', 'Nothing running right now.'))), list.firstChild); }
+      dot.className = 'pu-dot' + (d.paused ? ' bad' : busy ? ' busy' : '');
+    }
+
+    /* ---------- recent texts ---------- */
+    function texts(list){
+      slots.texts.textContent = '';
+      var c = card(slots.texts, 'Recent texts', 5, opts.openChat ? ['Chat', opts.openChat] : null);
+      if(!Array.isArray(list)){ add(c, el('p', 'pu-empty', 'Your texts could not be read just now.')); return; }
+      if(!list.length){ add(c, el('p', 'pu-empty', 'No texts yet.')); return; }
+      var thread = add(c, el('div', 'pu-thread')).lastChild;
+      list.slice(0, opts.compact ? 4 : 8).reverse().forEach(function(m){
+        var b = add(thread, el('div', 'pu-msg' + (m.from === 'you' ? ' you' : ''))).lastChild;
+        var t = add(b, el('time', '', (m.from === 'you' ? 'You' : 'Assistant'))).lastChild, at = new Date(m.at);
+        state.ticking.push(function(n){ t.textContent = (m.from === 'you' ? 'You · ' : 'Assistant · ') + ago(n - at); });
+        b.appendChild(document.createTextNode(m.text || (m.media ? '(a picture or file)' : '')));
+      });
+    }
+
+    /* ---------- quick actions ---------- */
+    function actions(d){
+      slots.acts.textContent = '';
+      var c = card(slots.acts, 'Quick actions', 4), row = add(c, el('div', 'pu-acts')).lastChild, said = el('p', 'pu-said');
+      function act(text, cls, run){ var b = add(row, el('button', 'pu-act' + (cls ? ' ' + cls : ''), text)).lastChild; b.type = 'button'; b.addEventListener('click', function(){ run(b); }); return b; }
+      function tell(text, bad){ said.textContent = text; said.className = 'pu-said' + (bad ? ' bad' : ''); }
+      function askIt(text){
+        return function(b){
+          tell('Asking…');
+          opts.press('chat_send', { text: text }, b).then(function(r){
+            if(r.status === 200 && r.body.started !== false){ tell('Asked. The answer shows up in Chat.'); if(opts.openChat){ setTimeout(opts.openChat, 500); } }
+            else{ tell(r.body.why ? 'Not sent: ' + r.body.why + '.' : 'That did not work.', true); }
+          }).catch(function(){ tell('The bot did not answer.', true); });
+        };
+      }
+      act('What is due tonight?', 'main', askIt('What is due tonight, and what should I do first?'));
+      act('Plan my next 3 hours', '', askIt('Plan my next 3 hours around what is due soonest.'));
+      act('Add a to-do', '', function(){ form.hidden = !form.hidden; if(!form.hidden){ input.focus(); } });
+      var hb = d && d.heartbeat, snoozed = hb && !hb.error && hb.snoozed_until;
+      function snooze(hours){
+        return function(b){
+          opts.press('snooze_set', { hours: hours }, b).then(function(r){
+            if(r.status === 200 && r.body.ok){ tell(hours ? 'Check-ins snoozed for ' + hours + ' hour' + (hours === 1 ? '' : 's') + '.' : 'Check-ins are back on.'); refresh(); }
+            else{ tell('That did not work' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
+          }).catch(function(){ tell('The bot did not answer.', true); });
+        };
+      }
+      if(snoozed){ act('Check-ins back on', '', snooze(0)); }
+      else{ act('Snooze check-ins 1h', '', snooze(1)); act('2h', '', snooze(2)); }
+      var form = add(c, el('form', 'pu-add')).lastChild, input = add(form, el('input')).lastChild;
+      form.hidden = true;
+      input.placeholder = 'New to-do for today';
+      input.maxLength = 200;
+      input.setAttribute('aria-label', 'New to-do for today');
+      var addBtn = add(form, el('button', 'pu-act main', 'Add')).lastChild;
+      addBtn.type = 'submit';
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        var text = input.value.trim();
+        if(!text){ return; }
+        opts.press('todo_add', { item: text, day: dayKey(now()).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2') }, addBtn).then(function(r){
+          if(r.status === 200 && r.body.ok !== false){ input.value = ''; form.hidden = true; tell('Added to today.'); if(slots.today){ today(); } }
+          else{ tell('Not added' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
+        }).catch(function(){ tell('The bot did not answer.', true); });
+      });
+      c.appendChild(said);
+    }
+
+    /* ---------- today: the slot right now and the open to-dos (the full panel only) ---------- */
+    function today(){
+      if(!slots.today){ return; }
+      opts.ask('/panel/today').then(function(r){
+        if(!alive()){ return; }
+        slots.today.textContent = '';
+        if(r.status !== 200){ return; }
+        var t = r.body, c = card(slots.today, 'Today', 2, opts.openDay ? ['Open', opts.openDay] : null);
+        if(Array.isArray(t.slots) && t.now_slot >= 0 && t.slots[t.now_slot]){
+          var s = t.slots[t.now_slot], name = (Array.isArray(t.key) ? t.key : []).filter(function(k){ return k.code === s.value; })[0];
+          var gaps = t.slots.slice(0, t.now_slot).filter(function(x){ return !x.value; }).length;
+          var top = add(c, el('div', 'pu-now-slot')).lastChild;
+          add(top, el('strong', '', s.value ? s.value + (name ? ' · ' + name.name : '') : 'Nothing logged for now'));
+          add(top, el('span', 'pu-muted', s.time + (gaps ? ' · ' + gaps + ' empty slot' + (gaps === 1 ? '' : 's') + ' so far' : ' · no gaps')));
+        }
+        if(Array.isArray(t.todos)){
+          var open = t.todos.filter(function(i){ return i.open; });
+          add(c, el('p', 'pu-group', 'To-dos · ' + (open.length ? open.length + ' open' : 'all done')));
+          var list = add(c, el('div')).lastChild;
+          t.todos.slice(0, 12).forEach(function(item){
+            var row = add(list, el('div', 'pu-todo' + (item.open ? '' : ' done'))).lastChild;
+            var box = add(row, el('button', 'pu-check' + (item.open ? '' : ' on'))).lastChild;
+            box.type = 'button';
+            box.setAttribute('aria-label', (item.open ? 'Check off ' : 'Uncheck ') + item.text);
+            add(row, el('span', '', item.text));
+            box.addEventListener('click', function(){
+              opts.press('todo_check', { day: t.day, item: item.text, done: item.open }, box).then(function(r){
+                if(r.status === 200 && r.body.ok !== false){
+                  item.open = !item.open;
+                  row.classList.toggle('done', !item.open); box.classList.toggle('on', !item.open);
+                  if(!calm){ row.classList.remove('pu-flash'); void row.offsetWidth; row.classList.add('pu-flash'); }
+                }
+              }).catch(function(){});
+            });
+          });
+          if(!t.todos.length){ add(list, el('p', 'pu-empty', 'Nothing on the list today.')); }
+        }
+      }).catch(function(){});
+    }
+
+    /* ---------- loading ---------- */
+    function draw(body){
+      state.ticking = [];
+      state.data = body;
+      var items = body.deadlines && Array.isArray(body.deadlines.items) ? body.deadlines.items : [];
+      hero(items);
+      deadlines(body.deadlines);
+      tests(body.tests);
+      doing(body.doing);
+      actions(body.doing);
+      texts(body.texts);
+      if(state.first){ today(); }
+      state.first = false;
+      if(!calm){ wrap.querySelectorAll('.pu-in').forEach(function(n){ n.classList.remove('pu-in'); }); }
+      tick();
+    }
+    function refresh(){
+      if(!alive()){ return; }
+      return opts.ask('/panel/pulse').then(function(r){
+        if(!alive()){ return; }
+        if(r.status !== 200){ dot.className = 'pu-dot bad'; heard.textContent = r.status === 404 ? 'The bot has not been updated for this view yet.' : 'The bot did not answer.'; return; }
+        var server = Date.parse(r.body.now);
+        state.skew = isNaN(server) ? 0 : server - Date.now();
+        state.got = Date.now();
+        if(state.first){ draw(r.body); return; }
+        /* later refreshes redraw without the rise-in, keeping the page where it is */
+        var y = window.scrollY;
+        draw(r.body);
+        window.scrollTo(0, y);
+      }).catch(function(e){
+        if(alive() && e && e.message !== 'signed out'){ dot.className = 'pu-dot bad'; heard.textContent = 'The bot did not answer. Trying again in a minute.'; }
+      });
+    }
+    function visible(){ if(document.visibilityState === 'visible' && alive() && Date.now() - state.got > 20000){ refresh(); } }
+    function stop(){
+      state.stopped = true;
+      clearInterval(state.tick); clearInterval(state.timer);
+      document.removeEventListener('visibilitychange', visible);
+    }
+    document.addEventListener('visibilitychange', visible);
+    state.tick = setInterval(function(){ if(document.visibilityState === 'visible'){ tick(); } }, 1000);
+    state.timer = setInterval(function(){ if(document.visibilityState === 'visible'){ refresh(); } }, REFRESH);
+    refresh();
+    return stop;
+  }
+
+  return { mount: mount, flipTheme: flipTheme, left: left, dueWords: dueWords };
+})();

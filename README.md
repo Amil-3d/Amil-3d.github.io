@@ -64,9 +64,16 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: tabs at the
   bottom (Home, Day, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
-  the same buttons as the panel, so every tap is in the log; it adds nothing to the bot. Rarely used parts (Brain,
+  the same buttons as the panel, so every tap is in the log. Rarely used parts (Brain,
   Inside, Misc, the study library, the Ideas board) link to the full panel. In Safari, Share → Add to Home Screen
   opens it full screen like an app.
+- `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
+  due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
+  finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
+  the newest texts, today's slot and to-dos, and quick actions (ask the chat, add a to-do, snooze check-ins).
+  It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
+  `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
+  light/dark circle wipe. Motion stops under reduced motion and Save-Data.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
 - `panel.css` is the only stylesheet the panel uses. To reskin the panel, change the values at the top of that
   one file.
@@ -76,7 +83,7 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   Spend (today, credits left, the caps) and Logins (Canvas, Outlook, Google, with a way to fix each).
 - `panel-brain.js` is the Brain section: Memory (fix or delete a line, undo, put a file back from a daily copy),
   Recipes (edit, run now, delete) and Skills (add, edit or delete how-tos and email style notes).
-- `panel-daily.js` is the Assistant section: Today (tracker row and to-dos, the view the panel opens on), Chat, Morning, Jobs (long jobs in the Claude app),
+- `panel-daily.js` is the Assistant section: Today (tracker row and to-dos), Chat, Morning, Jobs (long jobs in the Claude app),
   Waiting on you (drafts) and Switches (with Pause Everything). It has no styles of its own.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, pages in the middle, with search and add a file) and Cards (flashcard
