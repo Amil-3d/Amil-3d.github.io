@@ -388,6 +388,8 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
   body .pu.wide > .pu-live{grid-column:1 / -1}
   body .pu.wide > .pu-col{display:flex;flex-direction:column;gap:14px;min-width:0}
   .pg-money > .tiles{grid-template-columns:1fr 1fr}
+  /* Day: the to-dos stay in view while the tracker scrolls beside them */
+  .pg-day > .card:not(:last-child){position:sticky;top:calc(var(--top) + 56px)}
 }
 
 @media (min-width:700px){
