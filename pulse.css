@@ -1,0 +1,154 @@
+/* The "Now" view (pulse.js), shared by the full panel (panel.html) and the phone page (phone.html).
+   It reads each page's own colors, so it looks right on both: the panel's --p-* values first, then the phone's.
+   Urgency colors: red under 6 hours, amber under a day, green after that, grey once it is done.
+   Everything that moves stops under prefers-reduced-motion and Save-Data (html.calm). */
+.pu{
+  --u-bg:var(--p-bg,var(--bg)); --u-surface:var(--p-surface,var(--surface)); --u-hair:var(--p-line,var(--hair));
+  --u-rule:var(--p-rule,var(--line)); --u-ink:var(--p-ink,var(--ink)); --u-ink-2:var(--p-ink-2,var(--ink-2));
+  --u-ink-3:var(--p-ink-3,var(--ink-3)); --u-accent:var(--p-accent,var(--accent)); --u-accent-soft:var(--p-accent-soft,var(--accent-soft));
+  --u-on-accent:var(--p-on-accent,var(--on-accent)); --u-bad:var(--p-bad,var(--bad)); --u-bad-soft:var(--p-bad-soft,var(--bad-soft));
+  --u-warn:#a16207; --u-warn-soft:#f6ecd2;
+  --u-mono:var(--p-mono,var(--mono)); --u-sans:var(--p-sans,var(--sans)); --u-ease:var(--p-ease,var(--ease));
+  display:flex;flex-direction:column;gap:14px;min-width:0
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .pu{--u-warn:#f2c14e;--u-warn-soft:#2b2410} }
+:root[data-theme="dark"] .pu{--u-warn:#f2c14e;--u-warn-soft:#2b2410}
+
+.pu-card{background:var(--u-surface);border:1px solid var(--u-rule);padding:16px 18px;min-width:0;position:relative}
+.pu-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--u-mono);font-size:11px;font-weight:500;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--u-ink-3)}
+.pu-h .pu-grow{flex:1}
+.pu-h button{all:unset;cursor:pointer;color:var(--u-accent);font:inherit;letter-spacing:inherit;padding:4px 0}
+.pu-h button:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
+.pu-muted{color:var(--u-ink-3)}
+.pu-empty{margin:0;color:var(--u-ink-3);font-size:14px}
+
+/* the live strip at the top: a status light, the clock, when it last heard from the bot */
+.pu-live{display:flex;align-items:center;gap:10px;font-family:var(--u-mono);font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--u-ink-3);flex-wrap:wrap}
+.pu-live strong{color:var(--u-ink);font-weight:600;letter-spacing:.02em}
+.pu-dot{display:inline-block;position:relative;width:7px;height:7px;border-radius:50%;background:var(--u-accent);flex:none}
+.pu-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid currentColor;color:var(--u-accent);
+  animation:pu-ping 2.6s ease-out infinite}
+.pu-dot.off{background:var(--u-ink-3)}
+.pu-dot.off::after{display:none}
+.pu-dot.busy{background:var(--u-warn)}
+.pu-dot.busy::after{color:var(--u-warn);animation-duration:1.3s}
+.pu-dot.bad{background:var(--u-bad)}
+.pu-dot.bad::after{color:var(--u-bad)}
+@keyframes pu-ping{0%{transform:scale(.4);opacity:.9}70%,100%{transform:scale(2);opacity:0}}
+
+/* the next deadline, large */
+.pu-hero{border-left-width:4px;border-left-color:var(--u-tone,var(--u-accent))}
+.pu-hero .pu-count{font-family:var(--u-mono);font-weight:600;font-size:clamp(34px,9vw,52px);line-height:1;letter-spacing:-.03em;
+  color:var(--u-tone,var(--u-ink));margin:2px 0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pu-hero .pu-count small{font-size:.42em;letter-spacing:0;color:var(--u-ink-3);font-weight:500;margin-left:2px}
+.pu-hero .pu-what{font-size:19px;font-weight:600;letter-spacing:-.015em;line-height:1.25;margin:0 0 4px}
+.pu-hero .pu-sub{font-size:13px;color:var(--u-ink-2);margin:0}
+.pu-bar{height:4px;background:var(--u-hair);margin-top:14px;overflow:hidden}
+.pu-bar i{display:block;height:100%;background:var(--u-tone,var(--u-accent));transform-origin:left center;transition:transform 1s linear}
+.pu-hero.hot{animation:pu-hot 2.4s ease-in-out infinite}
+@keyframes pu-hot{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--u-bad-soft)}}
+
+.tone-bad{--u-tone:var(--u-bad);--u-tone-soft:var(--u-bad-soft)}
+.tone-warn{--u-tone:var(--u-warn);--u-tone-soft:var(--u-warn-soft)}
+.tone-ok{--u-tone:var(--u-accent);--u-tone-soft:var(--u-accent-soft)}
+.tone-done{--u-tone:var(--u-ink-3);--u-tone-soft:transparent}
+
+/* deadline rows */
+.pu-group{font-family:var(--u-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--u-ink-3);
+  margin:14px 0 6px}
+.pu-group:first-child{margin-top:0}
+.pu-list{list-style:none;margin:0;padding:0}
+.pu-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 0 10px 10px;
+  border-top:1px solid var(--u-hair);border-left:3px solid var(--u-tone,var(--u-hair));min-height:48px}
+.pu-list > .pu-row:first-child{border-top:0}
+.pu-chip{font-family:var(--u-mono);font-size:10.5px;font-weight:500;letter-spacing:.04em;padding:2px 6px;
+  border:1px solid var(--u-hair);color:var(--u-ink-2);white-space:nowrap}
+.pu-title{min-width:0;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.pu-title small{display:block;font-size:12px;color:var(--u-ink-3);margin-top:2px}
+.pu-left{font-family:var(--u-mono);font-size:13px;font-weight:600;color:var(--u-tone,var(--u-ink));text-align:right;white-space:nowrap}
+.pu-left small{display:block;font-size:10.5px;font-weight:400;color:var(--u-ink-3)}
+.pu-row.tone-done .pu-title{text-decoration:line-through;text-decoration-color:var(--u-ink-3);color:var(--u-ink-3)}
+.pu-more{all:unset;cursor:pointer;font-family:var(--u-mono);font-size:12px;color:var(--u-accent);padding:10px 0 0;display:inline-block}
+
+/* tests and finals: a row of tiles */
+.pu-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pu-tile{border:1px solid var(--u-hair);border-top:3px solid var(--u-tone,var(--u-accent));padding:10px 12px;min-width:0;background:var(--u-bg)}
+.pu-tile .pu-chip{border:0;padding:0;color:var(--u-ink-3)}
+.pu-tile b{display:block;font-family:var(--u-mono);font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--u-tone,var(--u-ink));margin:4px 0 2px;line-height:1.1}
+.pu-tile span{display:block;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.pu-tile small{display:block;font-size:11.5px;color:var(--u-ink-3);margin-top:3px}
+
+/* what the bot is doing */
+.pu-doing{list-style:none;margin:0;padding:0}
+.pu-doing li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--u-hair)}
+.pu-doing li:first-child{border-top:0;padding-top:0}
+.pu-doing .pu-dot{margin-top:7px}
+.pu-doing p{margin:0;font-size:14.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.pu-doing small{display:block;color:var(--u-ink-3);font-size:12.5px;margin-top:2px}
+.pu-why{margin-top:6px;padding:8px 10px;background:var(--u-bg);border:1px solid var(--u-hair);font-size:13px;color:var(--u-ink-2)}
+
+/* recent texts: a small thread */
+.pu-thread{display:flex;flex-direction:column;gap:6px}
+.pu-msg{max-width:86%;padding:7px 10px;font-size:14px;line-height:1.4;border:1px solid var(--u-hair);background:var(--u-bg);
+  overflow-wrap:anywhere;white-space:pre-wrap}
+.pu-msg.you{align-self:flex-end;background:var(--u-accent-soft);border-color:transparent}
+.pu-msg time{display:block;font-family:var(--u-mono);font-size:10px;letter-spacing:.04em;color:var(--u-ink-3);margin-bottom:2px;white-space:normal}
+
+/* quick actions */
+.pu-acts{display:flex;flex-wrap:wrap;gap:8px}
+.pu-act{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;
+  border:1px solid var(--u-rule);font-family:var(--u-mono);font-size:12.5px;font-weight:500;color:var(--u-ink);background:var(--u-surface);
+  transition:background-color .2s var(--u-ease),color .2s var(--u-ease)}
+.pu-act:hover{background:var(--u-ink);color:var(--u-bg)}
+.pu-act:active{transform:translateY(1px)}
+.pu-act:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
+.pu-act[disabled]{opacity:.5;cursor:default}
+.pu-act.main{background:var(--u-ink);color:var(--u-bg)}
+.pu-act.main:hover{background:var(--u-accent);color:var(--u-on-accent)}
+.pu-add{display:flex;gap:8px;margin-top:10px}
+.pu-add input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--u-rule);background:var(--u-bg);color:var(--u-ink);
+  font:inherit;font-size:16px;border-radius:0}
+.pu-add input:focus{outline:2px solid var(--u-accent);outline-offset:-1px}
+.pu-said{margin:10px 0 0;font-size:13px;color:var(--u-ink-2);min-height:1em}
+.pu-said.bad{color:var(--u-bad)}
+
+/* today: the slot right now and the open to-dos */
+.pu-now-slot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pu-now-slot strong{font-size:18px;font-weight:600}
+.pu-todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--u-hair);min-height:44px}
+.pu-todo:first-child{border-top:0}
+.pu-check{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;border:1.5px solid var(--u-rule);flex:none;display:grid;place-items:center}
+.pu-check:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
+.pu-check.on{background:var(--u-accent);border-color:var(--u-accent)}
+.pu-check.on::after{content:"";width:10px;height:5px;border-left:2px solid var(--u-on-accent);border-bottom:2px solid var(--u-on-accent);transform:translateY(-1px) rotate(-45deg)}
+.pu-todo span{font-size:15px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.pu-todo.done span{text-decoration:line-through;color:var(--u-ink-3)}
+
+/* cards rise in one after another the first time the view opens */
+.pu-in{animation:pu-rise .5s var(--u-ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes pu-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pu-flash{animation:pu-flash .9s ease-out}
+@keyframes pu-flash{from{background-color:var(--u-tone-soft,var(--u-accent-soft))}to{background-color:transparent}}
+
+/* two columns on a wide screen */
+@media (min-width:1000px){
+  .pu.wide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+  .pu.wide > .pu-live{grid-column:1 / -1}
+  .pu.wide > .pu-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+}
+.pu-col{display:contents}
+@media (min-width:1000px){ .pu.wide > .pu-col{display:flex} }
+
+/* the theme switch sweeps out in a circle (View Transitions), like the portfolio */
+html.flip::view-transition-old(root),html.flip::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.fade body,html.fade body *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
+
+@media (prefers-reduced-motion: reduce){
+  .pu *,.pu *::before,.pu *::after{animation:none!important;transition:none!important}
+}
+html.calm .pu *,html.calm .pu *::before,html.calm .pu *::after{animation:none!important;transition:none!important}
+
+/* the light/dark button in the panel top bar */
+.p-theme{min-width:var(--p-tap,46px);font-size:16px;line-height:1;padding-inline:10px}
