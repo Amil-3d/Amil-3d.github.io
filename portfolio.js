@@ -10,12 +10,32 @@
   if(saved){ root.setAttribute('data-theme', saved); }
   var tbtn = document.getElementById('theme');
   if(tbtn){
+    /* The new theme sweeps out from the button in a circle where the browser can do it
+       (View Transitions), and cross-fades everywhere else. Instant for reduced motion. */
     tbtn.addEventListener('click', function(){
       var cur = root.getAttribute('data-theme');
       var sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (sysDark ? 'light' : 'dark');
-      root.setAttribute('data-theme', next);
-      try{ localStorage.setItem('theme', next); }catch(e){}
+      function apply(){
+        root.setAttribute('data-theme', next);
+        try{ localStorage.setItem('theme', next); }catch(e){}
+      }
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ apply(); return; }
+      if(document.startViewTransition){
+        var r = tbtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var R = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        root.classList.add('flip');
+        var vt = document.startViewTransition(apply);
+        vt.ready.then(function(){
+          root.animate({ clipPath:['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
+            { duration:600, easing:'cubic-bezier(.2,.7,.2,1)', pseudoElement:'::view-transition-new(root)' });
+        }).catch(function(){});
+        vt.finished.then(function(){ root.classList.remove('flip'); }, function(){ root.classList.remove('flip'); });
+        return;
+      }
+      root.classList.add('fade');
+      apply();
+      setTimeout(function(){ root.classList.remove('fade'); }, 450);
     });
   }
   var yr = document.getElementById('yr');
@@ -214,7 +234,8 @@
         if(d > n / 2){ d -= n; }
         to(tgt + d);
       },
-      cur: function(){ return mod(tgt, N) % n; }
+      cur: function(){ return mod(tgt, N) % n; },
+      el: function(){ return els[mod(tgt, N)]; }
     };
   }
   /* Drag a row of thumbnails sideways with the mouse. Touch already scrolls it. */
@@ -373,6 +394,98 @@
     if(!CALM){ host.querySelectorAll('.run[aria-hidden] a').forEach(function(a){ a.tabIndex = -1; }); }
   }
 
+  /* "Now" in the at-a-glance strip: every project whose Role ends in "present" (set in the editor).
+     The text written in index.html stays when it already points at the one current project,
+     so the wording only changes when the projects do. */
+  function nowLine(list){
+    var dd = document.getElementById('now');
+    if(!dd){ return; }
+    var cur = list.filter(function(p){ return /present/i.test(roleParts(p).period); });
+    if(!cur.length){ return; }
+    var a = dd.querySelector('a');
+    if(cur.length === 1 && a && a.getAttribute('href') === pageURL(cur[0])){ return; }
+    dd.innerHTML = cur.slice(0, 2).map(function(p){
+      var r = roleParts(p);
+      return '<a href="' + pageURL(p) + '">' + esc((r.detail ? r.detail.split(' · ')[0] + ', ' : '') + p.title) + '</a>';
+    }).join('<br>');
+  }
+
+  /* Hovering a row in the index brings its thumbnail to life: a project with a video plays it
+     (muted, looping), and one with several photos flips through them. Mouse only, so phones
+     load nothing extra; skipped for reduced motion and for Save-Data. */
+  var SAVE = !!(navigator.connection && navigator.connection.saveData);
+  function preview(host, list){
+    if(!PF || CALM || !FINE || SAVE || host.pvOn){ return; }
+    host.pvOn = true;
+    var row = null, timer = 0, layer = null;
+    function stop(){
+      clearInterval(timer); timer = 0;
+      if(layer){
+        var l = layer, r = row;
+        l.classList.remove('on');
+        if(r){ r.classList.remove('pv-on'); }
+        setTimeout(function(){
+          var v = l.querySelector('video');
+          if(v){ v.pause(); v.removeAttribute('src'); v.load(); }
+          if(l.parentNode){ l.parentNode.removeChild(l); }
+        }, 260);
+      }
+      layer = null; row = null;
+    }
+    function start(r, p){
+      var th = r.querySelector('.th');
+      if(!th || !p){ return; }
+      var media = mediaOf(p), imgs = media.filter(function(m){ return m.type === 'image'; }),
+          vid = media.filter(function(m){ return m.type === 'video'; })[0];
+      if(!vid && imgs.length < 2){ return; }
+      row = r;
+      var l = layer = document.createElement('span');
+      l.className = 'pv'; l.setAttribute('aria-hidden', 'true');
+      var tag = document.createElement('b'); tag.className = 'pvt m';
+      function lit(){ if(layer === l){ l.classList.add('on'); r.classList.add('pv-on'); } }
+      if(vid){
+        var v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.src = vid.src;
+        tag.textContent = '▶ ' + ((p.video && p.video.label) || 'Video');
+        l.appendChild(v); l.appendChild(tag); th.appendChild(l);
+        v.addEventListener('playing', lit);
+        var pr = v.play();
+        if(pr && pr.catch){ pr.catch(function(){}); }
+        return;
+      }
+      var k = 0, a = document.createElement('img'), b = document.createElement('img'), shown = null;
+      a.alt = b.alt = ''; a.draggable = b.draggable = false;
+      l.appendChild(a); l.appendChild(b); l.appendChild(tag); th.appendChild(l);
+      function go(){
+        k = (k + 1) % imgs.length;
+        var next = shown === a ? b : a, n = k;
+        next.onload = function(){
+          if(layer !== l){ return; }
+          next.classList.add('cur'); if(shown && shown !== next){ shown.classList.remove('cur'); } shown = next;
+          tag.textContent = pad(n + 1) + ' / ' + pad(imgs.length);
+          lit();
+        };
+        next.src = imgs[k].src;
+        var pre = new Image(); pre.src = imgs[(k + 1) % imgs.length].src;
+      }
+      go();
+      timer = setInterval(go, 1150);
+    }
+    host.addEventListener('pointerover', function(e){
+      if(e.pointerType && e.pointerType !== 'mouse'){ return; }
+      var r = e.target.closest && e.target.closest('.row');
+      if(!r || r === row){ return; }
+      stop();
+      start(r, list[+r.getAttribute('data-k')]);
+    });
+    host.addEventListener('pointerout', function(e){
+      if(row && !row.contains(e.relatedTarget)){ stop(); }
+    });
+    document.addEventListener('visibilitychange', function(){ if(document.hidden){ stop(); } });
+  }
+
   /* =================== Work dropdown in the nav ===================
      Lists every project, grouped by area, on every portfolio page. Opens on hover or on the
      caret button, closes on Escape, on a click outside, or when focus leaves it. */
@@ -460,6 +573,7 @@
   if(page === 'home'){
     loadProjects().then(function(list){
       ticker(list);
+      nowLine(list);
       renderIndex(list);
       heroRotate(list);
       crosshair(document.getElementById('fig'));
@@ -492,9 +606,10 @@
         if(!match(p)){ return ''; }
         shown++;
         var r = roleParts(p), src = lead(p), f = (p.facts || [])[0];
-        return '<a class="row" href="' + pageURL(p) + '">' +
+        return '<a class="row" href="' + pageURL(p) + '" data-k="' + i + '">' +
           '<div class="n m">' + pad(i + 1) + '</div>' +
-          (src ? '<span class="th"><img src="' + esc(src) + '" alt="" loading="lazy"></span>' : '<div></div>') +
+          (src ? '<span class="th"><img src="' + esc(src) + '" alt="" loading="lazy">' +
+            (p.video && p.video.src ? '<b class="vb m">▶ ' + esc(p.video.label || 'Video') + '</b>' : '') + '</span>' : '<div></div>') +
           '<div class="ti"><h3>' + esc(p.title) + '<span class="go" aria-hidden="true"> →</span></h3><div class="m muted">' +
             esc([r.org, r.period].filter(Boolean).join(' · ')) + '</div></div>' +
           '<p>' + esc(p.brief || short(p.summary, 130)) + '</p>' +
@@ -523,6 +638,7 @@
     }
     draw();
     reveal(host);
+    preview(host, list);
     var dim = document.getElementById('dimtxt');
     if(dim){
       var yrs = (list.map(function(p){ return p.role || ''; }).join(' ').match(/\b(19|20)\d{2}\b/g) || []).map(Number);
@@ -696,7 +812,7 @@
     var stage = document.getElementById('stage'), cur = 0;
     var rg = ring(stage, slides.map(function(m){
       if(m.type === 'video'){
-        return '<video controls preload="metadata"' + (m.poster ? ' poster="' + esc(m.poster) + '"' : '') +
+        return '<video controls playsinline preload="metadata"' + (m.poster ? ' poster="' + esc(m.poster) + '"' : '') +
           '><source src="' + esc(m.src) + '" type="video/mp4">Your browser cannot play this video.</video>';
       }
       return '<img src="' + esc(m.src) + '" alt="' + esc(m.alt) + '" draggable="false">' +
@@ -712,6 +828,7 @@
       var m = slides[k];
       document.getElementById('gcap').textContent = 'Fig. ' + pad(k + 1) + ' — ' + m.alt;
       document.getElementById('gnum').textContent = (k + 1) + ' / ' + slides.length;
+      if(m.type === 'video' && typeof vidCheck === 'function'){ setTimeout(vidCheck, 0); }
       var strip = document.getElementById('strip');
       if(strip){ strip.querySelectorAll('button').forEach(function(b){
         var on = +b.getAttribute('data-i') === k;
@@ -720,6 +837,27 @@
       }); }
     }
     render(0);
+    /* A video plays by itself (muted, looping) while it is the photo on show and on screen,
+       the way a flight clip would on a monitor. Its controls still unmute or pause it.
+       Reduced motion and Save-Data leave it waiting for a press of play. */
+    var autoVid = !CALM && !SAVE, onScreen = true;
+    function vidCheck(){
+      if(!autoVid){ return; }
+      var v = rg.el() && rg.el().querySelector('video');
+      if(!v){ return; }
+      if(!onScreen || document.hidden){ if(!v.paused){ v.pause(); v.pvAuto = true; } return; }
+      if(v.pvStopped){ return; }
+      if(!v.pvSeen){ v.pvSeen = true; v.muted = true; v.loop = true; v.playsInline = true;
+        v.addEventListener('pause', function(){ if(!v.pvAuto && onScreen && !document.hidden && rg.el() && rg.el().contains(v)){ v.pvStopped = true; } v.pvAuto = false; });
+      }
+      if(v.paused){ var pr = v.play(); if(pr && pr.catch){ pr.catch(function(){}); } }
+    }
+    if(autoVid && slides.some(function(m){ return m.type === 'video'; })){
+      if('IntersectionObserver' in window){
+        new IntersectionObserver(function(es){ onScreen = es[0].isIntersecting; vidCheck(); }, { threshold:.5 }).observe(stage);
+      }
+      document.addEventListener('visibilitychange', vidCheck);
+    }
     var strip = document.getElementById('strip');
     if(strip){ strip.addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ show(+b.getAttribute('data-i')); } }); }
     dragScroll(strip);
