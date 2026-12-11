@@ -211,7 +211,7 @@ window.Pulse = (function(){
         add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) : '')));
         var lastTone = '';
         function paint(n){
-          var ms = at - n, tn = t.time ? tone(ms, false) : (ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok');
+          var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 3 days */
           if(tn !== lastTone){ tile.classList.remove('tone-ok', 'tone-warn', 'tone-bad'); tile.classList.add(tn); lastTone = tn; }
           if(t.time){ big.textContent = ms > 0 ? left(ms) : 'Now'; }
           else{
