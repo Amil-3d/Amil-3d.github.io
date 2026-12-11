@@ -254,6 +254,7 @@
   /* ---------- the router ---------- */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['chat', 'Chat'], ['mail', 'Mail'], ['more', 'More']];
   var PAGES = {};
+  var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1 };
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
@@ -282,7 +283,8 @@
     var view = $('view');
     view.textContent = '';
     view.className = 'page' + (name === 'chat' ? ' full' : '');
-    var root = add(view, el('div', name === 'chat' ? '' : 'stack')).lastChild;
+    /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
+    var root = add(view, el('div', name === 'chat' ? '' : 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     window.scrollTo(0, 0);
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
@@ -320,8 +322,8 @@
       add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, no email is sent and no check-ins go out. Tap to turn it back on.'));
     }
     /* Now: the next deadline counting down, what is due, finals, what the assistant is doing, quick actions, texts */
-    if(window.Pulse){ window.Pulse.mount(add(root, el('div')).lastChild, { ask: ask, press: press, compact: true, openChat: function(){ go('chat'); } }); }
-    var dayBox = add(root, el('div', 'stack')).lastChild, tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div')).lastChild;
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, openChat: function(){ go('chat'); } }); }
+    var dayBox = add(root, el('div', 'stack home-day')).lastChild, tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
     skeleton(dayBox);
     var mailTile = tile(tiles, 'Waiting on you', '…', function(){ go('mail'); });
     var cardTile = tile(tiles, 'Cards due', '…', function(){ go('cards'); });
