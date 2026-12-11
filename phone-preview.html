@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Assistant</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Assistant">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="phone.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- The Assistant on his phone. Its own stylesheet and script; the full panel (panel.html) is untouched. -->
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="pulse.css">
+</head>
+<body>
+
+<section id="gate" class="gate" hidden>
+  <p class="label accent">Assistant</p>
+  <h1>Sign in</h1>
+  <p class="note">The same login as the panel. On a new device I text you a code.</p>
+  <form id="loginform" autocomplete="on">
+    <label class="label" for="pw" id="pwlab">Password</label>
+    <input id="pw" class="input" type="password" autocomplete="current-password" required maxlength="200">
+    <input id="code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" hidden>
+    <button class="btn main wide" type="submit" id="go">Unlock</button>
+    <p class="msg" id="loginmsg" role="status"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <button class="back" type="button" id="back" hidden aria-label="Back"></button>
+    <h1 id="title">Assistant</h1>
+    <span class="status-dot" id="paused" hidden>Paused</span>
+  </header>
+  <main id="view" class="page"></main>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="preview-mock.js"></script>
+<script src="pulse.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

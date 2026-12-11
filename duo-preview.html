@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Phone page at three sizes (preview)</title>
+<style>
+body{margin:0;padding:16px;background:#888;font:13px system-ui;display:flex;gap:18px;align-items:flex-start}
+figure{margin:0}figcaption{color:#fff;margin:0 0 6px;font-weight:600}
+iframe{border:0;background:#fff;display:block}
+</style></head><body>
+<!-- PREVIEW ONLY. Sizes: a normal iPhone 393x852; the Duo closed about 466x678 and open about 890x626 (3x pixels assumed). -->
+<script>
+var q = new URLSearchParams(location.search), route = q.get('r') || 'home', theme = q.get('t') || '';
+var sizes = (q.get('s') || '393x852,466x678,890x626').split(',');
+sizes.forEach(function(s){
+  var wh = s.split('x'), f = document.createElement('figure'), c = document.createElement('figcaption'), i = document.createElement('iframe');
+  c.textContent = s; i.width = wh[0]; i.height = wh[1];
+  i.src = 'phone-preview.html' + (theme ? '?t=' + theme : '') + '#' + route;
+  f.appendChild(c); f.appendChild(i); document.body.appendChild(f);
+});
+</script></body></html>
