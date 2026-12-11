@@ -361,7 +361,7 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
   .tile strong{font-size:20px}
   .tab{flex-direction:row;gap:7px}
   .tab svg{width:21px;height:21px}
-  .tab .badge{top:5px;left:calc(50% - 4px)}
+  .tab .badge{position:static;margin-left:-3px}
   .keys{grid-template-columns:repeat(4,1fr)}
   .dock{max-height:46vh}
   body.docked .page{padding-bottom:calc(var(--tabs) + var(--bottom) + 280px)}
@@ -402,7 +402,7 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
   .tab{flex-direction:column;gap:4px}
   .tab svg{width:24px;height:24px}
   .tab[aria-current="page"]::before{top:16%;bottom:16%;left:0;right:auto;width:3px;height:auto}
-  .tab .badge{top:6px;left:calc(50% + 6px)}
+  .tab .badge{position:absolute;margin:0;top:6px;left:calc(50% + 6px)}
   .dock{left:var(--rail);bottom:0;padding-bottom:calc(12px + var(--bottom));max-height:58vh}
   body.docked .page{padding-bottom:calc(var(--bottom) + 300px)}
   .composer{left:var(--rail);bottom:0;padding:8px max(20px,calc((100vw - var(--rail) - 720px) / 2)) calc(8px + var(--bottom))}
