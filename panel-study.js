@@ -298,13 +298,13 @@
         });
         var mine = d.items.filter(function(i){ return shelf === null || i['class'] === shelf; }).sort(byDate);
         if(shelf === null){
-          /* everything, by test date: the next test first */
+          /* everything, in the same sections as a notebook: Open, Complete, New, then Cards; each card is one section */
           if(!mine.length){ line(P.card(side, 'Nothing here yet'), 'p-empty', 'Workbooks and card sets land here from the drop folder, or add a file below.'); return; }
-          var days = {}, order = [];
-          mine.forEach(function(i){ var k = i.test_date || ''; if(!days[k]){ days[k] = []; order.push(k); } days[k].push(i); });
-          order.forEach(function(k){
-            var l = P.rows(P.card(side, k ? dayText(k, true) : 'No test date'));
-            days[k].forEach(function(i){ itemRow(l, i, true); });
+          sections(mine, function(label, these, none){
+            var sc = P.card(side, label + ' · ' + these.length);
+            if(!these.length){ line(sc, 'p-empty p-book-none', none); return; }
+            var l = P.rows(sc);
+            these.forEach(function(i){ itemRow(l, i, true); });
           });
           return;
         }
@@ -320,22 +320,31 @@
           tests.forEach(function(t){ tab(secs, 'p-chip', t || 'No test', null, part === t, function(){ part = t; draw(); }); });
           pc.appendChild(secs);
         }
-        /* the class's workbooks and mock tests by where they stand (open, complete, new), then its card sets */
+        /* the class's pages in the same sections as Everything: Open, Complete, New, then Cards */
         var shown = mine.filter(function(i){ return part === null || (i.test || '') === part; });
-        var books = shown.filter(function(i){ return i.kind !== 'cards'; });
-        function group(label, these, none){
+        sections(shown, function(label, these, none){
           pc.appendChild(el('p', 'p-label p-book-kind', label + ' · ' + these.length));
           if(!these.length){ line(pc, 'p-empty p-book-none', none); return; }
           var pl = P.rows(pc);
           these.forEach(function(i){ itemRow(pl, i, false); });
-        }
-        STAGES.forEach(function(k){
-          var these = books.filter(function(i){ return stageOf(i) === k[0]; });
-          /* open ones with the latest opened first; the rest by test date */
-          if(k[0] === 'open'){ these.sort(function(a, b){ return (b.opened || '') < (a.opened || '') ? -1 : (b.opened || '') > (a.opened || '') ? 1 : byDate(a, b); }); }
-          group(k[1], these, k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'complete' ? 'None finished yet.' : 'Nothing new.');
         });
-        group('Cards', shown.filter(function(i){ return i.kind === 'cards'; }), 'None yet.');
+      }
+      /* splits pages into Open, Complete and New (workbooks and mock tests) and Cards, and hands each to draw.
+         In each section, opened pages come first, the latest opened on top; the rest follow newest added first. */
+      function newest(a, b){
+        var ao = a.opened || '', bo = b.opened || '';
+        if(ao !== bo){ return !ao ? 1 : !bo ? -1 : ao < bo ? 1 : -1; }
+        var aa = a.added || '', ba = b.added || '';
+        if(aa !== ba){ return aa < ba ? 1 : -1; }
+        return a.title < b.title ? -1 : 1;
+      }
+      function sections(list, drawOne){
+        var books = list.filter(function(i){ return i.kind !== 'cards'; });
+        STAGES.forEach(function(k){
+          var these = books.filter(function(i){ return stageOf(i) === k[0]; }).sort(newest);
+          drawOne(k[1], these, k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'complete' ? 'None finished yet.' : 'Nothing new.');
+        });
+        drawOne('Cards', list.filter(function(i){ return i.kind === 'cards'; }).sort(newest), 'No card sets yet.');
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
          Canvas uses the new name too. A removed one stays gone, and Canvas does not bring it back. */
@@ -431,10 +440,9 @@
     var meta = cards ? (i.due ? i.due + ' due' : 'none due') + (i.missed ? ' · missed ' + i.missed + (i.missed === 1 ? ' time' : ' times') : '')
                      : (i.opened ? 'Last opened ' + P.when(i.opened) : 'Not opened yet');
     var li = P.row(list, i.title, side, sub, meta);
-    /* a notebook groups its pages by where they stand, so a row there only says when it is a mock test;
-       a list across notebooks (Everything, a search) also says new or complete */
+    /* every workbook row says when it is a mock test, and whether it is open, complete or new */
     if(!cards && i.mock && i.total){ P.pill(li.querySelector('.p-row-top'), 'mock test', ''); }
-    if(!cards && wide && stageOf(i) !== 'open'){ P.pill(li.querySelector('.p-row-top'), stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
+    if(!cards){ P.pill(li.querySelector('.p-row-top'), stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
     var a = el('div', 'p-actions');
     P.button(a, cards ? 'Review' : 'Open', 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
     if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
