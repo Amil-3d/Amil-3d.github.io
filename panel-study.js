@@ -12,6 +12,14 @@
   /* what a library item is: a workbook, a mock or practice test (a workbook the bot marks as one), or a card set */
   var SORTS = [['workbook', 'Workbooks'], ['mock', 'Mock tests'], ['cards', 'Cards']];
   function sortOf(i){ return i.kind === 'cards' ? 'cards' : i.mock ? 'mock' : 'workbook'; }
+  /* where a workbook (or mock test) stands, from the progress the bot keeps for it:
+     new = never opened (no progress saved), complete = every question done (done of total, total above 0),
+     open = opened but not complete (also one that was opened and does not count its questions) */
+  var STAGES = [['open', 'Open'], ['complete', 'Complete'], ['new', 'New']];
+  function stageOf(i){
+    if(i.total && i.done >= i.total){ return 'complete'; }
+    return i.opened || i.done ? 'open' : 'new';
+  }
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var view = 'plan', body = null, run = 0, data = null, search = '', listener = null, leave = null;
@@ -312,16 +320,22 @@
           tests.forEach(function(t){ tab(secs, 'p-chip', t || 'No test', null, part === t, function(){ part = t; draw(); }); });
           pc.appendChild(secs);
         }
-        /* the class's pages, by what they are */
+        /* the class's workbooks and mock tests by where they stand (open, complete, new), then its card sets */
         var shown = mine.filter(function(i){ return part === null || (i.test || '') === part; });
-        SORTS.forEach(function(k){
-          var these = shown.filter(function(i){ return sortOf(i) === k[0]; });
-          var head = el('p', 'p-label p-book-kind', k[1] + ' · ' + these.length);
-          pc.appendChild(head);
-          if(!these.length){ line(pc, 'p-empty p-book-none', 'None yet.'); return; }
+        var books = shown.filter(function(i){ return i.kind !== 'cards'; });
+        function group(label, these, none){
+          pc.appendChild(el('p', 'p-label p-book-kind', label + ' · ' + these.length));
+          if(!these.length){ line(pc, 'p-empty p-book-none', none); return; }
           var pl = P.rows(pc);
           these.forEach(function(i){ itemRow(pl, i, false); });
+        }
+        STAGES.forEach(function(k){
+          var these = books.filter(function(i){ return stageOf(i) === k[0]; });
+          /* open ones with the latest opened first; the rest by test date */
+          if(k[0] === 'open'){ these.sort(function(a, b){ return (b.opened || '') < (a.opened || '') ? -1 : (b.opened || '') > (a.opened || '') ? 1 : byDate(a, b); }); }
+          group(k[1], these, k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'complete' ? 'None finished yet.' : 'Nothing new.');
         });
+        group('Cards', shown.filter(function(i){ return i.kind === 'cards'; }), 'None yet.');
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
          Canvas uses the new name too. A removed one stays gone, and Canvas does not bring it back. */
@@ -417,6 +431,10 @@
     var meta = cards ? (i.due ? i.due + ' due' : 'none due') + (i.missed ? ' · missed ' + i.missed + (i.missed === 1 ? ' time' : ' times') : '')
                      : (i.opened ? 'Last opened ' + P.when(i.opened) : 'Not opened yet');
     var li = P.row(list, i.title, side, sub, meta);
+    /* a notebook groups its pages by where they stand, so a row there only says when it is a mock test;
+       a list across notebooks (Everything, a search) also says new or complete */
+    if(!cards && i.mock && i.total){ P.pill(li.querySelector('.p-row-top'), 'mock test', ''); }
+    if(!cards && wide && stageOf(i) !== 'open'){ P.pill(li.querySelector('.p-row-top'), stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
     var a = el('div', 'p-actions');
     P.button(a, cards ? 'Review' : 'Open', 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
     if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
@@ -446,7 +464,7 @@
       if(i.kind !== 'cards'){
         P.button(box, i.mock ? 'Not a mock test' : 'Mark as mock test', 'quiet', function(b){
           closeMenu();
-          P.press('study_item_set', { id: i.id, mock: !i.mock }, b).then(function(r){ if(told(r, i.mock ? 'Moved to Workbooks.' : 'Moved to Mock tests.')){ refresh(); } }).catch(function(){});
+          P.press('study_item_set', { id: i.id, mock: !i.mock }, b).then(function(r){ if(told(r, i.mock ? 'No longer a mock test.' : 'Marked as a mock test.')){ refresh(); } }).catch(function(){});
         });
       }
       var names = (data && data.classes ? data.classes.slice() : []);
