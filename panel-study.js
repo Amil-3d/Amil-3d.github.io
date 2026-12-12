@@ -15,7 +15,14 @@
   /* where a workbook (or mock test) stands, from the progress the bot keeps for it:
      new = never opened (no progress saved), complete = every question done (done of total, total above 0),
      open = opened but not complete (also one that was opened and does not count its questions) */
-  var STAGES = [['open', 'Open'], ['complete', 'Complete'], ['new', 'New']];
+  var STAGES = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['complete', 'Complete', 'Every question done']];
+  /* which sections the Library shows; kept on this device, all on until he turns one off */
+  var showing = (function(){
+    var on = { open: true, 'new': true, complete: true };
+    try{ var kept = JSON.parse(localStorage.getItem('study-sections') || 'null'); if(kept){ Object.keys(on).forEach(function(k){ if(kept[k] === false){ on[k] = false; } }); } }catch(e){}
+    return on;
+  })();
+  function keepShowing(){ try{ localStorage.setItem('study-sections', JSON.stringify(showing)); }catch(e){} }
   function stageOf(i){
     if(i.total && i.done >= i.total){ return 'complete'; }
     return i.opened || i.done ? 'open' : 'new';
@@ -300,12 +307,7 @@
         if(shelf === null){
           /* everything, in the same sections as a notebook: Open, Complete, New, then Cards; each card is one section */
           if(!mine.length){ line(P.card(side, 'Nothing here yet'), 'p-empty', 'Workbooks and card sets land here from the drop folder, or add a file below.'); return; }
-          sections(mine, function(label, these, none){
-            var sc = P.card(side, label + ' · ' + these.length);
-            if(!these.length){ line(sc, 'p-empty p-book-none', none); return; }
-            var l = P.rows(sc);
-            these.forEach(function(i){ itemRow(l, i, true); });
-          });
+          sections(P.card(side, 'Everything'), mine, true);
           return;
         }
         var tests = [];
@@ -322,12 +324,7 @@
         }
         /* the class's pages in the same sections as Everything: Open, Complete, New, then Cards */
         var shown = mine.filter(function(i){ return part === null || (i.test || '') === part; });
-        sections(shown, function(label, these, none){
-          pc.appendChild(el('p', 'p-label p-book-kind', label + ' · ' + these.length));
-          if(!these.length){ line(pc, 'p-empty p-book-none', none); return; }
-          var pl = P.rows(pc);
-          these.forEach(function(i){ itemRow(pl, i, false); });
-        });
+        sections(pc, shown, false);
       }
       /* splits pages into Open, Complete and New (workbooks and mock tests) and Cards, and hands each to draw.
          In each section, opened pages come first, the latest opened on top; the rest follow newest added first. */
@@ -338,13 +335,55 @@
         if(aa !== ba){ return aa < ba ? 1 : -1; }
         return a.title < b.title ? -1 : 1;
       }
-      function sections(list, drawOne){
+      /* A row of checks to show or hide each section, then each section as its own ruled block with a
+         coloured edge and its count: Open, New, Complete, then Cards. */
+      function sections(parent, list, wide){
         var books = list.filter(function(i){ return i.kind !== 'cards'; });
-        STAGES.forEach(function(k){
-          var these = books.filter(function(i){ return stageOf(i) === k[0]; }).sort(newest);
-          drawOne(k[1], these, k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'complete' ? 'None finished yet.' : 'Nothing new.');
+        var groups = STAGES.map(function(k){
+          return { key: k[0], label: k[1], note: k[2], items: books.filter(function(i){ return stageOf(i) === k[0]; }).sort(newest) };
         });
-        drawOne('Cards', list.filter(function(i){ return i.kind === 'cards'; }).sort(newest), 'No card sets yet.');
+        var bar = el('div', 'p-stage-filter');
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'Show sections');
+        bar.appendChild(el('span', 'p-stage-filter-label', 'Show'));
+        groups.forEach(function(g){
+          var b = el('button', 'p-btn p-stage-toggle p-stage-' + g.key);
+          b.type = 'button';
+          b.setAttribute('role', 'checkbox');
+          b.setAttribute('aria-checked', showing[g.key] ? 'true' : 'false');
+          b.appendChild(el('span', 'p-check', showing[g.key] ? '✓' : ''));
+          b.appendChild(el('span', '', g.label));
+          b.appendChild(el('span', 'p-stage-toggle-count', String(g.items.length)));
+          b.addEventListener('click', function(){ showing[g.key] = !showing[g.key]; keepShowing(); draw(); });
+          bar.appendChild(b);
+        });
+        parent.appendChild(bar);
+        var shownAny = false;
+        groups.forEach(function(g){
+          if(!showing[g.key]){ return; }
+          shownAny = true;
+          block(parent, g.key, g.label, g.note, g.items, wide,
+                g.key === 'open' ? 'Nothing in progress.' : g.key === 'new' ? 'Nothing new.' : 'None finished yet.');
+        });
+        if(!shownAny && books.length){ line(parent, 'p-empty p-stage-off', 'Every section is hidden. Tick one above to see its workbooks.'); }
+        var cards = list.filter(function(i){ return i.kind === 'cards'; }).sort(newest);
+        if(cards.length || !wide){ block(parent, 'cards', 'Cards', 'Flashcard sets', cards, wide, 'No card sets yet.'); }
+      }
+      function block(parent, key, label, note, items, wide, none){
+        var box = el('section', 'p-stage p-stage-' + key);
+        var head = el('div', 'p-stage-head');
+        var names = el('div', 'p-stage-names');
+        names.appendChild(el('h3', 'p-stage-title', label));
+        names.appendChild(el('span', 'p-stage-note', note));
+        head.appendChild(names);
+        head.appendChild(el('span', 'p-stage-count', String(items.length)));
+        box.appendChild(head);
+        if(!items.length){ line(box, 'p-empty p-stage-empty', none); }
+        else{
+          var l = P.rows(box);
+          items.forEach(function(i){ itemRow(l, i, wide); });
+        }
+        parent.appendChild(box);
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
          Canvas uses the new name too. A removed one stays gone, and Canvas does not bring it back. */

@@ -352,6 +352,31 @@ html.p-book-open{overflow:hidden}
 .p-label.p-book-kind{margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--p-line)}
 .p-book-secs + .p-label.p-book-kind,.p-card > h2 + .p-label.p-book-kind{margin-top:4px;padding-top:0;border-top:0}
 .p-empty.p-book-none{font-size:13px}
+/* Study Library sections: a row of show/hide checks, then Open, New, Complete and Cards as ruled blocks.
+   Each block has a coloured edge (--tone): Open in the accent, New in ink, Complete greyed, Cards in the hairline. */
+.p-stage-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.p-stage-filter-label{font-family:var(--p-mono);font-size:var(--p-size-tiny);letter-spacing:.08em;text-transform:uppercase;color:var(--p-ink-3);margin-right:2px}
+.p-btn.p-stage-toggle{min-height:40px;padding:0 12px 0 9px;gap:9px;border-width:1px;border-color:var(--p-line);border-radius:var(--p-round);font-size:11px;letter-spacing:.06em;background:transparent;color:var(--p-ink-3)}
+.p-stage-toggle .p-check{width:18px;height:18px;font-size:11px;border-color:var(--p-ink-3);color:var(--p-on-accent)}
+.p-stage-toggle-count{font-family:var(--p-mono);color:var(--p-ink-3);font-weight:400}
+.p-btn.p-stage-toggle[aria-checked="true"]{border-color:var(--tone);color:var(--p-ink);background:var(--tone-soft)}
+.p-btn.p-stage-toggle[aria-checked="true"] .p-check{background:var(--tone);border-color:var(--tone)}
+.p-btn.p-stage-toggle:hover:not([disabled]){background-size:100% 0;color:var(--p-ink);border-color:var(--tone)}
+.p-btn.p-stage-toggle:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.p-stage{--tone:var(--p-line);--tone-ink:var(--p-ink-3);--tone-soft:transparent;border:1px solid var(--p-rule);border-left:5px solid var(--tone);background:var(--p-bg);margin-top:14px}
+.p-stage-filter + .p-stage{margin-top:0}
+.p-stage-open{--tone:var(--p-accent);--tone-ink:var(--p-accent-ink);--tone-soft:var(--p-accent-soft)}
+.p-stage-new{--tone:var(--p-ink);--tone-ink:var(--p-ink);--tone-soft:var(--p-surface)}
+.p-stage-complete{--tone:var(--p-ink-3);--tone-ink:var(--p-ink-3);--tone-soft:var(--p-surface)}
+.p-stage-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--tone-soft);border-bottom:1px solid var(--p-rule)}
+.p-stage-names{display:flex;flex-direction:column;gap:2px;min-width:0}
+.p-stage-title{margin:0;font-family:var(--p-mono);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--tone-ink)}
+.p-stage-note{font-size:12px;color:var(--p-ink-3)}
+.p-stage-count{margin-left:auto;font-family:var(--p-mono);font-size:26px;font-weight:600;line-height:1;color:var(--tone-ink)}
+.p-stage .p-rows{padding:14px 16px}
+.p-stage-complete .p-rows .p-row-main{color:var(--p-ink-2)}
+.p-stage-empty{padding:14px 16px;font-size:13px}
+.p-empty.p-stage-off{margin-top:4px;font-size:13px}
 .p-btn.p-pinned{background-color:var(--p-accent-soft);color:var(--p-accent-ink);border-color:var(--p-accent)}
 
 /* Motion, from the site's polish pass: a section fades up when it opens, the brand mark turns on hover.
