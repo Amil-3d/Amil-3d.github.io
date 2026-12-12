@@ -329,16 +329,22 @@
           these.forEach(function(i){ itemRow(pl, i, false); });
         });
       }
-      /* splits pages into Open, Complete and New (workbooks and mock tests) and Cards, and hands each to draw:
-         open ones with the latest opened first, the rest by test date */
+      /* splits pages into Open, Complete and New (workbooks and mock tests) and Cards, and hands each to draw.
+         In each section, opened pages come first, the latest opened on top; the rest follow newest added first. */
+      function newest(a, b){
+        var ao = a.opened || '', bo = b.opened || '';
+        if(ao !== bo){ return !ao ? 1 : !bo ? -1 : ao < bo ? 1 : -1; }
+        var aa = a.added || '', ba = b.added || '';
+        if(aa !== ba){ return aa < ba ? 1 : -1; }
+        return a.title < b.title ? -1 : 1;
+      }
       function sections(list, drawOne){
         var books = list.filter(function(i){ return i.kind !== 'cards'; });
         STAGES.forEach(function(k){
-          var these = books.filter(function(i){ return stageOf(i) === k[0]; }).sort(byDate);
-          if(k[0] === 'open'){ these.sort(function(a, b){ return (b.opened || '') < (a.opened || '') ? -1 : (b.opened || '') > (a.opened || '') ? 1 : byDate(a, b); }); }
+          var these = books.filter(function(i){ return stageOf(i) === k[0]; }).sort(newest);
           drawOne(k[1], these, k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'complete' ? 'None finished yet.' : 'Nothing new.');
         });
-        drawOne('Cards', list.filter(function(i){ return i.kind === 'cards'; }).sort(byDate), 'No card sets yet.');
+        drawOne('Cards', list.filter(function(i){ return i.kind === 'cards'; }).sort(newest), 'No card sets yet.');
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
          Canvas uses the new name too. A removed one stays gone, and Canvas does not bring it back. */
