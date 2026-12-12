@@ -90,9 +90,10 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
 - `panel-daily.js` is the Assistant section: Today (tracker row and to-dos), Chat, Morning, Jobs (long jobs in the Claude app),
   Waiting on you (drafts) and Switches (with Pause Everything). It has no styles of its own.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
-  classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, Complete and New
-  sections (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; Everything
-  uses the same sections across all notebooks, and each row has an open, complete or new tag; with search and add a file) and Cards (flashcard
+  classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
+  blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
+  checks above them shows or hides each block and is remembered on the device; Everything uses the same blocks across all
+  notebooks, and each row has an open, complete or new tag; with search and add a file) and Cards (flashcard
   review). A workbook opens over the whole window in a sealed frame served by the bot
   (`sandbox="allow-scripts"`, a one-time address): it has no login, no network and no way to reach the panel.
 - On a screen 1000px wide or more the panel uses the whole window: the sections move to a rail on the left and
