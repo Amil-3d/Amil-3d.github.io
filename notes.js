@@ -512,15 +512,19 @@
         if(!api.pages().length){ api.structure([{ id: store.newId(), w: 612, h: 792, paper: 'lined', color: 'white' }], []); }
         if(!ed || ed.id !== id){ return; }
         stage.textContent = '';
+        /* the pages go in a box of their own inside the wrap. The ink makes its box .nb-stage (absolute, inset 0);
+           given the wrap itself, that took the wrap out of the column and it covered the bar with Back and the pens
+           (Amil, Dec 13: "Why can't I do anything here?") */
+        var host = add(stage, el('div')).lastChild;
         var prefs = pref('prefs') || {};
-        ed.ink = I.create(stage, bar, {
+        ed.ink = I.create(host, bar, {
           pages: api.pages(), prefs: prefs, keepPrefs: function(p){ pref('prefs', p); },
           peek: api.cached, load: api.page, changed: function(pid){ api.changed(pid); },
           start: Math.min(+pref('at:' + id) || 0, api.pages().length - 1),
           background: function(m, px){ return ed && ed.pdf && m.pdf < ed.pdf.count ? ed.pdf.render(m.pdf, px).then(function(c){ fixSize(m); return c; }) : null; },
           onPage: function(i, n){ where.textContent = (i + 1) + ' / ' + n; ed.at = i; pref('at:' + id, i); }
         });
-        stage.focus({ preventScroll: true });
+        host.focus({ preventScroll: true });
         ed.tick = setInterval(function(){ showSaved(saved); }, 1500);
       });
     }).catch(function(e){ failed(e); closeNotebook(); });
@@ -573,7 +577,9 @@
     if(!e.api){ finish(); return; }
     if(e.ink){ e.ink.commit(); }
     var sync = e.api.close().then(function(line){ if(typeof line === 'string'){ say(line); } }, function(){ say('Kept on this device. It goes to the bot next time it answers.'); });
-    makeThumb(e).then(function(){ return Promise.race([sync, new Promise(function(ok){ setTimeout(ok, 1500); })]); }).then(finish, finish);
+    /* Back always leaves: the cover picture and the save each get a short wait, never more */
+    function wait(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+    Promise.race([makeThumb(e), wait(1500)]).then(function(){ return Promise.race([sync, wait(1500)]); }).then(finish, finish);
   }
   function makeThumb(e){
     var m = e.api.pages()[0];

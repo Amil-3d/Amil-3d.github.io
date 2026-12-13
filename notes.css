@@ -82,7 +82,8 @@
 /* ---------- a notebook, over the whole screen ---------- */
 html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 .nb-full{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--p-bg);
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  /* the phone app measures the safe edges after each turn of the screen (--top etc.); the panel has none and uses env() */
+  padding:var(--top,env(safe-area-inset-top)) var(--right,env(safe-area-inset-right)) 0 var(--left,env(safe-area-inset-left));
   --nb-desk:#2a2d2f; --nb-edge:rgba(0,0,0,.35)}
 :root[data-theme="light"] .nb-full{--nb-desk:#dfe2e6; --nb-edge:rgba(0,0,0,.18)}
 .nb-top{display:flex;align-items:center;gap:6px;min-height:52px;padding:2px 6px;border-bottom:1px solid var(--p-line)}
@@ -113,6 +114,8 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 
 /* the pages: every touch goes to the page, so the browser never zooms, scrolls, selects or shows a menu under the pencil */
 .nb-stage-wrap{position:relative;flex:1;min-height:0}
+/* Back, the title and the pens always stay above the pages, so there is always a way out */
+.nb-top,.nb-bar{position:relative;z-index:4;flex:none;background:var(--p-bg)}
 .nb-stage{position:absolute;inset:0;overflow:hidden;outline:none;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--nb-desk)}
 .nb-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--p-accent)}
 .nb-base,.nb-live{position:absolute;left:0;top:0;display:block;touch-action:none}
