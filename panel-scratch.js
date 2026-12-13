@@ -11,7 +11,7 @@
      line, or whole lines), lasso (circle lines, then drag to move, drag the corner dot to resize, delete or copy).
      Shapes: hold still at the end of a line, circle, triangle or box and it snaps clean; a snapped line keeps
      following the finger until it lifts.
-     Fingers: two-finger tap undoes, three-finger tap redoes, holding two (or three) fingers keeps going; pinch zooms
+     Fingers: two-finger tap undoes, three-finger tap redoes, holding two (or three) fingers keeps going; pinch zooms (or lock it)
      and two fingers move the sheet. A second finger that lands just after the first cancels that stroke instead of
      leaving a mark. Once a pencil is used, fingers stop drawing (palm rejection) and one finger moves the sheet.
      Mouse and keyboard: wheel moves, Ctrl or pinch on a trackpad zooms, Space or the middle button drags the sheet,
@@ -211,7 +211,8 @@
       pc: pick(pr.pc, PEN_C, 'ink'), hc: pick(pr.hc, HL_C, 'yel'),
       ps: size3(pr.ps), hs: size3(pr.hs), es: size3(pr.es), er: pr.er === 'whole' ? 'whole' : 'part',
       paper: pick(pr.paper, ['blank', 'dots', 'grid', 'lines'], 'dots'),
-      fingers: pick(pr.fingers, ['auto', 'draw', 'move'], 'auto')
+      fingers: pick(pr.fingers, ['auto', 'draw', 'move'], 'auto'),
+      zoom: pr.zoom === 'lock' ? 'lock' : 'on'
     };
     function keepPrefs(){ var o = {}; Object.keys(prefs).forEach(function(k){ o[k] = prefs[k]; }); if(o.tool === 'lasso'){ o.tool = 'pen'; } store(PREFS, o); }
 
@@ -335,6 +336,9 @@
     var fingDraw = textBtn(fingRow, 'Draw', 'Fingers draw', function(){ prefs.fingers = 'draw'; keepPrefs(); menuState(); });
     var fingMove = textBtn(fingRow, 'Only move', 'Fingers only move the paper (for a pencil)', function(){ prefs.fingers = 'move'; keepPrefs(); menuState(); });
     var fingNote = el('p', 'p-scr-small'); menu.appendChild(fingNote);
+    var zoomRow = group('Pinch');
+    var zoomOn = textBtn(zoomRow, 'Zooms', 'Pinching zooms', function(){ prefs.zoom = 'on'; keepPrefs(); menuState(); });
+    var zoomLock = textBtn(zoomRow, 'Zoom locked', 'Lock the zoom: two fingers only move the paper', function(){ prefs.zoom = 'lock'; keepPrefs(); menuState(); });
     var actRow = group('Page');
     textBtn(actRow, 'Fit to screen', 'Zoom so the whole drawing fits', function(){ fit(); showMenu(false); });
     textBtn(actRow, 'Save as picture', 'Save the drawing as a picture', function(){ exportPng(); showMenu(false); });
@@ -359,6 +363,8 @@
       var draws = fingersDraw();
       fingDraw.setAttribute('aria-pressed', draws ? 'true' : 'false');
       fingMove.setAttribute('aria-pressed', draws ? 'false' : 'true');
+      zoomOn.setAttribute('aria-pressed', prefs.zoom === 'on' ? 'true' : 'false');
+      zoomLock.setAttribute('aria-pressed', prefs.zoom === 'lock' ? 'true' : 'false');
       fingNote.textContent = prefs.fingers === 'auto' ? (penSeen ? 'A pencil was used, so fingers only move the paper.' : 'Fingers stop drawing once you use a pencil.') : '';
     }
     function showMenu(on){
@@ -751,6 +757,7 @@
     }
 
     /* two or more fingers: tap to undo or redo, hold to keep going, pinch and move */
+    var gestRaf = 0;
     function fingers(){ return Object.keys(touches); }
     function centroid(ids){ var x = 0, y = 0; ids.forEach(function(i){ x += touches[i].x; y += touches[i].y; }); return [x / ids.length, y / ids.length]; }
     function spread(ids, c){ if(ids.length < 2){ return 0; } var d = 0; ids.forEach(function(i){ d += Math.hypot(touches[i].x - c[0], touches[i].y - c[1]); }); return d / ids.length; }
@@ -776,8 +783,14 @@
         gest.moved = true; clearTimeout(gest.holdT); clearInterval(gest.repT);
       }
       if(gest.rep){ return; }
-      var c = centroid(ids), d = spread(ids, c), v0 = gest.v0, z0 = v0.k * W;
-      var nk = clamp(ids.length >= 2 && gest.d0 > 0 ? v0.k * d / gest.d0 : v0.k, 0.1, 12), nz = nk * W;
+      var c = centroid(ids), d = spread(ids, c);
+      /* two fingers moving together only move the paper; zoom starts once they clearly spread or close,
+         so a two-finger tap or drag never zooms by accident. Locked zoom never zooms. */
+      if(!gest.zooming && prefs.zoom === 'on' && ids.length >= 2 && gest.d0 > 0 && Math.abs(d / gest.d0 - 1) > 0.08){
+        gest.zooming = true; regroup(); c = centroid(ids); d = spread(ids, c);
+      }
+      var v0 = gest.v0, z0 = v0.k * W;
+      var nk = clamp(gest.zooming && ids.length >= 2 && gest.d0 > 0 ? v0.k * d / gest.d0 : v0.k, 0.1, 12), nz = nk * W;
       var wx = gest.c0[0] / z0 + v0.x, wy = gest.c0[1] / z0 + v0.y;
       view.k = nk; view.x = wx - c[0] / nz; view.y = wy - c[1] / nz;
       viewChanged();
@@ -832,7 +845,9 @@
       var q = pos(e);
       if(e.pointerType === 'touch' && touches[e.pointerId]){
         touches[e.pointerId].x = q[0]; touches[e.pointerId].y = q[1];
-        if(gest){ moveGesture(); return; }
+        /* both fingers' moves arrive one by one; read them together once a frame, so the gap between two
+           events never looks like a pinch */
+        if(gest){ if(!gestRaf){ gestRaf = requestAnimationFrame(function(){ gestRaf = 0; if(gest){ moveGesture(); } }); } return; }
       }
       if(pan1 && pan1.id === e.pointerId){
         var zz = z(); view.x -= (q[0] - pan1.x) / zz; view.y -= (q[1] - pan1.y) / zz;
@@ -856,7 +871,24 @@
     cv.addEventListener('pointerleave', function(e){ if(e.pointerType === 'mouse' && !act && eraserAt){ eraserAt = null; show(); } });
     cv.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     /* Safari's own pinch would zoom the whole page */
-    ['gesturestart', 'gesturechange'].forEach(function(t){ page.addEventListener(t, function(e){ e.preventDefault(); }); });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t){
+      [pane, grip].forEach(function(n){ n.addEventListener(t, function(e){ e.preventDefault(); }); });
+    });
+    /* a pencil pressed on the bar or the sheet should never start selecting or highlighting the page */
+    pane.addEventListener('selectstart', function(e){ e.preventDefault(); });
+    grip.addEventListener('selectstart', function(e){ e.preventDefault(); });
+    /* if the browser loses a finger's lift, forget it, or the next touch would count as a pinch against a finger that is gone */
+    function touchesGone(e){
+      if(e.touches && e.touches.length){ return; }
+      setTimeout(function(){
+        var left = Object.keys(touches); if(!left.length){ return; }
+        left.forEach(function(id){ delete touches[id]; });
+        if(gest){ clearTimeout(gest.holdT); clearInterval(gest.repT); gest = null; }
+        if(pan1 && left.indexOf(String(pan1.id)) >= 0){ pan1 = null; cursor(); }
+      }, 60);
+    }
+    cv.addEventListener('touchend', touchesGone);
+    cv.addEventListener('touchcancel', touchesGone);
     page.addEventListener('wheel', function(e){
       e.preventDefault();
       var q = pos(e), m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1;

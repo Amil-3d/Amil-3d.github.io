@@ -95,7 +95,7 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   or whole lines), lasso (move, resize, copy, delete), hold at the end of a stroke to snap a line, circle, oval, box or
   triangle. A sheet with no edges: pinch to zoom, two fingers to move, two-finger tap undoes and three-finger tap redoes
   (hold to keep going). With a pencil, fingers only move the paper and a resting palm is ignored. More menu: blank, dot,
-  grid or lined paper, fit to screen, save as a picture, clear (undoable). Kept on that device only (localStorage, one
+  grid or lined paper, lock the zoom, fit to screen, save as a picture, clear (undoable). Kept on that device only (localStorage, one
   key per workbook), never sent to the bot.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
