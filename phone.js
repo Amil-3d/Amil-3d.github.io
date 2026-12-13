@@ -377,7 +377,7 @@
 
     ask('/panel/study').then(function(r){
       if(!alive() || r.status !== 200){ cardTile.value.textContent = '–'; return; }
-      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' ? i.due || 0 : 0); }, 0);
+      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
       cardTile.value.textContent = due ? String(due) : 'None';
       cardTile.value.className = due ? '' : 'ok';
     }).catch(function(){ cardTile.value.textContent = '–'; });
@@ -775,7 +775,7 @@
 
     ask('/panel/study').then(function(r){
       if(!alive() || r.status !== 200){ return; }
-      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' ? i.due || 0 : 0); }, 0);
+      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
       counts.cards.textContent = due ? due + ' due' : '';
     }).catch(function(){});
   });
@@ -879,7 +879,8 @@
       if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'Study could not be read just now.')); return; }
       if(r.body.on === false){ root.appendChild(el('p', 'empty center', r.body.why || 'The study library is off.')); return; }
       /* the bot's "today" is the date; today's study sessions are the tests marked today, as in the panel */
-      var items = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
+      /* archived items are put away in the panel's Archive, so the phone leaves them out */
+      var items = (r.body.items || []).filter(function(i){ return !i.archived; }), today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       var due = items.reduce(function(n, i){ return n + (i.kind === 'cards' ? (i.due || 0) : 0); }, 0);
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
@@ -902,21 +903,28 @@
           b.setAttribute('aria-pressed', studyClass === n ? 'true' : 'false');
         });
       }
+      /* finished workbooks go last, so the ones still to do are on top */
       var mine = books.filter(function(i){ return !studyClass || i['class'] === studyClass; })
-        .sort(function(a, b){ return (a.test_date || '9999') + a.title < (b.test_date || '9999') + b.title ? -1 : 1; });
+        .sort(function(a, b){
+          var fa = finished(a), fb = finished(b);
+          if(fa !== fb){ return fa ? 1 : -1; }
+          return (a.test_date || '9999') + a.title < (b.test_date || '9999') + b.title ? -1 : 1;
+        });
       var w = card(root, 'Workbooks');
       if(!mine.length){ w.appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.')); return; }
       var wl = add(w, el('ul', 'list')).lastChild;
       mine.forEach(function(i){
         var b = el('button', 'item'); b.type = 'button';
         b.addEventListener('click', function(){ openWorkbook(i.id); });
-        var side = i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
+        var side = finished(i) ? 'finished' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
         add(wl, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
           el('div', 'item-sub', [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
           el('span', 'count', side), icon('chev', 'chev'))));
       });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   });
+  /* finished as the panel counts it: marked finished, or every question done */
+  function finished(i){ return !!(i.finished || (i.total && i.done >= i.total)); }
   function openWorkbook(id){
     toast('Opening…');
     ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
@@ -1000,7 +1008,7 @@
       if(!alive()){ return; }
       root.textContent = '';
       if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
-      var items = r.body.items || [];
+      var items = (r.body.items || []).filter(function(i){ return !i.archived; });
       var sets = items.filter(function(i){ return i.kind === 'cards' && i.due; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
       if(!sets.length){
