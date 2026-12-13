@@ -37,7 +37,10 @@
     power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
     open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     out: 'M15 4h5v16h-5M10 8l-4 4 4 4M6 12h11',
-    theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18'
+    theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
+    study: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
+    notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
+    scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z'
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -252,9 +255,10 @@
   }
 
   /* ---------- the router ---------- */
-  var TABS = [['home', 'Home'], ['day', 'Day'], ['chat', 'Chat'], ['mail', 'Mail'], ['more', 'More']];
+  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['scratch', 'Scratch'], ['chat', 'Chat'], ['mail', 'Mail'], ['more', 'More']];
   var PAGES = {};
-  var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1 };
+  var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1 };
+  var FILL = { chat: 1, scratch: 1 };   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
@@ -271,6 +275,7 @@
     state.route = name;
     state.shownAt = Date.now();
     document.body.classList.toggle('chat-open', name === 'chat');
+    document.body.classList.toggle('scratch-open', name === 'scratch');
     document.body.classList.remove('typing-now');
     var old = document.querySelector('.composer');
     if(old){ old.remove(); }
@@ -282,7 +287,7 @@
     });
     var view = $('view');
     view.textContent = '';
-    view.className = 'page' + (name === 'chat' ? ' full' : '');
+    view.className = 'page' + (FILL[name] ? ' full' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
     var root = add(view, el('div', name === 'chat' ? '' : 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     window.scrollTo(0, 0);
@@ -292,7 +297,7 @@
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
-    if(Date.now() - state.shownAt < 60000 || state.route === 'chat' || state.route === 'cards' || state.route === 'idea'){ return; }
+    if(Date.now() - state.shownAt < 60000 || /^(chat|cards|idea|study|notes|scratch)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } });
   });
 
@@ -754,7 +759,7 @@
     m = m2;
     var openPanel = el('a', 'item');
     openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, Study library, Ideas board, Misc, Budget editing')), icon('chev', 'chev'))));
+    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, Study plan and library, Ideas board, Misc, Budget editing')), icon('chev', 'chev'))));
     openPanel.style.color = 'inherit'; openPanel.style.textDecoration = 'none';
     item('theme', 'Light or dark', 'Dark unless you pick light', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
@@ -861,8 +866,133 @@
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
+  /* =====================================================================
+     Study: workbooks and flashcards, nearest test first. A workbook opens over the whole screen,
+     in the same sealed frame as the panel's, with scratch paper beside or under it.
+     ===================================================================== */
+  var studyClass = null;
+  page('study', 'Study', 'study', function(root, alive){
+    skeleton(root, 3);
+    ask('/panel/study').then(function(r){
+      if(!alive()){ return; }
+      root.textContent = '';
+      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'Study could not be read just now.')); return; }
+      var items = r.body.items || [], today = r.body.today || [];
+      var due = items.reduce(function(n, i){ return n + (i.kind === 'cards' ? (i.due || 0) : 0); }, 0);
+      if(today.length){
+        var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
+        today.forEach(function(x){
+          add(tl, add(el('li'), add(el('div', 'item'), add(el('div', 'item-main'), el('div', 'item-title', x['class'] + ': ' + x.title),
+            el('div', 'item-sub', (x.minutes ? x.minutes + ' min · ' : '') + 'test ' + dayText(x.date))))));
+        });
+      }
+      var fc = tapCard(root, function(){ go('cards'); });
+      add(fc, el('p', 'label', 'Flashcards'), el('p', 'mid', due ? due + (due === 1 ? ' card due' : ' cards due') : 'Nothing due'),
+          el('p', 'note', due ? 'Tap to review. A card you miss comes back today.' : 'You are caught up.'));
+      var books = items.filter(function(i){ return i.kind !== 'cards'; });
+      var names = []; books.forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
+      names.sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+      if(studyClass && names.indexOf(studyClass) < 0){ studyClass = null; }
+      if(names.length > 1){
+        var chips = add(root, el('div', 'chips')).lastChild;
+        [null].concat(names).forEach(function(n){
+          var b = button(chips, n || 'All', 'chip', function(){ studyClass = n; render(); });
+          b.setAttribute('aria-pressed', studyClass === n ? 'true' : 'false');
+        });
+      }
+      var mine = books.filter(function(i){ return !studyClass || i['class'] === studyClass; })
+        .sort(function(a, b){ return (a.test_date || '9999') + a.title < (b.test_date || '9999') + b.title ? -1 : 1; });
+      var w = card(root, 'Workbooks');
+      if(!mine.length){ w.appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.')); return; }
+      var wl = add(w, el('ul', 'list')).lastChild;
+      mine.forEach(function(i){
+        var b = el('button', 'item'); b.type = 'button';
+        b.addEventListener('click', function(){ openWorkbook(i.id); });
+        var side = i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
+        add(wl, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
+          el('div', 'item-sub', [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
+          el('span', 'count', side), icon('chev', 'chev'))));
+      });
+    }).catch(function(e){ if(alive()){ failed(root, e); } });
+  });
+  function openWorkbook(id){
+    toast('Opening…');
+    ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
+      toast('');
+      if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
+      var book = r.body, pending = null, timer = null, last = '', listener = null;
+      var shell = el('div', 'wb-full'), bar = el('div', 'wb-bar');
+      shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-modal', 'true'); shell.setAttribute('aria-label', book.title);
+      var back = button(bar, '', 'wb-btn', function(){ close(false); });
+      add(back, icon('back'), el('span', '', 'Study'));
+      var names = add(bar, el('div', 'wb-name')).lastChild;
+      names.appendChild(el('strong', '', book.title));
+      var status = add(names, el('span', '', book.total ? book.done + ' of ' + book.total + ' done' : (book['class'] || ''))).lastChild;
+      var scr = button(bar, 'Scratch', 'wb-btn', function(){ scr.setAttribute('aria-pressed', scratch.toggle() ? 'true' : 'false'); });
+      shell.appendChild(bar);
+      var frame = el('iframe', 'p-frame');
+      frame.setAttribute('sandbox', 'allow-scripts');   /* its own scripts and nothing else */
+      frame.setAttribute('referrerpolicy', 'no-referrer');
+      frame.title = book.title;
+      frame.src = Login.api + book.frame;               /* a one-time address the bot just made for this login */
+      shell.appendChild(frame);
+      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id);
+      document.body.appendChild(shell);
+      document.documentElement.classList.add('wb-open');
+      if(window.Scratch.wanted()){ scratch.toggle(); scr.setAttribute('aria-pressed', 'true'); } else { scr.setAttribute('aria-pressed', 'false'); }
+      function save(){
+        if(timer){ clearTimeout(timer); timer = null; }
+        if(!pending || pending.state === last){ return; }
+        var sending = pending; last = sending.state;
+        press('workbook_progress', { id: book.id, done: sending.done, total: sending.total, state: sending.state }).then(function(x){
+          if(x.status === 200 && x.body.ok){ status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done'; } else { last = ''; }
+        }).catch(function(){ last = ''; });
+      }
+      function close(leaving){
+        save(); window.removeEventListener('message', listener);
+        shell.remove(); document.documentElement.classList.remove('wb-open');
+        if(leaving){ return; }   /* the router is already moving to another page */
+        state.leave = null;
+        if(state.route === 'study'){ render(); }
+      }
+      /* The only thing the workbook can do to this page: send it a message. Nothing in it is trusted. */
+      listener = function(e){
+        if(e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object'){ return; }
+        if(e.data.study === 'ready'){
+          var th = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+          frame.contentWindow.postMessage({ study: 'state', state: book.state || '', theme: th }, '*'); return;
+        }
+        if(e.data.study !== 'progress'){ return; }
+        var done = e.data.done, total = e.data.total, st = e.data.state;
+        if(typeof st !== 'string' || st.length > 20000){ return; }
+        if(!(Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total >= 0 && total <= 100000)){ return; }
+        pending = { done: Math.min(done, total || done), total: total, state: st };
+        if(!timer){ timer = setTimeout(save, 15000); }   /* at most one save every 15 seconds */
+      };
+      window.addEventListener('message', listener);
+      state.leave = function(){ close(true); };
+    }).catch(function(e){ if(e.message !== 'signed out'){ toast('The bot did not answer.', true); } });
+  }
+
+  /* ---------- Notes: the same notebooks as the panel's Notes tab (notes.js) ---------- */
+  page('notes', 'Notes', 'notes', function(root){
+    var shown = window.NotesApp.mount(root, { ask: ask, press: press, say: function(text, bad){ toast(text, bad); } });
+    state.leave = function(){ shown.leave(); if(window.NotesApp.isOpen()){ window.NotesApp.close(); } };
+  });
+
+  /* ---------- Scratch: scratch paper on its own, kept on this phone ---------- */
+  page('scratch', 'Scratch', 'scratch', function(root){
+    root.className = 'scr-sheet';
+    var top = document.querySelector('.top');
+    function place(){ if(top && window.innerWidth < 700){ root.style.top = top.getBoundingClientRect().bottom + 'px'; } else { root.style.top = ''; } }
+    place();
+    window.addEventListener('resize', place);
+    window.Scratch.sheet(root, 'phone');
+    state.leave = function(){ window.removeEventListener('resize', place); };
+  });
+
   /* ---------- Flashcards ---------- */
-  page('cards', 'Flashcards', 'more', function(root, alive){
+  page('cards', 'Flashcards', 'study', function(root, alive){
     skeleton(root, 2);
     ask('/panel/study').then(function(r){
       if(!alive()){ return; }
@@ -885,7 +1015,7 @@
       });
       root.appendChild(el('p', 'meta', 'A card you miss comes back today. One you know comes back after 1, 2, 4, 7, then 14 days.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'more');
+  }, 'study');
   function review(root, alive, id){
     root.textContent = '';
     skeleton(root);
