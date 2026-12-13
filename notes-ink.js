@@ -854,7 +854,7 @@
       host.focus({ preventScroll: true });
       stopInertia();
       var r = host.getBoundingClientRect(); hostRect = { left: r.left, top: r.top };
-      try{ live.setPointerCapture(e.pointerId); }catch(x){}
+      try{ host.setPointerCapture(e.pointerId); }catch(x){}
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, t: now() });
       if(e.pointerType === 'touch'){
         if(!tapper || mode !== 'gesture'){ tapper = tapper && ptrs.size > 1 ? tapper : { n: 0, t: now(), moved: false }; }
@@ -901,7 +901,9 @@
         var q0 = local(LL, w[0], w[1]); mode = 'lasso'; lassoPts = { pid: LL.m.id, p: [q0[0], q0[1]] }; return;
       }
       var L = pageAt(w[0], w[1], true);
-      if(!L || !data(L.m.id)){ need(L ? L.m.id : ''); return; }
+      if(!L){ return; }
+      /* the page's ink is still on its way: say so, rather than drop the stroke without a word */
+      if(!data(L.m.id)){ need(L.m.id); say('This page is still loading, try again in a moment'); return; }
       var q = local(L, w[0], w[1]);
       mode = 'draw'; startStroke(e, L, q[0], q[1]);
     }
@@ -928,7 +930,7 @@
     function up(e){
       var p = ptrs.get(e.pointerId); if(!p){ return; }
       ptrs.delete(e.pointerId);
-      try{ live.releasePointerCapture(e.pointerId); }catch(x){}
+      try{ host.releasePointerCapture(e.pointerId); }catch(x){}
       if(mode === 'gesture'){
         if(touches() >= 2){ startGesture(); return; }
         if(touches() === 1){ var rest = null; ptrs.forEach(function(q, id){ if(q.type === 'touch'){ rest = { pointerId: id, clientX: q.x, clientY: q.y }; } }); if(!fingersDraw() && rest){ mode = null; gest = null; startPan(rest); return; } }
@@ -1034,12 +1036,18 @@
     /* the browser's own gestures, selection and menus stay off while the notebook is open */
     function stop(e){ if(e.cancelable){ e.preventDefault(); } }
     var opts = { passive: false };
-    live.addEventListener('pointerdown', down, opts);
-    live.addEventListener('pointermove', move, opts);
-    live.addEventListener('pointerup', up, opts);
-    live.addEventListener('pointercancel', up, opts);
-    live.addEventListener('pointerleave', function(e){ if(e.pointerType !== 'touch' && !ptrs.has(e.pointerId)){ eraserAt = null; want(); } });
-    ['touchstart', 'touchmove', 'touchend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(function(n){ live.addEventListener(n, stop, opts); });
+    /* The pens listen on the whole stage, not on one canvas, so a touch that lands on either canvas (or on the stage
+       around them) still draws even if a style ever stops one layer from taking touches. down() ignores the text
+       boxes and the selection bar, which sit in the same stage and need their own taps. */
+    host.addEventListener('pointerdown', down, opts);
+    host.addEventListener('pointermove', move, opts);
+    host.addEventListener('pointerup', up, opts);
+    host.addEventListener('pointercancel', up, opts);
+    host.addEventListener('pointerleave', function(e){ if(e.pointerType !== 'touch' && !ptrs.has(e.pointerId)){ eraserAt = null; want(); } });
+    [live, base].forEach(function(c){
+      ['touchstart', 'touchmove', 'touchend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(function(n){ c.addEventListener(n, stop, opts); });
+    });
+    host.addEventListener('selectstart', function(e){ if(e.target === host){ stop(e); } }, opts);
     host.addEventListener('wheel', wheel, opts);
     host.addEventListener('keydown', key);
     host.addEventListener('keyup', function(e){ if(e.key === ' '){ spaceDown = false; } });

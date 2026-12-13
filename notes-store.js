@@ -27,7 +27,12 @@
       };
       r.onsuccess = function(){ ok(r.result); };
       r.onerror = function(){ no(r.error || new Error('The notebook database did not open.')); };
+      r.onblocked = function(){ no(new Error('The notebook database is busy in another tab.')); };
+      /* Safari on the iPhone and iPad sometimes never answers at all; after 3 seconds, go on without it
+         (pages then come straight from the bot) and try again next time */
+      setTimeout(function(){ no(new Error('The notebook database did not answer.')); }, 3000);
     });
+    opened.catch(function(){ opened = null; });
     if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(function(){}); }
     return opened;
   }
@@ -41,7 +46,11 @@
       });
     });
   }
-  function get(store, key){ return tx(store, 'readonly', function(s){ return s.get(key); }); }
+  /* a read that never comes back must not hold up a page: after 3 seconds it counts as nothing saved */
+  function get(store, key){
+    return Promise.race([tx(store, 'readonly', function(s){ return s.get(key); }),
+      new Promise(function(ok, no){ setTimeout(function(){ no(new Error('The notebook database did not answer.')); }, 3000); })]);
+  }
   function put(store, key, value){ return tx(store, 'readwrite', function(s){ s.put(value, key); }); }
   function del(store, key){ return tx(store, 'readwrite', function(s){ s.delete(key); }); }
   function delPrefix(store, prefix){
