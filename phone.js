@@ -1346,7 +1346,12 @@
       got[e[0]] = parseFloat(cs[e[1]]) || 0;
     });
     probe.remove();
-    Object.keys(got).forEach(function(k){
+    /* Turned sideways with the island and clock in a strip on one side (the unfolded Duo), iOS also reports a top
+       edge as wide as that strip, which left an empty black band above every page (Amil, Dec 13). Nothing sits at
+       the top then, so the top edge is 0. The raw number is kept for the hold-reload readout. */
+    got.rawTop = got.top;
+    if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
+    ['top', 'bottom', 'left', 'right'].forEach(function(k){
       var v = got[k] + 'px';
       if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
     });
@@ -1379,7 +1384,7 @@
       held = setTimeout(function(){
         var g = edges();
         b.dataset.held = '1';
-        toast('Edges: top ' + g.top + ', right ' + g.right + ', bottom ' + g.bottom + ', left ' + g.left +
+        toast('Edges: top ' + g.top + (g.rawTop !== g.top ? ' (iOS says ' + g.rawTop + ')' : '') + ', right ' + g.right + ', bottom ' + g.bottom + ', left ' + g.left +
               ' · screen ' + window.innerWidth + ' by ' + window.innerHeight);
       }, 700);
     });
