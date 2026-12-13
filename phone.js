@@ -987,10 +987,12 @@
     root.className = 'scr-sheet';
     var top = document.querySelector('.top');
     function place(){ if(top && window.innerWidth < 700){ root.style.top = top.getBoundingClientRect().bottom + 'px'; } else { root.style.top = ''; } }
+    /* after a rotation the bar's height changes as the safe edges are measured again, so look again once it settles */
+    function placeSoon(){ place(); setTimeout(place, 300); setTimeout(place, 750); }
     place();
-    window.addEventListener('resize', place);
+    window.addEventListener('resize', placeSoon);
     window.Scratch.sheet(root, 'phone');
-    state.leave = function(){ window.removeEventListener('resize', place); };
+    state.leave = function(){ window.removeEventListener('resize', placeSoon); };
   });
 
   /* ---------- Flashcards ---------- */
@@ -1204,6 +1206,31 @@
     $('gate').classList.toggle('waking', !!on);
     $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
   }
+  /* The screen's safe edges (notch, island, home bar), measured in pixels after every rotation.
+     iOS Safari keeps the first value of env(safe-area-inset-*) once it is held in a CSS variable, so after turning to
+     portrait and back the portrait top edge stayed and left a band at the top (Amil, Dec 13). A probe that uses env()
+     directly reads the right numbers, and they go on the page as --top, --bottom, --left and --right. */
+  var edgeProbe = null;
+  function edges(){
+    if(!edgeProbe){
+      edgeProbe = el('div');
+      edgeProbe.setAttribute('aria-hidden', 'true');
+      edgeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+        'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+      document.body.appendChild(edgeProbe);
+    }
+    var cs = getComputedStyle(edgeProbe), root = document.documentElement.style;
+    [['top', 'paddingTop'], ['bottom', 'paddingBottom'], ['left', 'paddingLeft'], ['right', 'paddingRight']].forEach(function(e){
+      root.setProperty('--' + e[0], (parseFloat(cs[e[1]]) || 0) + 'px');
+    });
+  }
+  /* rotation settles over a few frames on iOS, so measure now and again shortly after */
+  function edgesSoon(){ edges(); requestAnimationFrame(edges); setTimeout(edges, 250); setTimeout(edges, 700); }
+  window.addEventListener('orientationchange', edgesSoon);
+  window.addEventListener('resize', edgesSoon);
+  if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
+  edges();
+
   function start(){ tryStart(0); }
   function tryStart(tries){
     loadHome().then(function(){

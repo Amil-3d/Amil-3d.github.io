@@ -13,7 +13,8 @@
   --sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --tap:48px; --pad:16px; --tabs:60px; --radius:8px; --radius-sm:6px;
-  --top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom);
+  /* phone.js sets these four in pixels after each rotation; env() here is only the first guess */
+  --top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom); --left:env(safe-area-inset-left); --right:env(safe-area-inset-right);
   --ease:cubic-bezier(.2,.7,.2,1);
   /* the panel's names for the same colors, so scratch.css and notes.css look the same here as in the panel */
   --p-bg:var(--bg); --p-surface:var(--surface); --p-line:var(--hair); --p-line-strong:var(--line); --p-ink:var(--ink); --p-ink-2:var(--ink-2); --p-ink-3:var(--ink-3);
@@ -394,7 +395,7 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
 }
 
 @media (min-width:700px){
-  :root{--left:env(safe-area-inset-left);--rail:calc(78px + var(--left));--tabs:0px}
+  :root{--rail:calc(78px + var(--left));--tabs:0px}
   #app{padding-left:var(--rail)}
   .top{padding:calc(var(--top) + 8px) 20px 8px}
   .page{padding:14px 20px calc(var(--bottom) + 28px);max-width:1120px}
@@ -433,6 +434,11 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.4px);backgro
 .scr-sheet>.p-scr-wrap{flex:1;min-height:0}
 body.scratch-open{overflow:hidden}
 @media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:0}}
+/* Turned sideways, the island or notch can sit on the right: keep the bar, pages and scratch paper clear of it */
+.top{padding-right:calc(var(--pad) + var(--right))}
+.page{padding-right:calc(var(--pad) + var(--right))}
+.scr-sheet{right:var(--right)}
+@media (min-width:700px){.top,.page{padding-right:calc(20px + var(--right))}}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
 .wb-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg);padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left)}
