@@ -301,12 +301,15 @@
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'assistant-login.js', 'pulse.js',
                    'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
-  function reloadApp(){
-    var b = $('reload');
+  function reloadApp(e){
+    var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
     b.disabled = true;
     b.classList.add('spinning');
     toast('Getting the latest version…');
+    /* an open workbook comes back open after the reload */
+    var wb = document.querySelector('.wb-full');
+    if(wb && wb.dataset.book){ try{ sessionStorage.setItem('reopenWorkbook', wb.dataset.book); }catch(x){} }
     if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }   /* a page with work open saves it first */
     var done = false;
     function go(){ if(done){ return; } done = true; location.reload(); }
@@ -1037,12 +1040,18 @@
       var book = r.body, pending = null, timer = null, last = '', listener = null;
       edgesSoon();   /* the workbook fills the screen from the top edge down, so measure the edges fresh */
       var shell = el('div', 'wb-full'), bar = el('div', 'wb-bar');
+      shell.dataset.book = book.id;
       shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-modal', 'true'); shell.setAttribute('aria-label', book.title);
       var back = button(bar, '', 'wb-btn', function(){ close(false); });
       add(back, icon('back'), el('span', '', 'Study'));
       var names = add(bar, el('div', 'wb-name')).lastChild;
       names.appendChild(el('strong', '', book.title));
       var status = add(names, el('span', '', book.total ? book.done + ' of ' + book.total + ' done' : (book['class'] || ''))).lastChild;
+      /* the workbook covers the top bar, so it has its own reload button (Amil could not find one, Dec 13) */
+      var rl = button(bar, '', 'wb-btn wb-reload', reloadApp);
+      rl.setAttribute('aria-label', 'Reload the app with the latest version');
+      rl.appendChild(icon('reload'));
+      holdForEdges(rl);
       var scr = button(bar, 'Scratch', 'wb-btn', function(){ scr.setAttribute('aria-pressed', scratch.toggle() ? 'true' : 'false'); });
       shell.appendChild(bar);
       var frame = el('iframe', 'p-frame');
@@ -1360,9 +1369,9 @@
   if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
   if(window.screen && screen.orientation && screen.orientation.addEventListener){ screen.orientation.addEventListener('change', edgesSoon); }
   edgesSoon();
-  /* Hold the reload button to see the edges as measured, for a screenshot if the band ever comes back */
-  (function(){
-    var b = $('reload'), held = null;
+  /* Hold a reload button to see the edges as measured, for a screenshot if the band ever comes back */
+  function holdForEdges(b){
+    var held = null;
     function stop(){ clearTimeout(held); held = null; }
     b.addEventListener('pointerdown', function(){
       delete b.dataset.held;
@@ -1375,7 +1384,8 @@
       }, 700);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ b.addEventListener(t, stop); });
-  })();
+  }
+  holdForEdges($('reload'));
 
   function start(){ tryStart(0); }
   function tryStart(tries){
@@ -1384,6 +1394,9 @@
       $('gate').hidden = true;
       $('app').hidden = false;
       render();
+      var again = null;
+      try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
+      if(again && state.route === 'study'){ openWorkbook(again); }
       ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('mail', r.body.waiting.length); } }).catch(function(){});
     }).catch(function(e){
       if(e.message === 'signed out'){ waking(false); return; }
