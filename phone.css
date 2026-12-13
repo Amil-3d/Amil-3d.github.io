@@ -454,6 +454,8 @@ html.wb-open,html.wb-open body{overflow:hidden}
 .wb-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--hair)}
 .wb-btn{min-height:44px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;font-size:14px}
 .wb-btn svg{width:20px;height:20px}
+.wb-reload{width:44px;padding:0;justify-content:center;color:var(--ink-3)}
+.wb-reload.spinning svg{animation:spin .8s linear infinite}
 .wb-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .wb-name{flex:1;min-width:0;display:flex;flex-direction:column}
 .wb-name strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
