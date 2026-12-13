@@ -877,6 +877,21 @@
     /* a pencil pressed on the bar or the sheet should never start selecting or highlighting the page */
     pane.addEventListener('selectstart', function(e){ e.preventDefault(); });
     grip.addEventListener('selectstart', function(e){ e.preventDefault(); });
+    /* On the iPad and the Duo, stopping the pointer events is not enough: the pencil's touches still reach Safari,
+       which reads a quick stroke as Scribble or a long press and starts selecting the page's text (the Scratch button,
+       the workbook beside it) with its Copy / Look Up menu, then cancels the stroke. Stopping the touches themselves
+       on the paper keeps every stroke on the paper, even one that runs off its edge. */
+    function stopTouch(e){ if(e.cancelable){ e.preventDefault(); } }
+    ['touchstart', 'touchmove', 'dblclick', 'dragstart'].forEach(function(n){ cv.addEventListener(n, stopTouch, { passive: false }); });
+    grip.addEventListener('touchmove', stopTouch, { passive: false });
+    /* while a stroke is going, nothing on the page can be selected, and any selection already there goes */
+    function inking(on){
+      document.documentElement.classList.toggle('p-inking', on);
+      if(on){ var s = window.getSelection(); if(s && s.rangeCount){ s.removeAllRanges(); } }
+    }
+    cv.addEventListener('pointerdown', function(){ inking(true); }, true);
+    ['pointerup', 'pointercancel'].forEach(function(n){ cv.addEventListener(n, function(){ if(!act && !pan1 && !gest){ inking(false); } }); });
+    cv.addEventListener('lostpointercapture', function(){ if(!act && !pan1 && !gest){ inking(false); } });
     /* if the browser loses a finger's lift, forget it, or the next touch would count as a pinch against a finger that is gone */
     function touchesGone(e){
       if(e.touches && e.touches.length){ return; }
@@ -942,12 +957,13 @@
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     setTool(prefs.tool); buttons();
-    if(solo){ open = true; wrap.classList.add('p-scr-open', 'p-scr-solo'); requestAnimationFrame(size); }
+    if(solo){ open = true; wrap.classList.add('p-scr-open', 'p-scr-solo'); shell.classList.add('p-scr-live'); requestAnimationFrame(size); }
     return {
       on: function(){ return open; },
       toggle: function(){
         open = !open;
         wrap.classList.toggle('p-scr-open', open);
+        shell.classList.toggle('p-scr-live', open);
         store(KEEP + 'open', open);
         if(open){ size(); } else{ showMenu(false); if(saveT){ keepNow(); } }
         return open;
