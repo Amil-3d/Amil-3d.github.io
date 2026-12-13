@@ -303,6 +303,7 @@
                    'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
   function reloadApp(){
     var b = $('reload');
+    if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
     b.disabled = true;
     b.classList.add('spinning');
     toast('Getting the latest version…');
@@ -1034,6 +1035,7 @@
       toast('');
       if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
       var book = r.body, pending = null, timer = null, last = '', listener = null;
+      edgesSoon();   /* the workbook fills the screen from the top edge down, so measure the edges fresh */
       var shell = el('div', 'wb-full'), bar = el('div', 'wb-bar');
       shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-modal', 'true'); shell.setAttribute('aria-label', book.title);
       var back = button(bar, '', 'wb-btn', function(){ close(false); });
@@ -1317,30 +1319,63 @@
     $('gate').classList.toggle('waking', !!on);
     $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
   }
-  /* The screen's safe edges (notch, island, home bar), measured in pixels after every rotation.
+  /* The screen's safe edges (notch, island, home bar, the open Duo's status strip), measured in pixels.
      iOS Safari keeps the first value of env(safe-area-inset-*) once it is held in a CSS variable, so after turning to
      portrait and back the portrait top edge stayed and left a band at the top (Amil, Dec 13). A probe that uses env()
-     directly reads the right numbers, and they go on the page as --top, --bottom, --left and --right. */
-  var edgeProbe = null;
+     directly reads the right numbers, and they go on the page as --top, --bottom, --left and --right.
+     A probe that stays on the page can keep an old value too: the band came back after a tab change on the unfolded
+     Duo (Dec 13), with the top edge set to what the right edge should have been. So every measure uses a new probe,
+     and the edges are measured again on every tab change, workbook open, return to the app, fold, turn and resize. */
   function edges(){
-    if(!edgeProbe){
-      edgeProbe = el('div');
-      edgeProbe.setAttribute('aria-hidden', 'true');
-      edgeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
-        'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
-      document.body.appendChild(edgeProbe);
-    }
-    var cs = getComputedStyle(edgeProbe), root = document.documentElement.style;
+    var probe = el('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(probe);
+    var cs = getComputedStyle(probe), root = document.documentElement.style, got = {};
     [['top', 'paddingTop'], ['bottom', 'paddingBottom'], ['left', 'paddingLeft'], ['right', 'paddingRight']].forEach(function(e){
-      root.setProperty('--' + e[0], (parseFloat(cs[e[1]]) || 0) + 'px');
+      got[e[0]] = parseFloat(cs[e[1]]) || 0;
     });
+    probe.remove();
+    Object.keys(got).forEach(function(k){
+      var v = got[k] + 'px';
+      if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
+    });
+    return got;
   }
-  /* rotation settles over a few frames on iOS, so measure now and again shortly after */
-  function edgesSoon(){ edges(); requestAnimationFrame(edges); setTimeout(edges, 250); setTimeout(edges, 700); }
+  /* a fold, turn or return settles over a second or so on iOS, so measure now and a few times after */
+  var edgeTimers = [];
+  function edgesSoon(){
+    edges();
+    requestAnimationFrame(edges);
+    edgeTimers.forEach(clearTimeout);
+    edgeTimers = [150, 400, 800, 1500, 3000].map(function(ms){ return setTimeout(edges, ms); });
+  }
   window.addEventListener('orientationchange', edgesSoon);
   window.addEventListener('resize', edgesSoon);
+  window.addEventListener('pageshow', edgesSoon);
+  window.addEventListener('focus', edgesSoon);
+  window.addEventListener('hashchange', edgesSoon);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ edgesSoon(); } });
   if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
-  edges();
+  if(window.screen && screen.orientation && screen.orientation.addEventListener){ screen.orientation.addEventListener('change', edgesSoon); }
+  edgesSoon();
+  /* Hold the reload button to see the edges as measured, for a screenshot if the band ever comes back */
+  (function(){
+    var b = $('reload'), held = null;
+    function stop(){ clearTimeout(held); held = null; }
+    b.addEventListener('pointerdown', function(){
+      delete b.dataset.held;
+      stop();
+      held = setTimeout(function(){
+        var g = edges();
+        b.dataset.held = '1';
+        toast('Edges: top ' + g.top + ', right ' + g.right + ', bottom ' + g.bottom + ', left ' + g.left +
+              ' · screen ' + window.innerWidth + ' by ' + window.innerHeight);
+      }, 700);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ b.addEventListener(t, stop); });
+  })();
 
   function start(){ tryStart(0); }
   function tryStart(tries){
