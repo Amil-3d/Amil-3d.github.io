@@ -87,3 +87,24 @@ workbook kit):
 
 This closes item 6's "sentence case instead of mono caps" and the "stacked motion" part of item 9. Checked with axe
 in dark and light: 0 violations on the 7 portfolio pages, the phone page and 8 panel views.
+
+## Persona read-through (Dec 13)
+
+Four readers went through the site: a friend, an internship recruiter, a technical interviewer (structures), and a
+startup lead plus a VT professor. Changed from what they agreed on and what the résumé backs up:
+
+- The home and About pages say first-year, class of 2030. The home paragraph names real work (Hokie 0.75's wiring
+  channels, managing a 12-person high school drone team) instead of a slogan.
+- Site and résumé agree: SUAS is a high school team and the title is team manager; printer modding from 2023, quads
+  from 2025; the RC plane is a high school physics project with a partner. MATLAB, Arduino, ESP32 and Raspberry Pi
+  are in the About skills, and the robotics club is in "Lately".
+- RC plane: high wing, one slim tail boom and a conventional tail (it never had a V-tail or twin booms).
+- Less drawing-sheet decoration: no skills ticker, no "Fig." numbers or "Scale 1:1", no "Name" label on phones.
+- The closing "Let's talk" line shows again (the word-by-word reveal never fired once fade-ins were off).
+- A project's button emails him with the project in the subject. A project's video is its second slide.
+- The Assistant page hides its numbers when the bot is asleep instead of showing six dashes, and its footer link reads
+  "My texting bot".
+
+Still open, because they need facts only Amil has: real numbers for the fact boxes, results and failures on each
+project, whether the printed UAV wing was built and flown, the 80 mm/s² figure, Raspberry Pi or Sonic Pad, Onshape or
+Fusion for the PC case, whether the RC plane is his own design, and what internship or lab he is looking for.

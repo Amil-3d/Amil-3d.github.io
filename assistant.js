@@ -65,7 +65,8 @@
       if(tries < 4){ setTimeout(function(){ loadPublic(tries + 1); }, 15000); return; }
       $('pulse').textContent = 'offline';
       $('pulse').className = 'pulse bad';
-      $('live-note').textContent = 'The bot did not answer just now, so there are no live numbers to show.';
+      $('live-note').textContent = 'The bot is asleep right now (it runs on a free server), so there are no live numbers to show. Try again in a minute.';
+      var st = document.querySelector('#live .stats'); if(st){ st.hidden = true; }   /* six dashes read as broken */
     });
   }
 

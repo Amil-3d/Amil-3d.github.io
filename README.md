@@ -89,6 +89,10 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   Recipes (edit, run now, delete) and Skills (add, edit or delete how-tos and email style notes).
 - `panel-daily.js` is the Assistant section: Today (tracker row and to-dos), Chat, Morning, Jobs (long jobs in the Claude app),
   Waiting on you (drafts) and Switches (with Pause Everything). It has no styles of its own.
+- `panel-scratch.js` is scratch paper beside an open workbook (the Scratch button in its top bar): side by side when the
+  screen is wider than tall, one above the other when taller (the iPhone Duo held upright), with a line between them to
+  drag. Pen, green, eraser, undo and clear; with a pencil, fingers stop drawing. Kept on that device only (localStorage,
+  one key per workbook), never sent to the bot.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of

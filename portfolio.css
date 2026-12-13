@@ -711,3 +711,7 @@ h1 em,.pf .hero h1 em{color:inherit;background:none;animation:none}
   .tb .nav{justify-content:space-between;gap:var(--s2);padding-top:4px;padding-bottom:4px}
   .tb .nav a{padding:12px 2px}
 }
+/* The headline is a plain sentence now, so it is set a size smaller and wraps by itself. */
+.pf .hero h1{font-size:clamp(38px,5.2vw,64px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance;max-width:14ch}
+/* Phones: the "Name" label over his name reads like a form field without the other cells beside it. */
+@media(max-width:560px){.tb>a.cell small{display:none}}

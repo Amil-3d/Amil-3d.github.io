@@ -4,7 +4,7 @@
     "role": "Virginia Tech OLVT · Structures · 2026–present",
     "featured": true,
     "category": "Aerospace",
-    "brief": "A 3D-printed wiring channel for the forward closure of a two-stage rocket, designed so the drogue chute cannot snag on it.",
+    "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, designed so the drogue chute cannot snag on it.",
     "facts": [
       {
         "value": "2-stage",
@@ -19,9 +19,10 @@
       "Designed the wiring channel from scratch: channel body with heat-set inserts, removable Molex insert, screw-down plate",
       "Shaped the channel and connector seating so the parachute has nothing to catch on at deployment",
       "Refined the sustainer and booster bulkheads for tolerancing and friction fits",
-      "Laser cut bulkheads and wet sanded the carbon fiber body tubes"
+      "Laser cut bulkheads and wet sanded the carbon fiber body tubes",
+      "Worked with the avionics, propulsion and recovery subteams so the channel fit their parts and the vehicle's spec"
     ],
-    "summary": "Structures work on the team's two-stage rocket. I designed the 3D-printed wiring channel in the forward closure from scratch: a channel body with heat-set threaded inserts, a removable insert that holds the Molex connectors, and a screw-down plate. The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee, and the main design challenge was making sure the parachute couldn't catch on the connectors or the channel itself. I also refined the sustainer and booster bulkheads for tolerancing and friction fits, laser cut bulkheads, wet sanded carbon fiber body tubes, and helped with general assembly.",
+    "summary": "Structures work on Hokie 0.75, the team's two-stage rocket. I designed the 3D-printed wiring channel in the forward closure from scratch: a channel body with heat-set threaded inserts, a removable insert that holds the Molex connectors, and a screw-down plate. The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee, and the main design challenge was making sure the parachute couldn't catch on the connectors or the channel itself. I also refined the sustainer and booster bulkheads for tolerancing and friction fits, laser cut bulkheads, wet sanded carbon fiber body tubes, and helped with general assembly.",
     "images": [
       {
         "src": "img/olvt/olvt-00-sustainer-forward-closure.png",
@@ -60,14 +61,14 @@
   },
   {
     "title": "Competition Fixed-Wing UAV",
-    "role": "SUAS Competition Team · Captain, Mechanical & Systems Lead · 2024–2026",
+    "role": "High school SUAS team · Team manager and airframe lead · 2024–2026",
     "featured": true,
     "category": "Aerospace",
-    "brief": "Fuselage and a 3D-printable wing with built-in ailerons and elevators for a competition UAV, built around an aluminium spar.",
+    "brief": "Fuselage and a 3D-printable wing with built-in ailerons and elevators for a competition UAV, built around an aluminum spar.",
     "facts": [
       {
         "value": "1 × 1 in",
-        "label": "aluminium spar the wing is built around"
+        "label": "aluminum spar the wing is built around"
       },
       {
         "value": "2024–26",
@@ -80,7 +81,7 @@
       "Designed a printable wing with integrated ailerons and elevators",
       "Iterated through repeated CAD-and-test cycles on foam board airframes"
     ],
-    "summary": "Designed the fuselage and a 3D-printable wing with integrated ailerons and elevators, built around a 1×1 in aluminium spar, through repeated CAD-and-test iterations.",
+    "summary": "Designed the fuselage and a 3D-printable wing with integrated ailerons and elevators, built around a 1×1 in aluminum spar, through repeated CAD-and-test iterations.",
     "images": [
       {
         "src": "img/foam-rc-planes/foam-rc-planes-01-foam-plane-field.jpg",
@@ -114,18 +115,18 @@
   },
   {
     "title": "3D-Printed RC Plane",
-    "role": "Personal Project · 2025–2026",
+    "role": "High school physics project, with a partner · 2025–2026",
     "featured": true,
     "category": "Aerospace",
-    "brief": "A fully 3D-printed plane with a high wing, twin tail booms and a V-tail. It flew.",
+    "brief": "A fully 3D-printed high-wing plane with a slim tail boom and a conventional tail. It flew.",
     "facts": [
       {
         "value": "All printed",
         "label": "airframe, with lattice ribbing inside"
       },
       {
-        "value": "V-tail",
-        "label": "on twin tail booms"
+        "value": "High wing",
+        "label": "slim tail boom, conventional tail"
       },
       {
         "value": "Flown",
@@ -138,11 +139,11 @@
       "Laid out the servo bays and set up the control horns",
       "Flight tested it"
     ],
-    "summary": "My end of year physics project with a partner: a fully 3D printed plane with a high wing, twin tail booms and a V-tail, with internal lattice ribbing to keep the printed parts light. This is where I really learned servos and control surfaces, from laying out the servo bays to setting up the control horns, and it flew.",
+    "summary": "My end of year physics project with a partner: a fully 3D printed high-wing plane with a slim tail boom and a conventional tail, with internal lattice ribbing to keep the printed parts light. This is where I really learned servos and control surfaces, from laying out the servo bays to setting up the control horns, and it flew.",
     "images": [
       {
         "src": "img/printed-rc-plane/printed-rc-plane-01-printed-plane-assembled.jpg",
-        "alt": "Fully assembled 3D printed RC plane with high wing, twin tail booms and V-tail"
+        "alt": "Fully assembled 3D printed RC plane with a high wing, a slim tail boom and a conventional tail"
       },
       {
         "src": "img/printed-rc-plane/printed-rc-plane-03-printed-plane-wing-panel.jpg",
@@ -150,7 +151,7 @@
       },
       {
         "src": "img/printed-rc-plane/printed-rc-plane-02-printed-plane-tail-servos.jpg",
-        "alt": "Printed tail boom and control surfaces with servo installed"
+        "alt": "Printed tail with the elevator and rudder hinged on, next to a servo"
       },
       {
         "src": "img/printed-rc-plane/printed-rc-plane-04-printed-plane-fuselage-print.jpg",
@@ -165,7 +166,6 @@
     "tags": [
       "Design for print",
       "Lattice structures",
-      "V-tail",
       "Servo integration",
       "Flight testing"
     ],
@@ -173,7 +173,7 @@
   },
   {
     "title": "FPV Quadcopter Builds",
-    "role": "Personal Project · 2024–2026",
+    "role": "Personal Project · 2025–2026",
     "category": "Drones",
     "brief": "Freestyle 5 inch quads built from the bare frame up, then tuned in Betaflight.",
     "facts": [
@@ -326,7 +326,7 @@
   },
   {
     "title": "FDM Printer Modding",
-    "role": "Personal Project · 2024–2026",
+    "role": "Personal Project · 2023–2026",
     "category": "3D printing",
     "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper, taking print acceleration from 80 to over 300 mm/s².",
     "facts": [
@@ -345,7 +345,7 @@
       "Wired a bed probe into the toolhead breakout board",
       "Flashed Klipper, hosted it on a Raspberry Pi, and tuned acceleration, jerk and input shaping"
     ],
-    "summary": "The machines that produce parts for everything else on this page, rebuilt to keep up. On the i3-style printer that meant swapping to linear rails on both the X and Y axes, upgraded belts and a new toolhead, a custom fan shroud for part cooling, a bed probe wired into the toolhead breakout, and Klipper flashed and hosted on a Raspberry Pi so acceleration, jerk and input shaping could actually be tuned. Print acceleration went from 80 to over 300 mm/s².",
+    "summary": "My printer makes the parts for almost everything on this site, so I rebuilt it to be faster and more reliable. On the i3-style printer that meant swapping to linear rails on both the X and Y axes, upgraded belts and a new toolhead, a custom fan shroud for part cooling, a bed probe wired into the toolhead breakout, and Klipper flashed and hosted on a Raspberry Pi so acceleration, jerk and input shaping could actually be tuned. Print acceleration went from 80 to over 300 mm/s².",
     "images": [
       {
         "src": "img/printer-mods/printer-mods-00-modded-printer-enclosure.jpg",
@@ -446,7 +446,7 @@
       "Sized the bracket to the door frame and the load",
       "Printed and installed it"
     ],
-    "summary": "My mom needed a curtain rod to hang where nothing off the shelf would fit. Two printed halves, sized to the door frame and the load, installed and still holding. Not glamorous, but it is the shortest version of why I like this: a specific problem, a part that did not exist, and an afternoon.",
+    "summary": "My mom needed a curtain rod to hang where nothing off the shelf would fit. Two printed halves, sized to the door frame and the load, installed and still holding. Not glamorous, but it is my favorite kind of problem: nothing in the store fit, so I made a part that did.",
     "images": [
       {
         "src": "img/misc-prints/misc-prints-02-curtain-bracket-installed.jpg",

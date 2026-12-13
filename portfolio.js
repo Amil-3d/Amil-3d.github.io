@@ -72,8 +72,9 @@
       out.push({ type:'image', src:src, alt:(typeof it === 'string' ? p.title : (it.alt || p.title)) });
     });
     if(p.video && p.video.src){
-      out.push({ type:'video', src:p.video.src, poster:p.video.poster || '',
-        alt:(p.video.label || 'Video') + ' — ' + p.title });
+      /* the video goes second, right after the lead photo: proof it flew, one tap in (persona review, Dec 2026) */
+      out.splice(Math.min(1, out.length), 0, { type:'video', src:p.video.src, poster:p.video.poster || '',
+        alt:(p.video.label || 'Video') + ': ' + p.title });
     }
     return out;
   }
@@ -356,7 +357,7 @@
       upd();
     }
     fx(document);
-    words(document.querySelector('.closer .big'));
+    /* the closing line no longer rises in word by word (Dec 2026 brand pass): it is just there */
   }
   /* Hero figure: crosshair lines and a coordinate readout follow the cursor, and the photo leans a little. */
   function crosshair(fig){
@@ -706,7 +707,7 @@
         meta = document.getElementById('figmeta'), ticks = fig.querySelector('.ticks'),
         pbtn = document.getElementById('figpause');
     var rg = ring(ph, picks.map(function(p){
-      var al = (mediaOf(p)[0] || {}).alt || p.title;
+      var al = (mediaOf(p).filter(function(x){ return x.type === 'image'; })[0] || {}).alt || p.title;
       return '<img src="' + esc(lead(p)) + '" alt="' + esc(al) + '" draggable="false">';
     }), function(k){ render(k); });
     ticks.innerHTML = picks.map(function(){ return '<i></i>'; }).join('');
@@ -731,7 +732,7 @@
       bars[idx].classList.add('on');
       ph.href = pageURL(p);
       ph.setAttribute('aria-label', 'Open ' + p.title);
-      cap.innerHTML = 'Fig. ' + pad(idx + 1) + ' — <a href="' + pageURL(p) + '">' + esc(p.title) + '</a>';
+      cap.innerHTML = '<a href="' + pageURL(p) + '">' + esc(p.title) + '</a>';
       meta.textContent = [r.org, r.period].filter(Boolean).join(' · ');
       schedule();
     }
@@ -839,7 +840,7 @@
         return '<tr><th class="m">' + esc(x[0]) + '</th><td>' + (x[2] ? x[1] : esc(x[1])) + '</td></tr>';
       }).join('') + '</table>' + more + '</div></div>' +
       '<div class="ask"><span>Want the details on this build, or the CAD?</span>' +
-      '<span class="cta"><a class="btn p" href="contact.html">Ask me about it</a>' +
+      '<span class="cta"><a class="btn p" href="mailto:amild@vt.edu?subject=' + encodeURIComponent('Your ' + p.title + ' project') + '">Email me about it</a>' +
       '<button type="button" class="btn" id="pprint">Print this sheet</button></span></div>';
     document.getElementById('pprint').addEventListener('click', function(){ window.print(); });
     fx(document);
@@ -867,7 +868,7 @@
     function render(k){
       cur = k;
       var m = slides[k];
-      document.getElementById('gcap').textContent = 'Fig. ' + pad(k + 1) + ' — ' + m.alt;
+      document.getElementById('gcap').textContent = m.alt;
       document.getElementById('gnum').textContent = (k + 1) + ' / ' + slides.length;
       if(m.type === 'video' && typeof vidCheck === 'function'){ setTimeout(vidCheck, 0); }
       var strip = document.getElementById('strip');
