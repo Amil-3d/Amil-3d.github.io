@@ -123,7 +123,7 @@ html.nb-open,html.nb-open body{overflow:hidden;overscroll-behavior:none}
 .nb-stage{position:absolute;inset:0;overflow:hidden;outline:none;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--nb-desk)}
 .nb-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--p-accent)}
 .nb-base,.nb-live{position:absolute;left:0;top:0;display:block;touch-action:none}
-.nb-live{pointer-events:none}
+/* the top canvas takes the pencil, fingers and mouse (notes-ink.js listens there), so nothing may switch its pointer events off */
 .nb-stage{cursor:crosshair}
 .nb-stage[data-tool="lasso"]{cursor:default}
 .nb-stage[data-tool="text"]{cursor:text}
