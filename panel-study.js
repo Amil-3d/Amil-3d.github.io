@@ -8,14 +8,15 @@
    page checks and saves through a button. */
 (function(){
   var P = window.Panel, el = P.el, Login = window.AssistantLogin;
-  var VIEWS = [['plan', 'Schedule'], ['library', 'Library'], ['pinned', 'Pinned']];
+  var VIEWS = [['plan', 'Schedule'], ['library', 'Library'], ['pinned', 'Pinned'], ['archive', 'Archive']];
   /* what a library item is: a workbook, a mock or practice test (a workbook the bot marks as one), or a card set */
   var SORTS = [['workbook', 'Workbooks'], ['mock', 'Mock tests'], ['cards', 'Cards']];
   function sortOf(i){ return i.kind === 'cards' ? 'cards' : i.mock ? 'mock' : 'workbook'; }
   /* where a workbook (or mock test) stands, from the progress the bot keeps for it:
-     new = never opened (no progress saved), complete = every question done (done of total, total above 0),
-     open = opened but not complete (also one that was opened and does not count its questions) */
-  var STAGES = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['complete', 'Complete', 'Every question done']];
+     new = never opened (no progress saved), complete = finished: he marked it finished, or every question is done
+     (done of total, total above 0), open = opened but not finished (also one that was opened and does not count
+     its questions). The key stays "complete" so the sections he hid on this device stay hidden. */
+  var STAGES = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['complete', 'Finished', 'Marked finished, or every question done']];
   /* which sections the Library shows; kept on this device, all on until he turns one off */
   var showing = (function(){
     var on = { open: true, 'new': true, complete: true };
@@ -24,7 +25,7 @@
   })();
   function keepShowing(){ try{ localStorage.setItem('study-sections', JSON.stringify(showing)); }catch(e){} }
   function stageOf(i){
-    if(i.total && i.done >= i.total){ return 'complete'; }
+    if(i.finished || (i.total && i.done >= i.total)){ return 'complete'; }
     return i.opened || i.done ? 'open' : 'new';
   }
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -105,6 +106,12 @@
       if(mine !== run){ return; }
       if(r.status !== 200){ clear(); line(body, 'p-empty', 'That could not be read just now. Try again in a minute.'); return; }
       data = r.body;
+      /* archived items are put away: every view but the Archive works from the rest */
+      if(data.on){
+        var all = data.items || [];
+        data.archived = all.filter(function(i){ return i.archived; });
+        data.items = all.filter(function(i){ return !i.archived; });
+      }
       if(!data.on){ clear(); line(P.card(body, 'Study'), 'p-empty', data.why || 'The study library is off.'); return; }
       then(data);
     }).catch(function(e){
@@ -273,6 +280,7 @@
       d.items.forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
       if(shelf !== null && names.indexOf(shelf) < 0){ shelf = null; part = null; }
+      function stored(n){ return d.archived.some(function(i){ return i['class'] === n; }); }
       function byDate(a, b){ return (a.test_date || '9999') + a.title < (b.test_date || '9999') + b.title ? -1 : 1; }
       function tab(parent, cls, label, count, on, go){
         var b = P.button(parent, label, cls, go);
@@ -286,7 +294,7 @@
         var words = search.toLowerCase().split(/\s+/).filter(Boolean);
         if(words.length){
           /* a search looks through every notebook at once */
-          var hits = d.items.filter(function(i){
+          var hits = d.items.concat(d.archived).filter(function(i){
             var hay = (i['class'] + ' ' + i.test + ' ' + i.title + ' ' + (i.kind === 'cards' ? 'cards flashcards' : i.mock ? 'mock test practice' : 'workbook')).toLowerCase();
             return words.every(function(w){ return hay.indexOf(w) >= 0; });
           }).sort(byDate);
@@ -314,7 +322,8 @@
         mine.forEach(function(i){ var t = i.test || ''; if(tests.indexOf(t) < 0){ tests.push(t); } });
         if(part !== null && tests.indexOf(part) < 0){ part = null; }
         var pc = P.card(side, shelf);
-        classTools(pc, shelf, mine.length);
+        classTools(pc, shelf, mine.length, d.archived.filter(function(i){ return i['class'] === shelf; }).length);
+        if(!mine.length && stored(shelf)){ line(pc, 'p-empty', 'Everything in ' + shelf + ' is in the Archive.'); return; }
         if(!mine.length){ line(pc, 'p-empty', 'Nothing in ' + shelf + ' yet. Add a file below, or export one from its Claude project.'); return; }
         if(tests.length > 1){
           var secs = el('div', 'p-chips p-book-secs');
@@ -387,7 +396,7 @@
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
          Canvas uses the new name too. A removed one stays gone, and Canvas does not bring it back. */
-      function classTools(pc, name, count){
+      function classTools(pc, name, count, stored){
         var a = el('div', 'p-actions p-class-tools');
         P.button(a, 'Rename', 'quiet p-link', function(){
           a.textContent = '';
@@ -407,8 +416,10 @@
           a.appendChild(box);
           input.focus();
         });
-        if(count){
-          line(a, 'p-row-meta', 'To remove ' + name + ', move or delete its ' + count + (count === 1 ? ' page' : ' pages') + ' first (the ⋯ menu on each).');
+        if(count || stored){
+          var n = count + stored;
+          line(a, 'p-row-meta', 'To remove ' + name + ', move or delete its ' + n + (n === 1 ? ' page' : ' pages') +
+               (stored ? ' (' + stored + ' in the Archive)' : '') + ' first (the ⋯ menu on each).');
         }
         else{
           twice(a, 'Remove notebook', 'Tap again to remove ' + name + ' and its tests', 'quiet p-link p-danger-link', function(b){
@@ -481,15 +492,17 @@
     var li = P.row(list, i.title, side, sub, meta);
     /* every workbook row says when it is a mock test, and whether it is open, complete or new */
     if(!cards && i.mock && i.total){ P.pill(li.querySelector('.p-row-top'), 'mock test', ''); }
-    if(!cards){ P.pill(li.querySelector('.p-row-top'), stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
+    if(!cards && !i.archived){ P.pill(li.querySelector('.p-row-top'), stageOf(i) === 'complete' ? 'finished' : stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
+    if(i.archived){ P.pill(li.querySelector('.p-row-top'), 'archived', ''); }
     var a = el('div', 'p-actions');
-    P.button(a, cards ? 'Review' : 'Open', 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
+    if(i.archived){ P.button(a, 'Restore', 'main', function(b){ archive(i, false, b); }); }
+    P.button(a, cards ? 'Review' : 'Open', i.archived ? '' : 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
     if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
     more(a, i);
     li.appendChild(a);
   }
 
-  /* The ⋯ menu on a library item: pin, move to another notebook, mock test or not, delete */
+  /* The ⋯ menu on a library item: pin, finished or not, archive or restore, mock test or not, move to another notebook, delete */
   var openMenu = null;
   function closeMenu(){
     if(!openMenu){ return; }
@@ -507,7 +520,11 @@
       if(was){ return; }
       var box = el('div', 'p-menu');
       box.setAttribute('role', 'menu');
-      P.button(box, i.pinned ? 'Unpin' : 'Pin', 'quiet', function(b){ closeMenu(); pin(i, !i.pinned, b); });
+      if(!i.archived){ P.button(box, i.pinned ? 'Unpin' : 'Pin', 'quiet', function(b){ closeMenu(); pin(i, !i.pinned, b); }); }
+      if(i.kind !== 'cards' && (i.finished || stageOf(i) !== 'complete')){
+        P.button(box, i.finished ? 'Not finished' : 'Mark finished', 'quiet', function(b){ closeMenu(); finish(i, !i.finished, b); });
+      }
+      P.button(box, i.archived ? 'Restore from Archive' : 'Archive', 'quiet', function(b){ closeMenu(); archive(i, !i.archived, b); });
       if(i.kind !== 'cards'){
         P.button(box, i.mock ? 'Not a mock test' : 'Mark as mock test', 'quiet', function(b){
           closeMenu();
@@ -550,6 +567,55 @@
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
     parent.appendChild(wrap);
+  }
+
+  /* Finished and Archive each say what happened with an Undo, and the ⋯ menu always has the way back */
+  function finish(i, on, b){
+    P.press('study_item_set', { id: i.id, finished: on }, b).then(function(r){
+      if(!told(r)){ return; }
+      P.say(on ? 'Moved to Finished.' : 'Back out of Finished.', false, function(){
+        P.press('study_item_set', { id: i.id, finished: !on }).then(function(u){ if(told(u, 'Undone.')){ refresh(); } }).catch(function(){});
+      });
+      refresh();
+    }).catch(function(){});
+  }
+  function archive(i, on, b){
+    P.press('study_item_set', { id: i.id, archived: on }, b).then(function(r){
+      if(!told(r)){ return; }
+      var unpinned = !!r.body.unpinned;
+      P.say(on ? 'Archived. It is in the Archive tab.' : 'Restored to the Library.', false, function(){
+        P.press('study_item_set', { id: i.id, archived: !on }).then(function(u){
+          if(!told(u, 'Undone.')){ return; }
+          /* archiving took off a pin; undoing it puts the pin back */
+          if(on && unpinned){ P.press('study_pin', { id: i.id, pinned: true }).then(function(){ refresh(); }).catch(function(){}); }
+          else{ refresh(); }
+        }).catch(function(){});
+      });
+      refresh();
+    }).catch(function(){});
+  }
+
+  /* ---------- Archive: what he has put away, by notebook, each with Restore ---------- */
+  function showArchive(){
+    fetchAll(function(d){
+      clear();
+      var c = P.card(body, 'Archive');
+      if(!d.archived.length){
+        line(c, 'p-empty', 'Nothing archived. Use Archive in the ⋯ menu on a workbook or card set to put it away here; Restore brings it back.');
+        return;
+      }
+      line(c, 'p-note', 'Put away out of the Library, Pinned and "quiz me". Progress is kept. Restore puts one back where it was.');
+      var names = [];
+      d.archived.forEach(function(i){ if(names.indexOf(i['class']) < 0){ names.push(i['class']); } });
+      names.sort(function(a, b){ return String(a).toLowerCase() < String(b).toLowerCase() ? -1 : 1; });
+      names.forEach(function(n){
+        var these = d.archived.filter(function(i){ return i['class'] === n; })
+          .sort(function(a, b){ return (b.archived_at || '') < (a.archived_at || '') ? -1 : 1; });
+        c.appendChild(el('p', 'p-label p-book-kind', (n || 'No notebook') + ' · ' + these.length));
+        var l = P.rows(c);
+        these.forEach(function(i){ itemRow(l, i, false); });
+      });
+    });
   }
 
   function pin(i, on, b){
@@ -727,7 +793,7 @@
   }
 
   /* ---------- the section ---------- */
-  var SHOW = { plan: showPlan, library: showLibrary, pinned: showPinned }, nav = null;
+  var SHOW = { plan: showPlan, library: showLibrary, pinned: showPinned, archive: showArchive }, nav = null;
   function pick(v){
     view = v;
     try{ history.replaceState(null, '', '#study/' + view); }catch(e){}

@@ -113,6 +113,8 @@ a{color:inherit}
   background:var(--p-ink);color:var(--p-bg);border:1.5px solid var(--p-ink);font-size:13px;line-height:1.4}
 #appmsg.bad{background:var(--p-bad-soft);color:var(--p-bad);border-color:var(--p-bad)}
 @media(min-width:1000px){#appmsg{bottom:24px;left:calc(50% + var(--p-rail) / 2)}}
+#appmsg .p-undo-btn{margin-left:10px;padding:6px 4px;min-height:32px;background:none;border:0;border-bottom:1.5px solid currentColor;color:inherit;
+  font:600 13px/1.4 var(--p-sans);cursor:pointer}
 
 /* lists of rows */
 .p-rows{list-style:none;margin:0;padding:0}

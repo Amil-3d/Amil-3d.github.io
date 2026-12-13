@@ -34,12 +34,22 @@
   /* The result of a press shows as a toast fixed above the tabs, so it is seen wherever the button was on the page.
      It goes away by itself (6 s, or 12 s for a problem) or when tapped; role="status" still reads it out. */
   var sayTimer = null;
-  function say(text, bad){
+  /* undo, when given, is a function: the toast then has an Undo button and stays 10 s, long enough to reach it */
+  function say(text, bad, undo){
     var m = $('appmsg');
     clearTimeout(sayTimer);
     m.textContent = text || '';
     m.className = 'msg' + (bad ? ' bad' : '');
-    if(text){ sayTimer = setTimeout(function(){ m.textContent = ''; }, bad ? 12000 : 6000); }
+    if(text && typeof undo === 'function'){
+      var u = document.createElement('button');
+      u.type = 'button';
+      u.className = 'p-undo-btn';
+      u.textContent = 'Undo';
+      u.addEventListener('click', function(e){ e.stopPropagation(); say(''); undo(); });
+      m.appendChild(document.createTextNode(' '));
+      m.appendChild(u);
+    }
+    if(text){ sayTimer = setTimeout(function(){ m.textContent = ''; }, bad ? 12000 : undo ? 10000 : 6000); }
   }
   $('appmsg').addEventListener('click', function(){ say(''); });
   function card(parent, title){
