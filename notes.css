@@ -65,7 +65,11 @@
 .nb-dialog-head{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--p-line)}
 .nb-dialog-head h3{flex:1;min-width:0;margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb-x svg{transform:rotate(45deg)}
-.nb-dialog-body{padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain}
+.nb-dialog-body{flex:1 1 auto;min-height:0;padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.nb-dialog-head{flex:none}
+/* the finishing button sits under the scrolling part, so a tall dialog on a short screen never hides it */
+.nb-dialog-foot{flex:none;padding:10px 16px;border-top:1px solid var(--p-line)}
+.nb-dialog-foot .nb-row-btns{margin:0}
 .nb-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:13px;color:var(--p-ink-2)}
 .nb-choice{margin-bottom:12px}
 .nb-choice-label{display:block;margin-bottom:6px;font-size:13px;color:var(--p-ink-2)}

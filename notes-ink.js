@@ -18,7 +18,9 @@
   'use strict';
   var INK = [['#1b1d21', 'Black'], ['#1d5fd1', 'Blue'], ['#d1342b', 'Red'], ['#11823b', 'Green'], ['#7b3fc4', 'Purple']];
   var HLC = [['#ffe14d', 'Yellow'], ['#7ef0a0', 'Green'], ['#8ec5ff', 'Blue'], ['#ff9ccf', 'Pink']];
-  var PAPER = { white: '#ffffff', cream: '#fbf6e9', gray: '#e8eaed', dark: '#1e2124' };
+  var PAPER = { white: '#ffffff', cream: '#fbf6e9', gray: '#e8eaed', dark: '#1e2124', black: '#000000' };
+  /* dark and black paper: black ink shows as light ink, and the ruling is light */
+  function darkPaper(color){ return color === 'dark' || color === 'black'; }
   var PEN_W = [0.9, 1.5, 2.6], HL_W = [8, 13, 20], ER_R = [8, 16, 30], TXT = [12, 16, 22];
   var SIZE_NAMES = ['Fine', 'Medium', 'Bold'];
   var GAP = 20, MAXPX = 4.5e6, HIST = 200, NS = 'http://www.w3.org/2000/svg';
@@ -232,7 +234,7 @@
     trace(s, b);
     return out.join('');
   }
-  function inkColor(c, paper){ return paper === 'dark' && c === '#1b1d21' ? '#eceef0' : hexOk(c); }
+  function inkColor(c, paper){ return darkPaper(paper) && c === '#1b1d21' ? '#eceef0' : hexOk(c); }
   function drawStroke(ctx, s, paper){
     if(s.t === 'h'){
       ctx.save(); ctx.globalAlpha = 0.42; ctx.strokeStyle = hexOk(s.c); ctx.lineWidth = s.w; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
@@ -261,10 +263,10 @@
   }
   /* the paper: ruling in page points, so it prints at its real size */
   function drawPaper(ctx, m){
-    var w = m.w, h = m.h, kind = m.paper || 'blank', dark = m.color === 'dark';
+    var w = m.w, h = m.h, kind = m.paper || 'blank', dark = darkPaper(m.color);
     ctx.fillStyle = PAPER[m.color] || PAPER.white; ctx.fillRect(0, 0, w, h);
     if(kind === 'blank'){ return; }
-    var line = dark ? 'rgba(236,238,240,.22)' : 'rgba(80,120,170,.32)', red = dark ? 'rgba(255,140,120,.35)' : 'rgba(210,70,60,.38)', y, x;
+    var line = dark ? (m.color === 'black' ? 'rgba(236,238,240,.3)' : 'rgba(236,238,240,.22)') : 'rgba(80,120,170,.32)', red = dark ? 'rgba(255,140,120,.35)' : 'rgba(210,70,60,.38)', y, x;
     ctx.lineWidth = 0.6; ctx.strokeStyle = line; ctx.fillStyle = line;
     var top = 72;
     if(kind === 'lined' || kind === 'narrow' || kind === 'cornell'){

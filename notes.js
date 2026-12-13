@@ -12,7 +12,7 @@
   var I, PDF, store = null, host = null;
   var COVERS = { green: '#2f7a52', blue: '#2f5d9e', orange: '#d9822b', pink: '#d4588f', yellow: '#e8c547', gray: '#7c8288', black: '#26282b', white: '#eceae4' };
   var PAPERS = [['blank', 'Blank'], ['lined', 'Lined'], ['narrow', 'Narrow lines'], ['grid', 'Graph'], ['dots', 'Dots'], ['cornell', 'Cornell'], ['music', 'Music']];
-  var COLORS = [['white', 'White'], ['cream', 'Cream'], ['gray', 'Gray'], ['dark', 'Dark']];
+  var COLORS = [['white', 'White'], ['cream', 'Cream'], ['gray', 'Gray'], ['dark', 'Dark'], ['black', 'Black']];
   var SIZES = [['letter', 'Letter', 612, 792], ['landscape', 'Letter, sideways', 792, 612], ['a4', 'A4', 595.28, 841.89]];
   var NS = 'http://www.w3.org/2000/svg';
   var ICONS = {
@@ -74,6 +74,8 @@
     iconBtn(head, 'plus', 'Close', function(){ me.close(); }).classList.add('nb-x');
     var body = el('div', 'nb-dialog-body');
     add(box, head, body); scrim.appendChild(box);
+    /* a row under the scrolling part, for the button that finishes the dialog, so it is always in view */
+    me.foot = function(){ if(!me.footEl){ me.footEl = add(el('div', 'nb-dialog-foot'), el('div', 'nb-row-btns')).lastChild; box.appendChild(me.footEl.parentNode); } return me.footEl; };
     scrim.addEventListener('click', function(e){ if(e.target === scrim){ me.close(); } });
     function esc(e){ if(e.key === 'Escape' && openDialogs[openDialogs.length - 1] === me){ e.stopPropagation(); me.close(); } }
     document.addEventListener('keydown', esc, true);
@@ -294,7 +296,7 @@
       size = choice(left, 'Size', SIZES.map(function(s){ return [s[0], s[1]]; }), last.size, show);
       cover = choice(left, 'Cover', coverChoices(), last.cover);
       show();
-      var row = add(body, el('div', 'nb-row-btns')).lastChild;
+      var row = d.foot();
       btn(row, 'Make it', 'main', function(x){
         var s = SIZES.filter(function(z){ return z[0] === size(); })[0];
         var pick = { paper: paper(), color: color(), size: size(), cover: cover() };
