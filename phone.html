@@ -6,7 +6,7 @@
 <title>Assistant</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://nia-bot-uvyk.onrender.com; frame-src https://nia-bot-uvyk.onrender.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://nia-bot-uvyk.onrender.com; frame-src https://nia-bot-uvyk.onrender.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -43,6 +43,7 @@
     <button class="back" type="button" id="back" hidden aria-label="Back"></button>
     <h1 id="title">Assistant</h1>
     <span class="status-dot" id="paused" hidden>Paused</span>
+    <button class="reload" type="button" id="reload" aria-label="Reload the app with the latest version"></button>
   </header>
   <main id="view" class="page"></main>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>

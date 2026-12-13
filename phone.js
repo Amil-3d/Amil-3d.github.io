@@ -40,7 +40,8 @@
     theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
     study: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
     notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
-    scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z'
+    scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z',
+    reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -294,6 +295,25 @@
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
   window.addEventListener('hashchange', render);
+
+  /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
+     skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
+     If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
+  var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'assistant-login.js', 'pulse.js',
+                   'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
+  function reloadApp(){
+    var b = $('reload');
+    b.disabled = true;
+    b.classList.add('spinning');
+    toast('Getting the latest version…');
+    if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }   /* a page with work open saves it first */
+    var done = false;
+    function go(){ if(done){ return; } done = true; location.reload(); }
+    setTimeout(go, 6000);   /* never stuck on a slow file */
+    Promise.all(window.fetch ? APP_FILES.map(function(f){ return fetch(f, { cache: 'reload' }).catch(function(){}); }) : []).then(go, go);
+  }
+  $('reload').appendChild(icon('reload'));
+  $('reload').addEventListener('click', reloadApp);
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
@@ -871,6 +891,19 @@
      in the same sealed frame as the panel's, with scratch paper beside or under it.
      ===================================================================== */
   var studyClass = null;
+  /* Study: today's sessions and the cards due on top, then the workbooks split the way the panel's Library splits them:
+     Open, New and Finished, each its own card, with the class (and, inside a class, the test) picked by chips, and the
+     Archive last. Each workbook's ⋯ marks it finished or archives it, with Undo, the same buttons the panel uses. */
+  var studyTest = null;
+  var STUDY_SPLITS = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['done', 'Finished', 'Marked finished, or every question done']];
+  function stageOf(i){ return finished(i) ? 'done' : i.opened || i.done ? 'open' : 'new'; }
+  function newestFirst(a, b){
+    var ao = a.opened || '', bo = b.opened || '';
+    if(ao !== bo){ return !ao ? 1 : !bo ? -1 : ao < bo ? 1 : -1; }
+    var aa = a.added || '', ba = b.added || '';
+    if(aa !== ba){ return aa < ba ? 1 : -1; }
+    return a.title < b.title ? -1 : 1;
+  }
   page('study', 'Study', 'study', function(root, alive){
     skeleton(root, 3);
     ask('/panel/study').then(function(r){
@@ -879,8 +912,9 @@
       if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'Study could not be read just now.')); return; }
       if(r.body.on === false){ root.appendChild(el('p', 'empty center', r.body.why || 'The study library is off.')); return; }
       /* the bot's "today" is the date; today's study sessions are the tests marked today, as in the panel */
-      /* archived items are put away in the panel's Archive, so the phone leaves them out */
-      var items = (r.body.items || []).filter(function(i){ return !i.archived; }), today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
+      var all = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
+      /* archived items are put away: only the Archive card shows them */
+      var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
       var due = items.reduce(function(n, i){ return n + (i.kind === 'cards' ? (i.due || 0) : 0); }, 0);
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
@@ -893,36 +927,105 @@
       add(fc, el('p', 'label', 'Flashcards'), el('p', 'mid', due ? due + (due === 1 ? ' card due' : ' cards due') : 'Nothing due'),
           el('p', 'note', due ? 'Tap to review. A card you miss comes back today.' : 'You are caught up.'));
       var books = items.filter(function(i){ return i.kind !== 'cards'; });
-      var names = []; books.forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
+      var names = [];
+      books.concat(stored).forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-      if(studyClass && names.indexOf(studyClass) < 0){ studyClass = null; }
+      if(studyClass && names.indexOf(studyClass) < 0){ studyClass = null; studyTest = null; }
       if(names.length > 1){
         var chips = add(root, el('div', 'chips')).lastChild;
         [null].concat(names).forEach(function(n){
-          var b = button(chips, n || 'All', 'chip', function(){ studyClass = n; render(); });
+          var b = button(chips, n || 'All', 'chip', function(){ studyClass = n; studyTest = null; render(); });
           b.setAttribute('aria-pressed', studyClass === n ? 'true' : 'false');
         });
       }
-      /* finished workbooks go last, so the ones still to do are on top */
-      var mine = books.filter(function(i){ return !studyClass || i['class'] === studyClass; })
-        .sort(function(a, b){
-          var fa = finished(a), fb = finished(b);
-          if(fa !== fb){ return fa ? 1 : -1; }
-          return (a.test_date || '9999') + a.title < (b.test_date || '9999') + b.title ? -1 : 1;
-        });
-      var w = card(root, 'Workbooks');
-      if(!mine.length){ w.appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.')); return; }
-      var wl = add(w, el('ul', 'list')).lastChild;
-      mine.forEach(function(i){
-        var b = el('button', 'item'); b.type = 'button';
-        b.addEventListener('click', function(){ openWorkbook(i.id); });
-        var side = finished(i) ? 'finished' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
-        add(wl, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
-          el('div', 'item-sub', [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
-          el('span', 'count', side), icon('chev', 'chev'))));
+      var mine = books.filter(function(i){ return !studyClass || i['class'] === studyClass; });
+      /* inside one class, a second row splits it by test, like the panel's sections across the top */
+      if(studyClass){
+        var tests = [];
+        mine.forEach(function(i){ var x = i.test || ''; if(tests.indexOf(x) < 0){ tests.push(x); } });
+        if(studyTest !== null && tests.indexOf(studyTest) < 0){ studyTest = null; }
+        if(tests.length > 1){
+          var tc = add(root, el('div', 'chips chips-sub')).lastChild;
+          [null].concat(tests).forEach(function(x){
+            var b = button(tc, x === null ? 'Every test' : x || 'No test', 'chip', function(){ studyTest = x; render(); });
+            b.setAttribute('aria-pressed', studyTest === x ? 'true' : 'false');
+          });
+        }
+        mine = mine.filter(function(i){ return studyTest === null || (i.test || '') === studyTest; });
+      }
+      if(!books.length && !stored.length){
+        card(root, 'Workbooks').appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.'));
+        return;
+      }
+      STUDY_SPLITS.forEach(function(k){
+        var these = mine.filter(function(i){ return stageOf(i) === k[0]; }).sort(newestFirst);
+        var c = card(root, k[1] + ' · ' + these.length);
+        c.parentNode.classList.add('split', 'split-' + k[0]);
+        if(!these.length){
+          c.appendChild(el('p', 'note', k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'new' ? 'Nothing new.' : 'None finished yet. Use ⋯ on a workbook to mark it finished.'));
+          return;
+        }
+        var l = add(c, el('ul', 'list')).lastChild;
+        these.forEach(function(i){ bookRow(l, i); });
       });
+      var gone = stored.filter(function(i){ return !studyClass || i['class'] === studyClass; })
+        .sort(function(a, b){ return (b.archived_at || '') < (a.archived_at || '') ? -1 : 1; });
+      var ac = card(root, 'Archive · ' + gone.length);
+      ac.parentNode.classList.add('split', 'split-archive');
+      if(!gone.length){ ac.appendChild(el('p', 'note', 'Nothing archived. Use ⋯ on a workbook to put it away here.')); return; }
+      var al = add(ac, el('ul', 'list')).lastChild;
+      gone.forEach(function(i){ bookRow(al, i); });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   });
+  function bookRow(list, i){
+    var li = add(list, el('li', 'with-more')).lastChild;
+    var b = el('button', 'item'); b.type = 'button';
+    b.addEventListener('click', function(){ if(i.kind === 'cards'){ go('cards'); } else{ openWorkbook(i.id); } });
+    var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
+    add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
+      el('div', 'item-sub', [studyClass ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
+      side ? el('span', 'count', side) : null, icon('chev', 'chev')));
+    var m = el('button', 'row-more', '⋯'); m.type = 'button';
+    m.setAttribute('aria-label', 'More for ' + i.title);
+    m.addEventListener('click', function(){ bookMenu(i); });
+    li.appendChild(m);
+  }
+  function bookMenu(i){
+    sheet(function(body, me){
+      body.appendChild(el('p', 'label', i.title));
+      var acts = add(body, el('div', 'btns two')).lastChild;
+      if(i.archived){
+        button(acts, 'Restore from Archive', 'main', function(b){ me.close(); bookSet(i, { archived: false }, b); });
+      }
+      else{
+        if(i.kind !== 'cards' && (i.finished || stageOf(i) !== 'done')){
+          button(acts, i.finished ? 'Not finished' : 'Mark finished', 'main', function(b){ me.close(); bookSet(i, { finished: !i.finished }, b); });
+        }
+        button(acts, 'Archive', '', function(b){ me.close(); bookSet(i, { archived: true }, b); });
+      }
+      button(acts, 'Cancel', 'quiet', function(){ me.close(); });
+    });
+  }
+  /* one change through the panel's own button, then a toast with Undo that sends the opposite */
+  function bookSet(i, change, b){
+    var args = { id: i.id }, key = Object.keys(change)[0];
+    args[key] = change[key];
+    press('study_item_set', args, b).then(function(r){
+      if(!told(r)){ return; }
+      var said = key === 'finished' ? (change.finished ? 'Moved to Finished.' : 'Back out of Finished.')
+                                    : (change.archived ? 'Archived.' : 'Restored.');
+      var unpinned = !!r.body.unpinned;
+      render();   /* first, since drawing a page clears the toast */
+      toast(said, false, { label: 'Undo', run: function(u){
+        var back = { id: i.id }; back[key] = !change[key];
+        press('study_item_set', back, u).then(function(x){
+          if(!told(x)){ return; }
+          if(unpinned){ press('study_pin', { id: i.id, pinned: true }).then(function(){ render(); toast('Undone.'); }).catch(function(){}); }
+          else{ render(); toast('Undone.'); }
+        }).catch(function(){});
+      } });
+    }).catch(function(){});
+  }
   /* finished as the panel counts it: marked finished, or every question done */
   function finished(i){ return !!(i.finished || (i.total && i.done >= i.total)); }
   function openWorkbook(id){
