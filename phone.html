@@ -6,7 +6,7 @@
 <title>Assistant</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://nia-bot-uvyk.onrender.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://nia-bot-uvyk.onrender.com; frame-src https://nia-bot-uvyk.onrender.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,6 +19,8 @@
 <!-- The Assistant on his phone. Its own stylesheet and script; the full panel (panel.html) is untouched. -->
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="pulse.css">
+<link rel="stylesheet" href="scratch.css">
+<link rel="stylesheet" href="notes.css">
 </head>
 <body>
 
@@ -50,6 +52,11 @@
 
 <script src="assistant-login.js"></script>
 <script src="pulse.js"></script>
+<script src="panel-scratch.js"></script>
+<script src="notes-store.js"></script>
+<script src="notes-ink.js"></script>
+<script src="notes-pdf.js"></script>
+<script src="notes.js"></script>
 <script src="phone.js"></script>
 </body>
 </html>

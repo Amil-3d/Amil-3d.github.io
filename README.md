@@ -63,7 +63,7 @@ No changes to any file in this repo.
 panel. Both hold no data, no keys and nothing private: after the login they ask the bot for everything.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: tabs at the
-  bottom (Home, Day, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
+  bottom (Home, Day, Study, Notes, Scratch, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
   the same buttons as the panel, so every tap is in the log. Rarely used parts (Brain,
   Inside, Misc, the study library, the Ideas board) link to the full panel. In Safari, Share → Add to Home Screen
   opens it full screen like an app.
@@ -79,8 +79,9 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
-- `panel.css` is the only stylesheet the panel uses. To reskin the panel, change the values at the top of that
-  one file.
+- `panel.css` is the panel's main stylesheet. To reskin the panel, change the values at the top of that file.
+  `scratch.css` (scratch paper) and `notes.css` (Notes) are shared with the phone page and read the same `--p-*`
+  values; `phone.css` sets those to the phone's colors.
 - `panel.js` is the shell. A section is added with `Panel.section({...})`, and every button goes through
   `Panel.press()`, so the bot logs it.
 - `panel-inside.js` is the Inside section: Why (what each heartbeat run saw and why it texted or stayed quiet),
@@ -110,5 +111,26 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   cards sit side by side. It is one block at the end of `panel.css`; below that width the phone layout is unchanged.
 - `panel-extras.js` draws the chat box (the same as texting the Assistant, with tables and links built as text),
   the morning report page and the trading card, which only shows when the bot has a trading summary.
+- Notes is his own GoodNotes: the Notes tab in the panel and on the phone. Notebooks in folders, pages of blank, lined,
+  narrow, graph, dot, Cornell or music paper in four paper colors, a cover color and a picture of page 1 in the library,
+  search over titles, folders and typed text, Recently deleted (30 days). Writing: pen and highlighter (colors, sizes,
+  pressure), eraser (part or whole lines), lasso (move, resize, copy, paste, recolor, delete), text boxes, hold at the
+  end of a line to snap a shape, two-finger tap undoes, three-finger tap redoes. The page you write on takes every touch
+  itself, so the browser never zooms, scrolls, selects or opens a menu under the pencil; pinch zooms only past a clear
+  pinch. With a pencil, fingers only move the page and a resting palm is ignored. Import a PDF to write on, or a backup
+  file; export any notebook as a PDF (the PDF's own pages stay sharp, ink and text are drawn as vectors) or as a backup
+  file that imports again. GoodNotes from Drive: one button lists the PDFs in his Drive folders named GoodNotes and makes
+  a notebook for each, in the same folders. Drive is only read, in 2 MB pieces as pages are opened; nothing there is
+  moved, renamed or changed. Pages are kept on the device (IndexedDB) and saved to the bot's private data repo about
+  15 seconds after he stops writing; two devices that change the same page keep both versions.
+  - `notes.js`: the library, dialogs, the notebook screen and the pages sheet.
+  - `notes-store.js`: keeping notebooks on the device and on the bot, PDFs in parts, Drive reads in ranges.
+  - `notes-ink.js`: the page you write on (drawing, tools, gestures, shapes, text, thumbnails).
+  - `notes-pdf.js`: reading PDFs (pdf.js) and writing them (pdf-lib), backup files, saving or sharing a file.
+  - `vendor/pdfjs` (pdf.js 4.10.38, Apache 2.0) and `vendor/pdf-lib` (pdf-lib 1.17.1, MIT), copied in unchanged
+    apart from the file names and a removed source-map line, with their licenses beside them.
+- On the phone, Study lists today's study plan, flashcards due and every workbook (nearest test first, a chip per class);
+  a workbook opens over the whole screen in the same sealed frame as the panel's, with its Scratch button. Scratch is
+  one sheet of scratch paper kept on the phone.
 
 Never put a key, a phone number, an email address or a private link in this repo.

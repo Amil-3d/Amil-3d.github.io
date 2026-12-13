@@ -186,7 +186,7 @@
     return densify(out, null, step).p;
   }
 
-  function mount(shell, frame, key){
+  function mount(shell, frame, key, solo){
     var wrap = el('div', 'p-scr-wrap'), pane = el('div', 'p-scr'), grip = el('div', 'p-scr-grip');
     grip.setAttribute('role', 'separator');
     grip.setAttribute('aria-label', 'Drag to change how much room the scratch paper gets');
@@ -942,6 +942,7 @@
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     setTool(prefs.tool); buttons();
+    if(solo){ open = true; wrap.classList.add('p-scr-open', 'p-scr-solo'); requestAnimationFrame(size); }
     return {
       on: function(){ return open; },
       toggle: function(){
@@ -954,5 +955,10 @@
     };
   }
   /* Whether he had scratch paper open last time, so the next workbook opens the same way */
-  window.Scratch = { mount: mount, wanted: function(){ return load(KEEP + 'open', false) === true; } };
+  /* Scratch paper on its own, filling root (the phone's Scratch tab). Kept under its own key, like a workbook's. */
+  function sheet(root, key){
+    var none = el('div', 'p-frame'); root.appendChild(none);
+    return mount(root, none, key || 'sheet', true);
+  }
+  window.Scratch = { mount: mount, sheet: sheet, wanted: function(){ return load(KEEP + 'open', false) === true; } };
 })();
