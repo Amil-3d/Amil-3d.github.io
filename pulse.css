@@ -18,7 +18,8 @@
 .pu-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--u-mono);font-size:11px;font-weight:500;
   letter-spacing:.08em;text-transform:uppercase;color:var(--u-ink-3)}
 .pu-h .pu-grow{flex:1}
-.pu-h button{all:unset;cursor:pointer;color:var(--u-accent);font:inherit;letter-spacing:inherit;padding:4px 0}
+.pu-h button{all:unset;cursor:pointer;color:var(--u-accent);font:inherit;letter-spacing:inherit;padding:4px 0;position:relative}
+.pu-h button::after{content:"";position:absolute;inset:-12px -10px}  /* a 44px tall hit area without moving the text */
 .pu-h button:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
 .pu-muted{color:var(--u-ink-3)}
 .pu-empty{margin:0;color:var(--u-ink-3);font-size:14px}
@@ -70,7 +71,7 @@
 .pu-left{font-family:var(--u-mono);font-size:13px;font-weight:600;color:var(--u-tone,var(--u-ink));text-align:right;white-space:nowrap}
 .pu-left small{display:block;font-size:10.5px;font-weight:400;color:var(--u-ink-3)}
 .pu-row.tone-done .pu-title{text-decoration:line-through;text-decoration-color:var(--u-ink-3);color:var(--u-ink-3)}
-.pu-more{all:unset;cursor:pointer;font-family:var(--u-mono);font-size:12px;color:var(--u-accent);padding:10px 0 0;display:inline-block}
+.pu-more{all:unset;cursor:pointer;font-family:var(--u-mono);font-size:12px;color:var(--u-accent);padding:10px 0;min-height:44px;box-sizing:border-box;display:inline-block}
 
 /* tests and finals: a row of tiles */
 .pu-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
@@ -119,7 +120,7 @@
 .pu-now-slot strong{font-size:18px;font-weight:600}
 .pu-todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--u-hair);min-height:44px}
 .pu-todo:first-child{border-top:0}
-.pu-check{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;border:1.5px solid var(--u-rule);flex:none;display:grid;place-items:center}
+.pu-check{all:unset;box-sizing:border-box;cursor:pointer;width:24px;height:24px;border:1.5px solid var(--u-rule);flex:none;display:grid;place-items:center}
 .pu-check:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
 .pu-check.on{background:var(--u-accent);border-color:var(--u-accent)}
 .pu-check.on::after{content:"";width:10px;height:5px;border-left:2px solid var(--u-on-accent);border-bottom:2px solid var(--u-on-accent);transform:translateY(-1px) rotate(-45deg)}

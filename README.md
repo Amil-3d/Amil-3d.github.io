@@ -44,7 +44,7 @@ inline. Keep videos web-sized — 1280 px long edge, faststart enabled.
 - `contact.html` — Contact page (email, phone, LinkedIn, GitHub)
 - `portfolio.css`, `portfolio.js` — styling and scripts for the four portfolio pages above
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
-- `style.css`, `site.js` — the older styling and toggle, still used by `assistant.html` and `privacy.html` until those are reskinned
+- `privacy.html` — the Assistant's privacy policy, on the same drawing-sheet look as the rest
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
 - `projects.json` — project content, the only file you normally edit
 - `editor.html` — form UI that writes `projects.json` for you

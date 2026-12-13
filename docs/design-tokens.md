@@ -45,7 +45,7 @@ Secondary button: transparent with a `--line` border. On hover it inverts to the
 ## Light and dark
 
 Dark follows the system setting, and the ◐ button overrides it. The button saves the choice in `localStorage`
-under the key `theme`, with the value `light` or `dark`. That is the same key `site.js` uses, so one choice
+under the key `theme`, with the value `light` or `dark`. That is the same key the panel and phone pages use, so one choice
 carries across the whole site.
 
 ```css

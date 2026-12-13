@@ -389,9 +389,25 @@
     var run = '<span class="run">' + tags.map(function(t){
       return '<a href="index.html?tag=' + encodeURIComponent(t) + '#work">' + esc(t) + '</a><i>+</i>';
     }).join('') + '</span>';
-    host.innerHTML = '<div class="belt">' + run + (CALM ? '' : run.replace('class="run"', 'class="run" aria-hidden="true"')) + '</div>';
+    host.innerHTML = '<div class="tk-view"><div class="belt">' + run + (CALM ? '' : run.replace('class="run"', 'class="run" aria-hidden="true"')) + '</div></div>';
     host.style.setProperty('--tdur', Math.round(tags.length * 2.6) + 's');
-    if(!CALM){ host.querySelectorAll('.run[aria-hidden] a').forEach(function(a){ a.tabIndex = -1; }); }
+    if(!CALM){
+      host.querySelectorAll('.run[aria-hidden] a').forEach(function(a){ a.tabIndex = -1; });
+      /* touch has no hover, so the belt gets its own pause button */
+      var stop = document.createElement('button');
+      stop.type = 'button';
+      stop.className = 'tk-pause';
+      stop.setAttribute('aria-label', 'Pause the skills ticker');
+      stop.setAttribute('aria-pressed', 'false');
+      stop.textContent = '❚❚';
+      stop.addEventListener('click', function(){
+        var on = host.classList.toggle('stopped');
+        stop.setAttribute('aria-pressed', on ? 'true' : 'false');
+        stop.textContent = on ? '▶' : '❚❚';
+        stop.setAttribute('aria-label', on ? 'Play the skills ticker' : 'Pause the skills ticker');
+      });
+      host.appendChild(stop);
+    }
   }
 
   /* "Now" in the at-a-glance strip: every project whose Role ends in "present" (set in the editor).

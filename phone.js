@@ -300,9 +300,12 @@
     var t = document.querySelector('.tab[data-id="' + id + '"]');
     if(!t){ return; }
     var b = t.querySelector('.badge');
-    if(!n){ if(b){ b.remove(); } return; }
+    if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
     if(!b){ b = add(t, el('span', 'badge')).lastChild; }
     b.textContent = n > 9 ? '9+' : String(n);
+    b.setAttribute('aria-hidden', 'true');
+    var name = TABS.filter(function(x){ return x[0] === id; })[0];
+    t.setAttribute('aria-label', (name ? name[1] : id) + ', ' + n + ' waiting');
   }
   function setPaused(on){ state.paused = !!on; $('paused').hidden = !on; }
 
@@ -321,9 +324,12 @@
       var p = tapCard(root, function(){ go('switches'); }, 'alert');
       add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, no email is sent and no check-ins go out. Tap to turn it back on.'));
     }
-    /* Now: the next deadline counting down, what is due, finals, what the assistant is doing, quick actions, texts */
-    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, openChat: function(){ go('chat'); } }); }
-    var dayBox = add(root, el('div', 'stack home-day')).lastChild, tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
+    /* Now: the next deadline counting down, then the tracker and to-dos (what he checks most), then what is due,
+       finals, what the assistant is doing, quick actions and the last texts */
+    var dayBox = el('div', 'stack home-day');
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, openChat: function(){ go('chat'); } }); }
+    else{ root.appendChild(dayBox); }
+    var tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
     skeleton(dayBox);
     var mailTile = tile(tiles, 'Waiting on you', '…', function(){ go('mail'); });
     var cardTile = tile(tiles, 'Cards due', '…', function(){ go('cards'); });
@@ -1060,17 +1066,33 @@
       return true;
     });
   }
-  function start(){
+  /* A failed first load is the bot waking up (Render takes up to a minute), not a lost login: only a 401
+     shows the password form. Until then a "Waking the bot" screen retries by itself every 5 s for 90 s. */
+  function waking(on){
+    $('gate').classList.toggle('waking', !!on);
+    $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
+  }
+  function start(){ tryStart(0); }
+  function tryStart(tries){
     loadHome().then(function(){
+      waking(false);
       $('gate').hidden = true;
       $('app').hidden = false;
       render();
       ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('mail', r.body.waiting.length); } }).catch(function(){});
     }).catch(function(e){
-      if(e.message === 'signed out'){ return; }
+      if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
       $('gate').hidden = false;
-      form.say('The bot did not answer. It may be waking up: try again in a minute.', true);
+      if(tries < 18){
+        waking(true);
+        form.say('This can take up to a minute. You are still signed in.', false);
+        setTimeout(function(){ tryStart(tries + 1); }, 5000);
+      }else{
+        waking(true);
+        form.say('The bot did not answer.', true);
+        $('retry').hidden = false;
+      }
     });
   }
   function setThemeColor(){
@@ -1091,6 +1113,7 @@
 
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: start });
+  $('retry').addEventListener('click', function(){ $('retry').hidden = true; form.say('', false); tryStart(0); });
   setThemeColor();
   if(Login.has()){ start(); } else { $('gate').hidden = false; }
 })();

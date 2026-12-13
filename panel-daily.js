@@ -83,7 +83,7 @@
     });
   }
   function draftCard(d, paused){
-    var c = P.card(body, d.where + ' draft ' + d.id);
+    var c = P.card(body, d.where + ' draft');  /* the draft's id is internal; who it is to and the subject come right under */
     var head = el('div', 'p-mail-head');
     head.appendChild(el('div', '', 'To ' + d.to + (d.cc ? ' (cc ' + d.cc + ')' : '')));
     head.appendChild(el('div', 'p-mail-subject', d.subject));

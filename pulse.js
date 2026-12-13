@@ -27,6 +27,13 @@ window.Pulse = (function(){
   function dayKey(date){ return fmt(date, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
   function weekday(date){ return fmt(date, { weekday: 'short' }); }
   function monthDay(date){ return fmt(date, { month: 'short', day: 'numeric' }); }
+  /* "YYYY-MM-DD HH:MM" from the bot (already Eastern) as "5:33 PM", like every other time on the page */
+  function hhmm(s){
+    var m = /(\d{1,2}):(\d{2})/.exec(String(s || '').slice(11));
+    if(!m){ return String(s || '').slice(11); }
+    var h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
   function pad(n){ return n < 10 ? '0' + n : String(n); }
 
   /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" */
@@ -100,7 +107,8 @@ window.Pulse = (function(){
      mount(root, opts): draws the view into root and keeps it live.
      opts.ask(path) and opts.press(name, args, btn) are the page's own (they handle the login).
      opts.openChat() opens the page's chat; opts.openDay() its day view; opts.wide uses two columns on a desk.
-     opts.compact keeps it short (the phone's Home). Returns a stop() function.
+     opts.compact keeps it short (the phone's Home). opts.after (an element) goes right under Next due, so the
+     page's own most-used cards (the phone's tracker and to-dos) come before the longer lists. Returns a stop() function.
      ------------------------------------------------------------------ */
   function mount(root, opts){
     var wrap = add(root, el('div', 'pu' + (opts.wide ? ' wide' : ''))).lastChild;
@@ -109,7 +117,7 @@ window.Pulse = (function(){
     var dot = el('span', 'pu-dot'), nowText = el('strong'), heard = el('span');
     add(live, dot, nowText, heard);
     var slots = {
-      hero: add(colA, el('div')).lastChild, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
+      hero: add(colA, el('div')).lastChild, after: opts.after ? add(colA, opts.after).lastChild : null, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
       today: opts.compact ? null : add(colA, el('div')).lastChild,
       doing: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
     };
@@ -123,7 +131,7 @@ window.Pulse = (function(){
     function tick(){
       if(!alive()){ stop(); return; }
       var n = now();
-      nowText.textContent = fmt(n, { weekday: 'short', hour: 'numeric', minute: '2-digit', second: calm ? undefined : '2-digit' });
+      nowText.textContent = fmt(n, { weekday: 'short', hour: 'numeric', minute: '2-digit', second: calm || opts.compact ? undefined : '2-digit' });
       heard.textContent = state.got ? 'Updated ' + ago(Date.now() - state.got) : '';
       state.ticking.forEach(function(f){ f(n); });
     }
@@ -164,7 +172,7 @@ window.Pulse = (function(){
       if(!d || !d.on){ add(c, el('p', 'pu-empty', 'No Canvas feed is connected to the bot.')); return; }
       var items = d.items || [];
       if(!items.length){ add(c, el('p', 'pu-empty', 'Nothing due on Canvas in the next 10 days.')); return; }
-      var limit = opts.compact && !state.showAll ? 5 : items.length, shown = items.slice(0, limit), group = '', list = null;
+      var limit = opts.compact && !state.showAll ? 3 : items.length, shown = items.slice(0, limit), group = '', list = null;
       shown.forEach(function(item){
         var due = new Date(item.due), n = now();
         var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(n))) / DAY);
@@ -241,11 +249,11 @@ window.Pulse = (function(){
       (Array.isArray(d.jobs) ? d.jobs : []).forEach(function(j){
         busy = busy || j.status === 'running';
         line(j.status === 'running' ? 'busy' : 'off', (j.status === 'running' ? 'Working on: ' : 'Waiting on you: ') + j.job,
-          '#' + j.n + ' · ' + j.kind + (j.waiting_on ? ' · ' + j.waiting_on : '') + (j.since ? ' · since ' + j.since.slice(11) : ''));
+          '#' + j.n + ' · ' + j.kind + (j.waiting_on ? ' · ' + j.waiting_on : '') + (j.since ? ' · since ' + hhmm(j.since) : ''));
       });
       (Array.isArray(d.long_jobs) ? d.long_jobs : []).forEach(function(j){
         busy = true;
-        line('busy', 'Long job in the Claude app: ' + j.title, j.status === 'late' ? 'Taking longer than usual' : 'Asked ' + (j.at || '').slice(11));
+        line('busy', 'Long job in the Claude app: ' + j.title, j.status === 'late' ? 'Taking longer than usual' : 'Asked ' + (isNaN(new Date(j.at)) ? (j.at || '').slice(11, 16) : clock(new Date(j.at))));
       });
       if(d.chat === true){ busy = true; line('busy', 'Answering your chat message.'); }
       var hb = d.heartbeat;
@@ -279,7 +287,7 @@ window.Pulse = (function(){
       if(!Array.isArray(list)){ add(c, el('p', 'pu-empty', 'Your texts could not be read just now.')); return; }
       if(!list.length){ add(c, el('p', 'pu-empty', 'No texts yet.')); return; }
       var thread = add(c, el('div', 'pu-thread')).lastChild;
-      list.slice(0, opts.compact ? 4 : 8).reverse().forEach(function(m){
+      list.slice(0, opts.compact ? 2 : 8).reverse().forEach(function(m){
         var b = add(thread, el('div', 'pu-msg' + (m.from === 'you' ? ' you' : ''))).lastChild;
         var t = add(b, el('time', '', (m.from === 'you' ? 'You' : 'Assistant'))).lastChild, at = new Date(m.at);
         state.ticking.push(function(n){ t.textContent = (m.from === 'you' ? 'You · ' : 'Assistant · ') + ago(n - at); });
@@ -315,7 +323,10 @@ window.Pulse = (function(){
         };
       }
       if(snoozed){ act('Check-ins back on', '', snooze(0)); }
-      else{ act('Snooze check-ins 1h', '', snooze(1)); act('2h', '', snooze(2)); }
+      else{
+        var hours = (d && d.snooze_hours && d.snooze_hours.length) ? d.snooze_hours : [1, 2, 4];
+        hours.forEach(function(h, i){ act(i ? h + 'h' : 'Snooze check-ins ' + h + 'h', '', snooze(h)).setAttribute('aria-label', 'Snooze check-ins ' + h + ' hour' + (h === 1 ? '' : 's')); });
+      }
       var form = add(c, el('form', 'pu-add')).lastChild, input = add(form, el('input')).lastChild;
       form.hidden = true;
       input.placeholder = 'New to-do for today';
