@@ -877,7 +877,9 @@
       if(!alive()){ return; }
       root.textContent = '';
       if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'Study could not be read just now.')); return; }
-      var items = r.body.items || [], today = r.body.today || [];
+      if(r.body.on === false){ root.appendChild(el('p', 'empty center', r.body.why || 'The study library is off.')); return; }
+      /* the bot's "today" is the date; today's study sessions are the tests marked today, as in the panel */
+      var items = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       var due = items.reduce(function(n, i){ return n + (i.kind === 'cards' ? (i.due || 0) : 0); }, 0);
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
