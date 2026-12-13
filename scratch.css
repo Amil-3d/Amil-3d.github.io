@@ -7,6 +7,11 @@
 .p-scr-wrap>.p-frame{flex:1;min-height:0}
 .p-scr,.p-scr-grip{display:none}
 .p-scr,.p-scr-grip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* With scratch paper open, the bar around it (Back, the title, the Scratch button) can't be selected either, so a
+   stroke that strays never lights it up. The workbook is its own page in a frame, so its questions stay selectable.
+   While a stroke is going, nothing on the page can be selected. */
+.p-scr-live,.p-scr-live *,html.p-inking,html.p-inking *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-scr-live input,.p-scr-live textarea,.p-scr-live [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 .p-scr-wrap.p-scr-open>.p-frame{flex:1 1 calc(100% - var(--scr,50%))}
 .p-scr-wrap.p-scr-open>.p-scr{display:flex;flex-direction:column;flex:0 0 var(--scr,50%);min-width:0;min-height:0;background:var(--p-bg);position:relative}
 .p-scr-wrap.p-scr-open>.p-scr-grip{display:block;flex:0 0 14px;cursor:row-resize;touch-action:none;background:var(--p-surface);
