@@ -24,10 +24,13 @@
   'use strict';
   var KEEP = 'scratch:', SPLIT = 'scratch-split', PREFS = 'scratch-prefs', MAXNUMS = 200000, HIST = 200;
   var NS = 'http://www.w3.org/2000/svg';
-  /* pen colors are CSS variables, so they follow light and dark */
-  var COLORS = { ink: '--p-ink', acc: '--p-accent', bad: '--p-bad', blue: '--p-pen-blue', yel: '--p-pen-yellow' };
-  var NAMES = { ink: 'Ink', acc: 'Green', bad: 'Orange', blue: 'Blue', yel: 'Yellow' };
-  var PEN_C = ['ink', 'acc', 'bad', 'blue'], HL_C = ['yel', 'acc', 'blue', 'bad'];
+  /* Pen colors: a CSS variable follows light and dark; a # color is the same on both. Ten bright ones in their own row
+     under the tools, so the tool bar fits without scrolling (Amil, Dec 13). The old keys stay so saved lines keep their color. */
+  var COLORS = { ink: '--p-ink', red: '#ff4d4d', bad: '--p-bad', yel: '--p-pen-yellow', lime: '#b6f03c', acc: '--p-accent',
+                 cyan: '#22d3ee', blue: '--p-pen-blue', purple: '#b36bff', pink: '#ff5cc8' };
+  var NAMES = { ink: 'White', red: 'Red', bad: 'Orange', yel: 'Yellow', lime: 'Lime', acc: 'Green',
+                cyan: 'Cyan', blue: 'Blue', purple: 'Purple', pink: 'Pink' };
+  var PEN_C = Object.keys(COLORS), HL_C = PEN_C;
   var PEN_W = [1.6, 2.6, 4.4], HL_W = [10, 16, 26], ER_R = [7, 14, 26];   /* pen widths in 1/600 of a pad width; eraser in screen px */
   var SIZE_NAMES = ['Fine', 'Medium', 'Bold'];
   var ICON = {
@@ -194,14 +197,14 @@
     frame.parentNode.insertBefore(wrap, frame);
     wrap.appendChild(frame); wrap.appendChild(grip); wrap.appendChild(pane);
 
-    var tools = el('div', 'p-scr-tools'), page = el('div', 'p-scr-page'), cv = el('canvas', 'p-scr-cv');
+    var tools = el('div', 'p-scr-tools'), pal = el('div', 'p-scr-pal'), page = el('div', 'p-scr-page'), cv = el('canvas', 'p-scr-cv');
     page.tabIndex = 0; page.setAttribute('aria-label', 'Scratch paper');
     cv.setAttribute('aria-label', 'Scratch paper. Draw with a pencil, a finger or the mouse. Two-finger tap undoes, three-finger tap redoes, pinch zooms.');
     var selbar = el('div', 'p-scr-selbar'), toast = el('div', 'p-scr-toast'), menu = el('div', 'p-scr-menu');
     selbar.hidden = true; menu.hidden = true;
     toast.setAttribute('role', 'status');
     page.appendChild(cv); page.appendChild(selbar); page.appendChild(toast);
-    pane.appendChild(tools); pane.appendChild(page); pane.appendChild(menu);
+    pane.appendChild(tools); pane.appendChild(pal); pane.appendChild(page); pane.appendChild(menu);
 
     /* ---------- what is kept ---------- */
     var pr = load(PREFS, null) || {};
@@ -294,21 +297,29 @@
       Object.keys(toolBtns).forEach(function(k){ toolBtns[k].setAttribute('aria-pressed', k === t ? 'true' : 'false'); });
       cursor();
       if(t !== 'erase' && eraserAt){ eraserAt = null; show(); }
-      fillOpts();
+      fillOpts(); fillPal();
+    }
+    /* the color row: one tap picks the color; from the eraser or lasso it goes back to the pen */
+    function fillPal(){
+      pal.textContent = '';
+      var hl = prefs.tool === 'hl', cur = hl ? prefs.hc : prefs.pc;
+      PEN_C.forEach(function(c){
+        var b = btn(pal, NAMES[c] + (hl ? ' highlighter' : ' pen'), 'p-scr-sw', function(){
+          if(hl){ prefs.hc = c; } else { prefs.pc = c; }
+          keepPrefs();
+          if(prefs.tool !== 'pen' && prefs.tool !== 'hl'){ setTool('pen'); } else { fillPal(); }
+        });
+        var dot = el('span'); dot.style.background = COLORS[c].charAt(0) === '#' ? COLORS[c] : 'var(' + COLORS[c] + ')';
+        if(hl){ dot.style.opacity = '.6'; }
+        b.appendChild(dot);
+        b.setAttribute('aria-pressed', c === cur && (prefs.tool === 'pen' || hl) ? 'true' : 'false');
+      });
     }
     function cursor(){ var t = prefs.tool; cv.style.cursor = spaceDown ? 'grab' : t === 'erase' ? 'cell' : t === 'lasso' ? 'default' : 'crosshair'; }
     function fillOpts(){
       opts.textContent = '';
       var t = prefs.tool;
-      if(t === 'pen' || t === 'hl'){
-        (t === 'pen' ? PEN_C : HL_C).forEach(function(c){
-          var on = (t === 'pen' ? prefs.pc : prefs.hc) === c;
-          var b = btn(opts, NAMES[c], 'p-scr-sw', function(){ if(t === 'pen'){ prefs.pc = c; } else{ prefs.hc = c; } keepPrefs(); fillOpts(); });
-          var dot = el('span'); dot.style.background = 'var(' + COLORS[c] + ')';
-          if(t === 'hl'){ dot.style.opacity = '.6'; }
-          b.appendChild(dot); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-      }
+      /* the colors are in their own row (fillPal) */
       if(t === 'erase'){
         [['part', 'Part', 'Erase only where you rub'], ['whole', 'Whole', 'Erase whole lines you touch']].forEach(function(m){
           var b = textBtn(opts, m[1], m[2], function(){ prefs.er = m[0]; keepPrefs(); fillOpts(); });
@@ -389,7 +400,7 @@
     function z(){ return view.k * W; }
     function readColors(){
       var cs = getComputedStyle(document.documentElement);
-      Object.keys(COLORS).forEach(function(k){ cols[k] = cs.getPropertyValue(COLORS[k]).trim() || '#888'; });
+      Object.keys(COLORS).forEach(function(k){ cols[k] = COLORS[k].charAt(0) === '#' ? COLORS[k] : (cs.getPropertyValue(COLORS[k]).trim() || '#888'); });
       cols.grid = cs.getPropertyValue('--p-grid').trim() || 'rgba(128,128,128,.2)';
       cols.bg = cs.getPropertyValue('--p-bg').trim() || '#000';
       cols.sel = cs.getPropertyValue('--p-accent').trim() || '#2fd968';

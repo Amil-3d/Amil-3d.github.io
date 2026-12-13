@@ -68,6 +68,10 @@ button{cursor:pointer;touch-action:manipulation}
 .top .reload svg{width:20px;height:20px}
 .top .reload.spinning svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Holding the reload button selected "Study today" with the Copy menu on iOS (Amil, Dec 13). The bars and buttons
+   are controls, not text to copy, so a long press there selects nothing and shows no menu. */
+.top,.tabs,.wb-bar,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .status-dot{
   font-family:var(--sans);font-size:12px;text-transform:none;letter-spacing:0;
   padding:5px 8px;border:1px solid var(--bad);color:var(--bad);background:var(--bad-soft);white-space:nowrap;
@@ -446,11 +450,17 @@ body.scratch-open{overflow:hidden}
 /* Turned sideways, the island or notch can sit on the right: keep the bar, pages and scratch paper clear of it */
 .top{padding-right:calc(var(--pad) + var(--right))}
 .page{padding-right:calc(var(--pad) + var(--right))}
-.scr-sheet{right:var(--right)}
+/* the scratch paper itself runs under that strip so nothing written near the edge is cut off; only its tools stay clear */
+.scr-sheet .p-scr-tools{padding-right:calc(8px + var(--right))}
 @media (min-width:700px){.top,.page{padding-right:calc(20px + var(--right))}}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
-.wb-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg);padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left)}
+.wb-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg);padding:var(--top) 0 var(--bottom) 0}
+/* the bar, the workbook and the scratch tools stay clear of a side strip (island, clock); the scratch paper runs under it */
+.wb-full .wb-bar{padding-left:calc(8px + var(--left));padding-right:calc(8px + var(--right))}
+.wb-full .p-frame{margin-left:var(--left);margin-right:var(--right)}
+.wb-full .p-scr-tools{padding-right:calc(8px + var(--right))}
+@media (min-aspect-ratio:1/1){.wb-full .p-scr-wrap.p-scr-open>.p-frame{margin-right:0}}
 .wb-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--hair)}
 .wb-btn{min-height:44px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;font-size:14px}
 .wb-btn svg{width:20px;height:20px}
