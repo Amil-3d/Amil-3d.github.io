@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://nia-bot-uvyk.onrender.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0d0f0e">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,7 +24,7 @@
 
 <section id="gate" class="gate" hidden>
   <p class="label accent">Assistant</p>
-  <h1>Sign in</h1>
+  <h1 id="gatetitle">Sign in</h1>
   <p class="note">The same login as the panel. On a new device I text you a code.</p>
   <form id="loginform" autocomplete="on">
     <label class="label" for="pw" id="pwlab">Password</label>
@@ -32,6 +32,7 @@
     <input id="code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" hidden>
     <button class="btn main wide" type="submit" id="go">Unlock</button>
     <p class="msg" id="loginmsg" role="status"></p>
+    <button class="btn main wide" type="button" id="retry" hidden>Try again</button>
   </form>
 </section>
 

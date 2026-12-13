@@ -91,7 +91,7 @@
     [['board', 'Board'], ['list', 'List']].forEach(function(v){
       var b = el('button', 'p-btn p-seg-btn', v[1]);
       b.type = 'button';
-      b.setAttribute('aria-selected', s.view === v[0] ? 'true' : 'false');
+      b.setAttribute('aria-pressed', s.view === v[0] ? 'true' : 'false');
       b.addEventListener('click', function(){ s.view = v[0]; remember('view', v[0]); draw(s); });
       seg.appendChild(b);
     });
@@ -376,7 +376,7 @@
     s.undo.hidden = !s.data.can_undo;
     s.zoomBox.hidden = s.view !== 'board';
     Array.prototype.forEach.call(s.root.querySelectorAll('.p-ideas-seg .p-seg-btn'), function(b, i){
-      b.setAttribute('aria-selected', (i === 0) === (s.view === 'board') ? 'true' : 'false');
+      b.setAttribute('aria-pressed', (i === 0) === (s.view === 'board') ? 'true' : 'false');
     });
     if(s.view === 'board'){ drawBoard(s, s.holder); } else { drawList(s, s.holder); s.svg = null; }
     if(s.data.problem){ P.say('The board is not saved yet (' + s.data.problem + '). It will try again.', true); }

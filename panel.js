@@ -31,7 +31,17 @@
     }
     return out;
   }
-  function say(text, bad){ $('appmsg').textContent = text || ''; $('appmsg').className = 'msg' + (bad ? ' bad' : ''); }
+  /* The result of a press shows as a toast fixed above the tabs, so it is seen wherever the button was on the page.
+     It goes away by itself (6 s, or 12 s for a problem) or when tapped; role="status" still reads it out. */
+  var sayTimer = null;
+  function say(text, bad){
+    var m = $('appmsg');
+    clearTimeout(sayTimer);
+    m.textContent = text || '';
+    m.className = 'msg' + (bad ? ' bad' : '');
+    if(text){ sayTimer = setTimeout(function(){ m.textContent = ''; }, bad ? 12000 : 6000); }
+  }
+  $('appmsg').addEventListener('click', function(){ say(''); });
   function card(parent, title){
     var c = el('section', 'p-card');
     c.appendChild(el('h2', '', title));
@@ -55,6 +65,16 @@
     b.type = 'button';
     b.addEventListener('click', function(){ onClick(b); });
     parent.appendChild(b);
+    return b;
+  }
+  /* A button for anything that removes or signs out: it acts only on a second tap within 4 seconds */
+  function twice(parent, text, again, kind, onSure){
+    var armed = 0, b = button(parent, text, kind, function(){
+      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
+      armed = Date.now();
+      b.textContent = again;
+      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
+    });
     return b;
   }
 
@@ -97,6 +117,7 @@
     var want = String(id || '').split('/')[0];   /* "assistant/today" is the Assistant section, on its Today view */
     var s = sections.filter(function(x){ return x.id === want; })[0] || sections[0];
     current = s.id;
+    $('ptitle').textContent = 'Assistant panel: ' + s.title;
     if(String(id || '').indexOf('/') < 0){ try{ history.replaceState(null, '', '#' + s.id); }catch(e){} }
     Array.prototype.forEach.call($('tabs').children, function(t){
       if(t.dataset.id === s.id){
@@ -120,7 +141,10 @@
       var t = el('button', 'p-tab', s.title);
       t.type = 'button';
       t.dataset.id = s.id;
-      t.addEventListener('click', function(){ show(s.id); });
+      t.addEventListener('click', function(){
+        if(s.id === 'assistant' && +t.dataset.waiting > 0 && current !== 'assistant'){ location.hash = 'assistant/waiting'; return; }
+        show(s.id);
+      });
       $('tabs').appendChild(t);
     });
   }
@@ -128,6 +152,7 @@
     return ask('/panel/home').then(function(r){
       if(r.status !== 200){ throw new Error('status ' + r.status); }
       home = r.body;
+      load.tries = 0;
       $('gate').hidden = true;
       $('app').hidden = false;
       $('tabs').hidden = false;
@@ -135,11 +160,33 @@
       $('device').textContent = home.device.label;
       paused(home.paused);
       show(current || location.hash.slice(1));
+      waitingBadge();
     }).catch(function(e){
       if(e.message === 'signed out'){ return; }
-      if($('app').hidden){ $('gate').hidden = false; form.say('The bot did not answer. Try again in a minute.', true); }
+      if($('app').hidden){
+        $('gate').hidden = false;
+        /* signed in but the bot is starting up (Render takes up to a minute): try again by itself for 90 s */
+        if(Login.has() && (load.tries || 0) < 18){
+          load.tries = (load.tries || 0) + 1;
+          form.say('Waking the bot. This can take up to a minute; you are still signed in.', false);
+          setTimeout(load, 5000);
+        }else{ load.tries = 0; form.say('The bot did not answer. Try again in a minute.', true); }
+      }
       else{ say('Could not refresh just now.', true); }
     });
+  }
+  /* Drafts waiting on his yes are the one thing that needs him: a count on the Assistant tab, which then opens Waiting */
+  function waitingBadge(){
+    ask('/panel/waiting').then(function(r){
+      var t = document.querySelector('.p-tab[data-id="assistant"]');
+      if(!t || r.status !== 200 || !r.body || !Array.isArray(r.body.waiting)){ return; }
+      var n = r.body.waiting.length, b = t.querySelector('.p-badge');
+      t.dataset.waiting = n;
+      if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
+      if(!b){ b = el('span', 'p-badge'); b.setAttribute('aria-hidden', 'true'); t.appendChild(b); }
+      b.textContent = n > 9 ? '9+' : String(n);
+      t.setAttribute('aria-label', t.firstChild.textContent + ', ' + n + ' draft' + (n === 1 ? '' : 's') + ' waiting on you');
+    }).catch(function(){});
   }
 
   /* The line across the top while Pause Everything is on */
@@ -163,7 +210,7 @@
       sections.push(s);
     },
     press: press, ask: ask, reload: load, say: say, paused: paused,
-    el: el, card: card, rows: rows, row: row, pill: pill, button: button, when: when
+    el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, when: when
   };
 
   /* ---------- sections ---------- */
@@ -257,7 +304,7 @@
         var wrap = el('div');
         while(r.firstChild){ wrap.appendChild(r.firstChild); }
         r.appendChild(wrap);
-        button(r, 'Sign out', 'danger', function(b){
+        twice(r, 'Sign out', 'Tap again to sign out', 'danger', function(b){
           press('sign_out_device', { id: d.id }, b).then(function(){ load(); }).catch(function(){});
         });
       }

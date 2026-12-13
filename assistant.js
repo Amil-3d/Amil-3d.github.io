@@ -47,7 +47,8 @@
 
   /* ---------- public numbers ---------- */
   function setNumber(id, value){ $(id).textContent = value == null ? '–' : value; }
-  function loadPublic(){
+  function loadPublic(tries){
+    tries = tries || 0;
     call('/dash/public').then(function(r){
       if(r.status !== 200){ throw new Error('status ' + r.status); }
       var n = r.body;
@@ -60,9 +61,12 @@
       $('pulse').textContent = 'live';
       $('pulse').className = 'pulse on';
     }).catch(function(){
+      /* the bot sleeps on Render's free plan: keep trying for about a minute before saying offline */
+      if(tries < 4){ setTimeout(function(){ loadPublic(tries + 1); }, 15000); return; }
       $('pulse').textContent = 'offline';
       $('pulse').className = 'pulse bad';
-      $('live-note').textContent = 'The bot did not answer just now, so there are no live numbers to show.';
+      $('live-note').textContent = 'The bot is asleep right now (it runs on a free server), so there are no live numbers to show. Try again in a minute.';
+      var st = document.querySelector('#live .stats'); if(st){ st.hidden = true; }   /* six dashes read as broken */
     });
   }
 

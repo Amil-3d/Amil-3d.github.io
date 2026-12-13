@@ -670,6 +670,11 @@
       var status = el('span', 'p-row-meta', (book['class'] || '') + (book.test ? ' · ' + book.test : '') + (book.total ? ' · ' + book.done + ' of ' + book.total + ' done' : ''));
       names.appendChild(status);
       bar.appendChild(names);
+      var scratchBtn = P.button(bar, 'Scratch', 'p-book-back', function(){
+        var on = scratch.toggle();
+        scratchBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      scratchBtn.setAttribute('aria-pressed', 'false');
       if(shell.requestFullscreen){
         /* hides the browser's own bars too, where the browser can */
         var big = P.button(bar, 'Full screen', 'p-book-back', function(){
@@ -684,7 +689,10 @@
       frame.title = book.title;
       frame.src = Login.api + book.frame;                   /* a one-time address the bot just made for this login */
       shell.appendChild(frame);
+      /* scratch paper beside the frame (panel-scratch.js); kept on this device, per workbook */
+      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id);
       body.appendChild(shell);
+      if(window.Scratch.wanted()){ scratch.toggle(); scratchBtn.setAttribute('aria-pressed', 'true'); }
       document.documentElement.classList.add('p-book-open');
       function save(){
         if(timer){ clearTimeout(timer); timer = null; }
@@ -715,7 +723,7 @@
   function theme(){
     var set = document.documentElement.getAttribute('data-theme');
     if(set === 'light' || set === 'dark'){ return set; }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'dark';   /* the panel is black unless he picked light */
   }
 
   /* ---------- the section ---------- */

@@ -1,65 +1,74 @@
 # Design tokens
 
-The portfolio's look ("drawing sheet"), written down so the Assistant panel can be reskinned to match.
-The source of truth is the top of `portfolio.css`. If you change a value there, change it here too.
+The brand: **blueprint on black, with circuit-board details** (Dec 2026). Written down so the panel, the phone
+page and the study workbooks match the portfolio. The source of truth is the top of `portfolio.css`. If you change
+a value there, change it here too.
 
-The look in one line: an engineering drawing. Flat paper-coloured background with a faint grid, square corners,
-thin ink rules instead of shadows, small uppercase mono labels, and one green accent.
+The look in one line: a board drawing on black. True black, faint perfboard dots, thin rules, small radii,
+sentence-case labels, mono only for numbers, and one green. The green is his and never changes:
+`#2fd968` on black, `#007a31` on white, `#00c24a` in the cube mark.
+
+What it avoids, because readers (and the review in `docs/ui-review.md`) call these out as template tells: all-caps
+mono labels, "— " in front of labels, arrows on buttons, a single coloured word in a headline, fade-ups on every
+block, glow, gradients and shadows.
 
 ## Colors
 
-| Token | Role | Light | Dark |
+Dark is the default. Light is a choice.
+
+| Token | Role | Dark (default) | Light |
 |---|---|---|---|
-| `--bg` | Page background | `#f3f2ec` | `#0d0f0e` |
-| `--surface` | Cards, inputs, hover fill | `#fbfaf6` | `#141716` |
-| `--text` | Body text and headings | `#15150f` | `#eceade` |
-| `--muted` | Labels, secondary text, captions | `#6d6b60` | `#8c8a7e` |
-| `--accent` | Links, active nav, numbers, focus ring | `#007a31` | `#2fd968` |
-| `--danger` | Errors, destructive buttons | `#c2410c` | `#ff7a45` |
+| `--bg` | Page background | `#000000` | `#f7f8fa` |
+| `--surface` | Cards, inputs | `#0c0e0d` | `#ffffff` |
+| `--surface-2` | Hover fill | `#131614` | `#eef0f3` |
+| `--text` | Body text and headings | `#ecede8` | `#14161a` |
+| `--muted` | Labels, secondary text, captions | `#9a9f99` | `#5d636d` |
+| `--accent` | Main button, links, active nav, numbers, focus ring, the trace | `#2fd968` | `#007a31` |
+| `--danger` | Errors, destructive buttons | `#ff7a45` | `#c2410c` |
 
 Supporting colors:
 
-| Token | Role | Light | Dark |
+| Token | Role | Dark | Light |
 |---|---|---|---|
-| `--line` | Strong rules: the outer frame, section dividers, button borders | `#15150f` | `#eceade` |
-| `--hair` | Faint rules between rows and around thumbnails and chips | `#d3d1c6` | `#2a2d2a` |
-| `--accent-soft` | Tinted background behind accent content | `#e3f1e6` | `#12251a` |
-| `--on-accent` | Text on a solid accent fill | `#ffffff` | `#06140b` |
-| `--grid` | Background grid lines, 24 px apart | `rgba(21,21,15,.05)` | `rgba(236,234,222,.045)` |
-| `--grid-major` | Stronger grid line every fifth square (120 px), portfolio pages only | `rgba(21,21,15,.07)` | `rgba(236,234,222,.06)` |
+| `--line` | Rules: the sheet frame, section dividers, button borders | `#3a403c` | `#c9cdd4` |
+| `--hair` | Faint rules between rows | `#1f2321` | `#e1e4e9` |
+| `--accent-soft` | Tinted background behind accent content | `#0d2617` | `#e3f1e6` |
+| `--on-accent` | Text on a solid green fill | `#03140a` | `#ffffff` |
+| `--grid` | Perfboard dots, 24 px apart | `rgba(236,237,232,.11)` | `rgba(20,22,26,.14)` |
+| `--trace` | The hero's board trace | `rgba(47,217,104,.55)` | `rgba(0,122,49,.45)` |
 
 Contrast against `--bg`:
 
-| Color | Light | Dark |
+| Color | Dark | Light |
 |---|---|---|
-| text | 16.3:1 | 15.9:1 |
-| muted | 4.8:1 | 5.5:1 |
-| accent | 4.9:1 | 10.3:1 |
-| danger | 4.6:1 | 7.4:1 |
+| text | 17.8:1 | 17.0:1 |
+| muted | 7.8:1 | 5.7:1 |
+| accent | 11.2:1 | 5.2:1 |
+| danger | 8.1:1 | 4.9:1 |
+| on-accent on accent | 10.1:1 | 5.5:1 |
 
-Every color in the table passes WCAG AA for small text. White on the light accent is 5.5:1.
+Every pair passes WCAG AA for small text.
 
-Primary button: `--text` fill with `--bg` text. On hover the fill changes to `--accent` with `--on-accent` text.
-Secondary button: transparent with a `--line` border. On hover it inverts to the primary look.
+Main button: solid `--accent` with `--on-accent` text; on hover it brightens a little. Other buttons: transparent
+with a `--line` border; on hover the fill becomes `--surface-2`. Colour change only: no wipe, no lift, no arrow.
 
 ## Light and dark
 
-Dark follows the system setting, and the ◐ button overrides it. The button saves the choice in `localStorage`
-under the key `theme`, with the value `light` or `dark`. That is the same key `site.js` uses, so one choice
-carries across the whole site.
+The page is black unless he picked light. The theme button (a half-filled circle icon) saves the choice in
+`localStorage` under the key `theme`, with the value `light` or `dark`. The panel, the phone page and the
+workbook frame read the same key, so one choice carries across the whole site. The system setting is not used.
 
 ```css
-:root{ /* light values */ }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ /* dark values */ } }
-:root[data-theme="dark"]{ /* dark values */ }
+:root{ /* dark values */ }
+:root[data-theme="light"]{ /* light values */ }
 ```
 
 ## Fonts
 
 | Token | Family | Used for |
 |---|---|---|
-| `--sans` | Space Grotesk 400/500/600/700, then system-ui | Body, headings, values |
-| `--mono` | JetBrains Mono 400/500/600, then ui-monospace | Labels, nav, buttons, chips, numbers, captions |
+| `--sans` | Space Grotesk 400/500/600/700, then system-ui | Body, headings, labels, buttons, nav |
+| `--mono` | JetBrains Mono 400/500/600, then ui-monospace | Numbers only: key facts, counts, times, course codes, code |
 
 Google Fonts link:
 `https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap`
@@ -67,9 +76,10 @@ Google Fonts link:
 Type scale:
 
 - Body: 16px, line-height 1.6. Reading text such as project notes is 17 to 18px.
-- Labels (`.m`): mono, 11px, uppercase, letter-spacing .08em, usually in `--muted` or `--accent`.
-- Small title-block labels: mono, 9.5px, uppercase, `--muted`.
-- Headings: sans, weight 600, letter-spacing -.015em to -.035em (tighter as they get larger).
+- Labels (`.m`): sans, 13px, sentence case, no letter-spacing, in `--muted` or `--accent`.
+- Title-block labels: sans 12px in `--muted` over a 14px/600 value.
+- Buttons: sans 15px/600.
+- Headings: sans, weight 600, letter-spacing -.015em to -.035em (tighter as they get larger), one colour.
   - h1 on the home page: clamp(46px, 7.2vw, 88px), line-height .94, letter-spacing -.045em.
   - h1 on other pages: clamp(36px, 5vw, 56px).
   - Row and card titles: 19 to 21px.
@@ -78,11 +88,11 @@ Type scale:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--radius` | `0` | Frames, cards, buttons, inputs. Corners are square. |
-| `--radius-sm` | `2px` | Small controls: chips, thumbnails, the theme button |
+| `--radius` | `8px` | Cards, photos, thumbnails, the carousel |
+| `--radius-sm` | `6px` | Buttons, inputs, the theme button |
 
-There are no shadows. Depth comes from rules: `--rule` (1.5px, `--line`) for the frame and major dividers,
-1px `--line` for panel splits, and 1px `--hair` between rows.
+Filter chips and status pills are fully round. The sheet frame stays square. There are no shadows: depth comes
+from 1px rules, `--line` for the frame and major dividers and `--hair` between rows.
 
 ## Spacing
 
@@ -106,30 +116,26 @@ Layout:
 - Panels use 28 to 40px padding on desktop and 16 to 24px on phones.
 - Gutters inside lists are 16px, and gaps between columns are 20px.
 
-## Pieces worth copying into the panel
+## Pieces worth copying
 
-- **Title block:** a row of bordered cells. Each cell has a tiny muted label over a bold mono value. The nav sits in the last cell.
-- **Index row:** a green mono number, a thumbnail, a title, muted text, and a right-aligned mono meta column. The rows are separated by `--hair` rules and get the `--surface` fill on hover.
-- **Spec table:** a mono muted label column about 96px wide, with values on the right and `--hair` rules between rows.
-- **Key facts strip:** a row of bordered cells under a page header. Each holds one value in mono, 22 to 30px, weight 600, in `--accent`, over a 13.5px `--muted` label.
-- **Filter chips:** mono 11px uppercase buttons with a `--hair` border. The active one is a `--text` fill with `--bg` text.
-- **Arrow list:** rows split by `--hair` rules, each led by a small mono `→` in `--accent`.
+- **Board trace (the one signature):** on the home hero, a 2px `--trace` line runs down the left from the
+  eyebrow to the buttons with 45 degree jogs, a ring via at the headline and solid pads at both ends. It draws
+  once on load (1.6s on `--ease`) and is static under reduced motion. Drawn by `trace()` in `portfolio.js`;
+  hidden at 620px and under.
+- **Test-point pads:** a section heading (`.sh`) starts with a 9px `--accent` ring, like a pad on a board.
+- **Perfboard background:** a 1px `--grid` dot every 24px, offset 12px.
+- **Title block:** a row of bordered cells, each a small muted label over a bold value. The nav sits in the last
+  cell. At 560px and under the name takes the first row and the nav its own row.
+- **Index row:** a green mono number, a rounded thumbnail, a title, muted text and a right-aligned mono fact.
+- **Spec table:** a muted label column about 96px wide, values on the right, `--hair` rules between rows.
+- **Key facts strip:** bordered cells under a page header, each one value in mono 22 to 30px/600 in `--accent`
+  over a 13.5px `--muted` label.
+- **Filter chips:** sans 14px round buttons with a `--hair` border; the active one is a `--text` fill.
+- **Dimension line:** a muted label between two 1px `--muted` lines with end ticks.
 - **Focus:** a 2px `--accent` outline with a 2px offset.
-- **Motion:** about .15s for colour hovers. Movement (reveals, wipes, nudges) runs .25 to .9s on `--ease`,
-  `cubic-bezier(.2,.7,.2,1)`. All animation is turned off under `prefers-reduced-motion`.
-- **Registration marks:** a 15px crosshair with a ring, in `--muted`, centred on each corner of the sheet.
-- **Dimension line:** a mono label between two 1px `--muted` lines with end ticks and arrowheads.
-- **Corner brackets:** two 22px L-shaped marks in `--accent`, 2px thick, on the hero photo.
-- **Button hover:** the fill wipes up from the bottom (`--text` on secondary, `--accent` on primary).
-- **Section heading (`.sh`):** sans, 22 to 30px, weight 600, letter-spacing -.025em.
-
-- **Dropdown (Work menu):** hangs off the title block with the same `--rule` border and no shadow. A mono header row,
-  groups headed by a 9.5px `--accent` label, items in sans 15px/500 with a muted mono number, and a full-width mono
-  footer link that inverts on hover. It opens by unrolling downward (clip-path) over .3s.
-- **Ticker:** a `--surface` band of mono labels separated by `--accent` plus signs, drifting left and pausing on hover.
-- **Reveal on scroll:** blocks fade up 10px over .75s, staggered 70ms within a group.
-- **Crosshair:** 1px `--accent` lines and a small `--accent` readout that follow the cursor over the hero photo.
-- **Scroll progress:** a 3px `--accent` line along the bottom of the title block.
+- **Motion:** about .15s for colour hovers. The trace is the only thing that moves on its own; nothing fades or
+  rises in on scroll. Everything that moves stops under `prefers-reduced-motion`.
+- **Ticker:** a `--surface` band of labels separated by `--accent` plus signs, with a pause button.
 
 The polish rules are scoped to `body.pf`, which only the portfolio pages carry.
 
@@ -138,7 +144,11 @@ The polish rules are scoped to `body.pf`, which only the portfolio pages carry.
 - The portfolio pages: `portfolio.css`.
 - The Assistant page (`assistant.html`): `portfolio.css` plus `assistant.css`, on the same sheet and title block.
 - The control panel: the first block of `panel.css` holds the same values under `--p-` names
-  (`--p-bg`, `--p-surface`, `--p-line` is hair, `--p-rule` and `--p-line-strong` are line, `--p-ink-3` is muted).
+  (`--p-bg`, `--p-surface`, `--p-line` is hair, `--p-rule` and `--p-line-strong` are line, `--p-ink-3` is muted),
+  and its "Brand layer" block at the end swaps graph paper for dots and the wipe buttons for solid ones.
+- The phone page: the first block of `phone.css`, plus its own "Brand layer" block. `pulse.css` reads either set.
+- The study workbooks: `look.css` in the study kit (data repo) carries the same values with light under
+  `[data-theme="light"]`.
 
 ## Print
 

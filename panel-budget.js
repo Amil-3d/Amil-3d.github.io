@@ -271,7 +271,7 @@
     }
     P.button(a, cat.limit != null ? 'Change budget' : 'Set a budget', 'quiet p-link', function(){ editLimit(s, li, cat, a); });
     if(cat.limit != null){
-      P.button(a, 'Remove budget', 'quiet p-link p-danger-link', function(b){
+      P.twice(a, 'Remove budget', 'Tap again to remove', 'quiet p-link p-danger-link', function(b){
         P.press('budget_category', { name: cat.name, dollars: 0 }, b).then(function(r){ if(told(r)){ again(s); } }).catch(function(){});
       });
     }
@@ -341,7 +341,7 @@
         var li = P.row(list, w.word, w.name);
         li.classList.add('p-row-with-btn');
         var a = el('div', 'p-actions');
-        P.button(a, 'Remove', 'quiet p-link p-danger-link', function(b){
+        P.twice(a, 'Remove', 'Tap again to remove', 'quiet p-link p-danger-link', function(b){
           P.press('budget_unword', { word: w.word }, b).then(function(r){ if(told(r)){ again(s); } }).catch(function(){});
         });
         li.appendChild(a);
