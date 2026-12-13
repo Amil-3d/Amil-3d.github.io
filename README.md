@@ -97,6 +97,8 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   (hold to keep going). With a pencil, fingers only move the paper and a resting palm is ignored. More menu: blank, dot,
   grid or lined paper, lock the zoom, fit to screen, save as a picture, clear (undoable). Kept on that device only (localStorage, one
   key per workbook), never sent to the bot.
+- `panel-zoom.js` keeps the whole page from zooming on a phone: no zoom when typing in a box, no page pinch while the
+  page is at normal size, and a "Back to normal size" button whenever it is zoomed in anyway.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
