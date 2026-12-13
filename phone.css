@@ -53,12 +53,21 @@ button{cursor:pointer;touch-action:manipulation}
   padding:calc(var(--top) + 8px) var(--pad) 10px;background:var(--bg);border-bottom:1px solid var(--hair);
 }
 .top h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.025em;line-height:1.15;flex:1;min-width:0;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  /* room inside the clip for the tails of g, y and p, which the box cut off */
+  padding-bottom:.14em;margin-bottom:-.14em}
 .top .back{
   min-width:var(--tap);height:var(--tap);margin-left:-12px;border:0;background:none;padding:0 6px;
   display:flex;align-items:center;gap:2px;font-family:var(--mono);font-size:13px;color:var(--accent);
 }
 .top .back svg{width:22px;height:22px}
+.top .reload{
+  flex:none;width:var(--tap);height:var(--tap);margin-right:-12px;border:0;background:none;padding:0;
+  display:flex;align-items:center;justify-content:center;color:var(--ink-3);
+}
+.top .reload svg{width:20px;height:20px}
+.top .reload.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .status-dot{
   font-family:var(--sans);font-size:12px;text-transform:none;letter-spacing:0;
   padding:5px 8px;border:1px solid var(--bad);color:var(--bad);background:var(--bad-soft);white-space:nowrap;
@@ -453,3 +462,16 @@ html.wb-open,html.wb-open body{overflow:hidden}
 .wb-full .p-frame{display:block;flex:1;width:100%;min-height:0;border:0;background:#fff}
 /* Notes: the library sits in the page; a notebook covers everything, tabs too (notes.css) */
 .pg-notes{display:block}
+
+/* Study: the Open, New, Finished and Archive splits, each with a coloured edge like the panel's Library,
+   and a ⋯ on each workbook row */
+.split{border-left:3px solid var(--line)}
+.split-open{border-left-color:var(--accent)}
+.split-new{border-left-color:var(--warn)}
+.split-done{border-left-color:var(--ink-3)}
+.split-done .item-title,.split-archive .item-title{color:var(--ink-2)}
+.split-archive{border-left-style:dashed}
+.list > li.with-more{display:flex;align-items:stretch}
+.with-more .item{flex:1;min-width:0}
+.row-more{flex:none;width:44px;min-height:var(--tap);border:0;background:none;color:var(--ink-3);font-size:20px;line-height:1}
+.chips-sub .chip{font-size:13px}
