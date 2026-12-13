@@ -8,6 +8,7 @@
   --p-ink:#ecede8; --p-ink-2:#b4b8b2; --p-ink-3:#9a9f99;
   --p-accent:#2fd968; --p-accent-ink:#2fd968; --p-accent-soft:#0d2617; --p-on-accent:#03140a;
   --p-bad:#ff7a45; --p-bad-soft:#2a160d;
+  --p-pen-blue:#6aaeff; --p-pen-yellow:#f2d64b;   /* scratch pad pens */
   --p-grid:rgba(236,237,232,.11); --p-grid-major:rgba(236,237,232,.11);
   /* sticky notes on the Ideas board */
   --p-note-yellow:#3a3417; --p-note-green:#16301d; --p-note-blue:#162636; --p-note-pink:#381c25;
@@ -29,6 +30,7 @@
   --p-ink:#14161a; --p-ink-2:#3f444c; --p-ink-3:#5d636d;
   --p-accent:#007a31; --p-accent-ink:#007a31; --p-accent-soft:#e3f1e6; --p-on-accent:#ffffff;
   --p-bad:#c2410c; --p-bad-soft:#fbeadf;
+  --p-pen-blue:#1d5fd1; --p-pen-yellow:#f5c400;
   --p-grid:rgba(20,22,26,.14); --p-grid-major:rgba(20,22,26,.14);
   --p-note-yellow:#f7e9a6; --p-note-green:#cdeccf; --p-note-blue:#cfe2f5; --p-note-pink:#f6d3dc;
   --p-note-orange:#f8d9b8; --p-note-white:#ffffff; --p-board:#ffffff;
@@ -537,12 +539,13 @@ input,textarea,select{border-radius:var(--p-radius-small)}
 
 /* ===== Scratch paper beside a workbook (panel-scratch.js) =====
    Side by side when the screen is wider than tall, one above the other when taller (the Duo held upright).
-   --scr is the scratch side's share, set by dragging the line between them. */
+   --scr is the scratch side's share, set by dragging the line between them.
+   The paper pattern is drawn on the canvas (so it zooms with the ink); the pen colors are the two --p-pen values. */
 .p-scr-wrap{flex:1;min-height:0;display:flex;flex-direction:column}
 .p-scr-wrap>.p-frame{flex:1;min-height:0}
 .p-scr,.p-scr-grip{display:none}
 .p-scr-wrap.p-scr-open>.p-frame{flex:1 1 calc(100% - var(--scr,50%))}
-.p-scr-wrap.p-scr-open>.p-scr{display:flex;flex-direction:column;flex:0 0 var(--scr,50%);min-width:0;min-height:0;background:var(--p-bg)}
+.p-scr-wrap.p-scr-open>.p-scr{display:flex;flex-direction:column;flex:0 0 var(--scr,50%);min-width:0;min-height:0;background:var(--p-bg);position:relative}
 .p-scr-wrap.p-scr-open>.p-scr-grip{display:block;flex:0 0 14px;cursor:row-resize;touch-action:none;background:var(--p-surface);
   border-top:1px solid var(--p-line);border-bottom:1px solid var(--p-line);position:relative}
 .p-scr-grip::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:4px;margin:-2px 0 0 -20px;border-radius:2px;background:var(--p-ink-3)}
@@ -553,13 +556,46 @@ input,textarea,select{border-radius:var(--p-radius-small)}
   .p-scr-grip::after{width:4px;height:40px;margin:-20px 0 0 -2px}
 }
 .p-scr-dragging>.p-frame{pointer-events:none}   /* the frame would swallow the drag */
-.p-scr-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--p-line)}
-.p-scr-btn{min-height:40px;padding:0 12px;border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);background:transparent;
-  color:var(--p-ink);font:600 13px var(--p-sans);cursor:pointer}
+/* the tool bar: tools and their colors and sizes scroll sideways on a narrow phone; zoom, undo, redo and More stay put */
+.p-scr-tools{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--p-line);-webkit-user-select:none;user-select:none}
+.p-scr-bar{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.p-scr-bar::-webkit-scrollbar{display:none}
+.p-scr-fixed{display:flex;align-items:center;gap:4px;flex:0 0 auto;padding-left:6px;border-left:1px solid var(--p-line)}
+.p-scr-opts{display:flex;align-items:center;gap:4px;padding-left:6px;margin-left:2px;border-left:1px solid var(--p-line)}
+.p-scr-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:40px;min-width:40px;padding:0 12px;
+  border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);background:transparent;color:var(--p-ink);font:600 13px var(--p-sans);cursor:pointer;touch-action:manipulation}
+.p-scr-btn:hover:not(:disabled){background:var(--p-surface)}
 .p-scr-btn[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink)}
-.p-scr-note{margin-left:auto;font-size:12px;color:var(--p-ink-3)}
-.p-scr-page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
-  background-image:radial-gradient(var(--p-grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
-.p-scr-cv{display:block;touch-action:pan-y;cursor:crosshair}
-@media (pointer:coarse){.p-scr-cv{touch-action:none}}
+.p-scr-btn:disabled{opacity:.35;cursor:default}
+.p-scr-btn:focus-visible{outline:2px solid var(--p-accent);outline-offset:1px}
+.p-scr-ico{padding:0;width:40px;border-color:transparent}
+.p-scr-ico svg{width:22px;height:22px}
+.p-scr-ico svg path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p-scr-sw,.p-scr-sz{padding:0;width:36px;min-width:36px;border-color:transparent}
+.p-scr-sw span{width:20px;height:20px;border-radius:50%;border:1px solid var(--p-line-strong)}
+.p-scr-sw[aria-pressed="true"],.p-scr-sz[aria-pressed="true"]{background:transparent;border-color:var(--p-accent)}
+.p-scr-sz span{display:block;border-radius:50%;background:currentColor}
+.p-scr-sz span.p-scr-ring{background:transparent;border:1.5px solid currentColor}
+.p-scr-hint{font-size:12px;color:var(--p-ink-3);white-space:nowrap;padding:0 4px}
+.p-scr-zoom{min-width:52px;padding:0 6px;border-color:transparent;font:500 12px var(--p-mono);color:var(--p-ink-2)}
+/* the paper: a canvas that fills the pane, with the pattern drawn on it */
+.p-scr-page{flex:1;min-height:0;position:relative;overflow:hidden;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-scr-page:focus-visible{outline:2px solid var(--p-accent);outline-offset:-2px}
+.p-scr-cv{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:crosshair}
+.p-scr-selbar{position:absolute;z-index:2;display:flex;gap:4px;padding:4px;background:var(--p-surface);border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small)}
+.p-scr-toast{position:absolute;left:50%;top:10px;z-index:2;transform:translateX(-50%);padding:6px 12px;background:var(--p-surface);border:1px solid var(--p-line-strong);
+  border-radius:999px;font:600 13px var(--p-sans);color:var(--p-ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s var(--p-ease)}
+.p-scr-toast.on{opacity:1}
+.p-scr-menu{position:absolute;right:8px;top:54px;z-index:3;width:min(300px,calc(100% - 16px));max-height:calc(100% - 64px);overflow:auto;padding:12px;
+  background:var(--p-surface);border:1px solid var(--p-line-strong);border-radius:var(--p-radius)}
+.p-scr-menu h3{margin:0 0 6px;font:600 12px var(--p-sans);color:var(--p-ink-3)}
+.p-scr-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.p-scr-row .p-scr-btn{padding:0 10px}
+.p-scr-danger{color:var(--p-bad)}
+.p-scr-small{margin:-6px 0 12px;font-size:12px;color:var(--p-ink-3)}
+.p-scr-small:empty{display:none}
+.p-scr-small.p-scr-bad{color:var(--p-bad)}
+.p-scr-hints{margin:0 0 12px;padding-left:18px;font-size:12px;line-height:1.45;color:var(--p-ink-2)}
+.p-scr-hints li+li{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.p-scr-toast{transition:none}}
 .p-btn.p-book-back[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink)}

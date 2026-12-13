@@ -91,8 +91,12 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   Waiting on you (drafts) and Switches (with Pause Everything). It has no styles of its own.
 - `panel-scratch.js` is scratch paper beside an open workbook (the Scratch button in its top bar): side by side when the
   screen is wider than tall, one above the other when taller (the iPhone Duo held upright), with a line between them to
-  drag. Pen, green, eraser, undo and clear; with a pencil, fingers stop drawing. Kept on that device only (localStorage,
-  one key per workbook), never sent to the bot.
+  drag. Pen and highlighter (four colors, three sizes, pressure and speed change the width), eraser (only where you rub,
+  or whole lines), lasso (move, resize, copy, delete), hold at the end of a stroke to snap a line, circle, oval, box or
+  triangle. A sheet with no edges: pinch to zoom, two fingers to move, two-finger tap undoes and three-finger tap redoes
+  (hold to keep going). With a pencil, fingers only move the paper and a resting palm is ignored. More menu: blank, dot,
+  grid or lined paper, fit to screen, save as a picture, clear (undoable). Kept on that device only (localStorage, one
+  key per workbook), never sent to the bot.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
