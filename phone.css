@@ -68,6 +68,10 @@ button{cursor:pointer;touch-action:manipulation}
 .top .reload svg{width:20px;height:20px}
 .top .reload.spinning svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Holding the reload button selected "Study today" with the Copy menu on iOS (Amil, Dec 13). The bars and buttons
+   are controls, not text to copy, so a long press there selects nothing and shows no menu. */
+.top,.tabs,.wb-bar,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .status-dot{
   font-family:var(--sans);font-size:12px;text-transform:none;letter-spacing:0;
   padding:5px 8px;border:1px solid var(--bad);color:var(--bad);background:var(--bad-soft);white-space:nowrap;

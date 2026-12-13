@@ -1346,9 +1346,12 @@
       got[e[0]] = parseFloat(cs[e[1]]) || 0;
     });
     probe.remove();
-    /* Turned sideways with the island and clock in a strip on one side (the unfolded Duo), iOS also reports a top
-       edge as wide as that strip, which left an empty black band above every page (Amil, Dec 13). Nothing sits at
-       the top then, so the top edge is 0. The raw number is kept for the hold-reload readout. */
+    /* Turned sideways with the island and clock in a strip on one side (the unfolded Duo), nothing sits at the top,
+       so the top edge is 0 even if iOS reports one. The raw number is kept for the hold-reload readout.
+       The black band above every page on the Duo was not this edge: his readout said top 0 with the app 587 tall on
+       a screen about 670 tall (Amil, Dec 13). iOS kept a status bar's height empty above the app, because phone.html
+       asked for the "default" status bar. It now asks for "black-translucent", so the app runs to the top of the
+       screen and these edges keep everything clear of the island, clock and home bar. */
     got.rawTop = got.top;
     if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
     ['top', 'bottom', 'left', 'right'].forEach(function(k){
@@ -1377,17 +1380,26 @@
   /* Hold a reload button to see the edges as measured, for a screenshot if the band ever comes back */
   function holdForEdges(b){
     var held = null;
-    function stop(){ clearTimeout(held); held = null; }
+    function unselect(){ try{ window.getSelection().removeAllRanges(); }catch(x){} }
+    /* while a finger is down on the button nothing on the page can be selected, so iOS has no text nearby to pick */
+    function stop(){
+      clearTimeout(held); held = null;
+      if(document.documentElement.classList.contains('nosel')){ unselect(); setTimeout(function(){ document.documentElement.classList.remove('nosel'); }, 50); }
+    }
     b.addEventListener('pointerdown', function(){
       delete b.dataset.held;
-      stop();
+      clearTimeout(held);
+      document.documentElement.classList.add('nosel');
       held = setTimeout(function(){
         var g = edges();
         b.dataset.held = '1';
         toast('Edges: top ' + g.top + (g.rawTop !== g.top ? ' (iOS says ' + g.rawTop + ')' : '') + ', right ' + g.right + ', bottom ' + g.bottom + ', left ' + g.left +
-              ' · screen ' + window.innerWidth + ' by ' + window.innerHeight);
+              ' · app ' + window.innerWidth + ' by ' + window.innerHeight +
+              (window.screen ? ' · screen ' + screen.width + ' by ' + screen.height : ''));
+        unselect();
       }, 700);
     });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ b.addEventListener(t, stop); });
   }
   holdForEdges($('reload'));
