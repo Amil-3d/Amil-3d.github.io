@@ -715,7 +715,7 @@
   function theme(){
     var set = document.documentElement.getAttribute('data-theme');
     if(set === 'light' || set === 'dark'){ return set; }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'dark';   /* the panel is black unless he picked light */
   }
 
   /* ---------- the section ---------- */

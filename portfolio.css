@@ -1,27 +1,22 @@
 /* Portfolio pages (index, project, about, contact).
-   The Assistant pages keep using style.css; this file is only for the portfolio.
+   The Assistant page adds assistant.css on top; the panel and phone page have their own files with the same values.
    The tokens below are documented in docs/design-tokens.md; keep the two in step. */
+/* Brand: blueprint on black, with circuit-board details. Dark is the default; the theme button gives light.
+   The green is the brand's own and does not change: #2fd968 on black, #007a31 on white (#00c24a in the cube mark). */
 :root{
-  --bg:#f3f2ec; --surface:#fbfaf6; --text:#15150f; --muted:#6d6b60;
-  --line:#15150f; --hair:#d3d1c6; --accent:#007a31; --accent-soft:#e3f1e6; --on-accent:#ffffff;
-  --danger:#c2410c; --grid:rgba(21,21,15,.05);
+  --bg:#000000; --surface:#0c0e0d; --surface-2:#131614; --text:#ecede8; --muted:#9a9f99;
+  --line:#3a403c; --hair:#1f2321; --accent:#2fd968; --accent-soft:#0d2617; --on-accent:#03140a;
+  --danger:#ff7a45; --grid:rgba(236,237,232,.11); --trace:rgba(47,217,104,.55);
   --sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --radius:0px; --radius-sm:2px;
+  --radius:8px; --radius-sm:6px;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
-  --rule:1.5px;
+  --rule:1px;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0d0f0e; --surface:#141716; --text:#eceade; --muted:#8c8a7e;
-    --line:#eceade; --hair:#2a2d2a; --accent:#2fd968; --accent-soft:#12251a; --on-accent:#06140b;
-    --danger:#ff7a45; --grid:rgba(236,234,222,.045);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0d0f0e; --surface:#141716; --text:#eceade; --muted:#8c8a7e;
-  --line:#eceade; --hair:#2a2d2a; --accent:#2fd968; --accent-soft:#12251a; --on-accent:#06140b;
-  --danger:#ff7a45; --grid:rgba(236,234,222,.045);
+:root[data-theme="light"]{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#eef0f3; --text:#14161a; --muted:#5d636d;
+  --line:#c9cdd4; --hair:#e1e4e9; --accent:#007a31; --accent-soft:#e3f1e6; --on-accent:#ffffff;
+  --danger:#c2410c; --grid:rgba(20,22,26,.14); --trace:rgba(0,122,49,.45);
 }
 
 *{box-sizing:border-box}
@@ -338,9 +333,7 @@ button.btn{cursor:pointer;font-weight:400}
     linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),
     linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:120px 120px,120px 120px,24px 24px,24px 24px}
-:root{--grid-major:rgba(21,21,15,.07);--ease:cubic-bezier(.2,.7,.2,1)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--grid-major:rgba(236,234,222,.06)}}
-:root[data-theme="dark"]{--grid-major:rgba(236,234,222,.06)}
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
 .pf h1,.pf h2,.pf h3,.pf .big{text-wrap:balance}
 .pf p{text-wrap:pretty}
 
@@ -660,3 +653,61 @@ html.fade body,html.fade body *{transition:background-color .4s ease,color .4s e
 /* touch: a row answers the tap before the next page loads */
 @media (hover:none){.pf .row:active{background:var(--surface)}.pf .row:active::before{transform:scaleY(1)}}
 @media print{.row .vb,.row .pv{display:none}}
+
+
+/* ===== Brand layer: blueprint on black, circuit details =====
+   One signature: a board trace that runs down the left of the hero from the name to the buttons, drawn once on load.
+   Everything else stays quiet: perfboard dots instead of graph paper, sentence-case labels, mono only for numbers,
+   small radii, no arrows on buttons, no rising text. */
+.pf{background-image:radial-gradient(var(--grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
+.pf .sheet{border-color:var(--line);border-width:1px}
+.pf .reg{display:none}
+/* labels: plain sentence case in the text face; numbers keep the mono */
+.m{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
+.tb small{font-size:12px}
+.tb b{font-size:14px;font-weight:600}
+.glance dt{font-family:var(--sans);font-size:12.5px;letter-spacing:0;text-transform:none}
+.flt button{font-family:var(--sans);font-size:14px;letter-spacing:0;text-transform:none;border-radius:999px}
+.about h2{font-family:var(--sans);font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--text)}
+.fact b,.kf b,.glance .n,.row .fact b{font-family:var(--mono);letter-spacing:-.01em}
+/* buttons: solid green for the main action, an outline for the rest; colour change only */
+.btn,.pf .btn{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;border-radius:var(--radius-sm);
+  border:1px solid var(--line);padding:12px 20px;overflow:visible}
+.pf .btn::before{display:none}
+.pf .btn:hover{background:var(--surface-2);color:var(--text);border-color:var(--muted)}
+.btn.p,.pf .btn.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pf .btn.p:hover{background:var(--accent);color:var(--on-accent);filter:brightness(1.08);border-color:var(--accent)}
+#theme,.pf #theme{border-radius:var(--radius-sm);border-color:var(--line)}
+.pf #theme:hover{transform:none}
+/* photos and frames get the small radius */
+.fig .ph,.row .th,.stage,.strip button,.offgrid .ph,.proj .gal img{border-radius:var(--radius)}
+.pf .fig .ph::before,.pf .fig .ph::after{display:none}
+/* one moment of motion: the trace. The headline and rows no longer rise or fade in. */
+.pf .hero .ln>span,.pf .hero .l>.m,.pf .hero .lede,.pf .hero .cta,.pf .hero .dim,.pf .hero .fig{animation:none}
+.row.rv{opacity:1;transform:none}
+.pf .fig .ph img.on{animation:none}
+.row .go{display:none}
+/* the board trace (an inline SVG drawn by portfolio.js into .hero .l) */
+.pf .hero .l{position:relative}
+.trace{position:absolute;left:14px;top:0;bottom:0;width:22px;pointer-events:none;overflow:visible}
+.trace path{fill:none;stroke:var(--trace);stroke-width:2;stroke-linejoin:round}
+.trace circle{fill:var(--bg);stroke:var(--accent);stroke-width:2}
+.trace .pad{fill:var(--accent);stroke:none}
+@media (prefers-reduced-motion: no-preference){
+  .trace path{stroke-dasharray:var(--len,1200);stroke-dashoffset:var(--len,1200);animation:route 1.6s var(--ease) .2s forwards}
+  .trace circle,.trace .pad{opacity:0;animation:via .3s ease forwards;animation-delay:var(--at,1.4s)}
+}
+@keyframes route{to{stroke-dashoffset:0}}
+@keyframes via{to{opacity:1}}
+/* section headings sit on a pad, like a test point on the board */
+.pf .sh::before{content:"";display:inline-block;width:9px;height:9px;border:2px solid var(--accent);border-radius:50%;margin:0 12px 3px 0;vertical-align:middle}
+@media(max-width:620px){.trace{display:none}}
+/* the headline is one colour: the trace beside it is the green moment */
+h1 em,.pf .hero h1 em{color:inherit;background:none;animation:none}
+/* Phones: name on one row, the nav on its own row under it, so four links never run into the name. */
+@media(max-width:560px){
+  .tb{grid-template-columns:1fr}
+  .tb>a.cell{border-right:0;border-bottom:1px solid var(--hair)}
+  .tb .nav{justify-content:space-between;gap:var(--s2);padding-top:4px;padding-bottom:4px}
+  .tb .nav a{padding:12px 2px}
+}

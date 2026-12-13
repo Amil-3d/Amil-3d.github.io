@@ -756,9 +756,9 @@
     openPanel.href = 'panel.html';
     add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, Study library, Ideas board, Misc, Budget editing')), icon('chev', 'chev'))));
     openPanel.style.color = 'inherit'; openPanel.style.textDecoration = 'none';
-    item('theme', 'Light or dark', 'Follows your phone unless you pick', function(e){
+    item('theme', 'Light or dark', 'Dark unless you pick light', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
-      var now = document.documentElement.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var now = document.documentElement.getAttribute('data-theme') || 'dark';   /* black unless he picked light */
       var next = now === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       try{ localStorage.setItem('theme', next); }catch(e2){}
@@ -1097,7 +1097,7 @@
   }
   function setThemeColor(){
     var m = document.querySelector('meta[name="theme-color"]');
-    if(m){ m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0d0f0e'); }
+    if(m){ m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000000'); }
   }
 
   TABS.forEach(function(t){

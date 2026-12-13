@@ -78,7 +78,7 @@ window.Pulse = (function(){
   /* The circle wipe for the light/dark switch, from the element that was tapped */
   function flipTheme(from, after){
     var root = document.documentElement;
-    var cur = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var cur = root.getAttribute('data-theme') || 'dark';   /* black unless he picked light */
     var next = cur === 'dark' ? 'light' : 'dark';
     function apply(){
       root.setAttribute('data-theme', next);

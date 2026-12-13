@@ -11,13 +11,13 @@ div.page h1{font-size:clamp(40px,6vw,64px);margin:18px 0 22px}
 section{padding:var(--s7) 0;border-bottom:1px solid var(--line)}
 section:last-of-type{border-bottom:0}
 .shead{display:flex;align-items:baseline;gap:14px;margin-bottom:var(--s6)}
-.shead h2{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;white-space:nowrap}
+.shead h2{font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin:0;white-space:nowrap}
 .shead .rule{flex:1;height:1px;background:var(--hair)}
 @media(max-width:620px){div.page{padding:var(--s7) 0 var(--s6)}section{padding:var(--s6) 0}}
 
 .fine{font-family:var(--mono);font-size:12px;color:var(--muted);margin:16px 0 0;max-width:70ch}
 .fine code{color:var(--text);word-break:break-all}
-.pulse{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.pulse{font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);white-space:nowrap}
 .pulse::before{content:"";display:inline-block;width:7px;height:7px;background:var(--hair);margin-right:7px;vertical-align:1px}
 .pulse.on{color:var(--accent)}
 .pulse.on::before{background:var(--accent)}
@@ -28,16 +28,16 @@ section:last-of-type{border-bottom:0}
 @media(min-width:720px){.stats{grid-template-columns:repeat(3,1fr)}}
 .stat{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 18px 16px;min-width:0}
 .stat .n{font-family:var(--mono);font-size:clamp(24px,4.4vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
-.stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.stat .k{font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:8px}
 
 /* architecture */
 .flow{display:flex;flex-direction:column;align-items:stretch;gap:0}
 .node{background:var(--surface);border:1px solid var(--line);padding:16px 18px}
 .node .t{font-weight:600;font-size:16px;margin-bottom:4px;letter-spacing:-.01em}
 .node .d{color:var(--muted);font-size:14px;line-height:1.55}
-.node.end{align-self:center;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text);padding:9px 18px;background:var(--bg)}
+.node.end{align-self:center;font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--text);padding:9px 18px;background:var(--bg)}
 .node.core{border:var(--rule) solid var(--accent);background:var(--accent-soft)}
-.node.core .t{color:var(--accent);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.node.core .t{color:var(--accent);font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none}
 .node.core .d{color:var(--text)}
 .node.soft{border-style:dashed}
 .arrow{text-align:center;color:var(--muted);font-family:var(--mono);font-size:16px;line-height:1;padding:10px 0}
@@ -50,7 +50,7 @@ section:last-of-type{border-bottom:0}
 .agent{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px;transition:background .15s}
 .agent:hover{background:var(--surface)}
 .agent h3{margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:-.015em}
-.agent .role{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.agent .role{font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--accent);margin-bottom:10px}
 .agent p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
 .feats{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .feats li{padding:15px 0;border-top:1px solid var(--hair);color:var(--muted);font-size:15px}
@@ -60,7 +60,7 @@ section:last-of-type{border-bottom:0}
 /* the gate */
 .panel{background:var(--surface);border:1px solid var(--line);padding:24px;max-width:620px}
 .contact-note{color:var(--muted);margin:0 0 18px;max-width:58ch}
-.lab{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+.lab{display:block;font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);margin:12px 0 6px}
 .inrow{display:flex;gap:10px}
 .panel input,.panel textarea{
   width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);
@@ -72,7 +72,7 @@ button.btn[disabled]{opacity:.55;cursor:default}
 .msg{font-family:var(--mono);font-size:12px;color:var(--muted);margin:10px 0 0;min-height:1.2em}
 .msg.bad{color:var(--danger)}
 details{margin-top:18px;border-top:1px solid var(--hair);padding-top:14px}
-summary{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);cursor:pointer;padding:6px 0}
+summary{font-family:var(--sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--accent);cursor:pointer;padding:6px 0}
 #hashform .btn{margin-top:14px}
 
 /* the dashboard */
@@ -82,7 +82,7 @@ summary{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transfo
 .cards{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
 @media(min-width:860px){.cards{grid-template-columns:1fr 1fr}.dcard.wide{grid-column:1/-1}}
 .dcard{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px;min-width:0}
-.dcard h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.dcard h3{font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin:0 0 12px}
 .dcard h4{font-size:14px;font-weight:600;margin:16px 0 6px;color:var(--text)}
 .big{font-family:var(--mono);font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .big small{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}

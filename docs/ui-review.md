@@ -67,3 +67,23 @@ the Rules card folds once you have started, and the Sure/Guessing buttons are 44
 10. **Workbooks:** embed a Space Grotesk subset (the sandbox can't load web fonts, so workbooks fall back to the
     system font), minify in `build.py`, rebuild `w40` through the kit, and add +/- size buttons to the periodic
     table (WCAG 2.5.7 Dragging).
+
+## Brand pass (Dec 13)
+
+Asked for: keep the exact green, black first with a light mode, the blueprint feel with some circuit influence,
+and nothing that reads as generated. What changed, on every surface (portfolio, Assistant page, panel, phone page,
+workbook kit):
+
+- **Black first.** True black (`#000000`) is the default everywhere; light is a choice from the theme button and
+  no longer follows the system setting. The greens are unchanged: `#2fd968` on black, `#007a31` on white.
+- **Circuit details, one signature.** Perfboard dots replace the graph-paper grid. A board trace with pads and a via
+  runs down the left of the home hero and draws once on load. Section headings start with a test-point ring.
+- **Template tells taken out:** all-caps mono labels are now sentence case in the text face (mono stays for numbers),
+  "— " in front of labels is gone, buttons lost their arrows and the wipe, the headline has no green word, and nothing
+  fades up on scroll. Registration marks and photo corner brackets are gone too.
+- **Small radii:** 8px cards and photos, 6px buttons and fields, round chips.
+- **Résumé:** a nav link on every portfolio page, a hero button and a contact row, all to `Amil-Dhookie-Resume.pdf`.
+- **Phones:** the title block puts the name on one row and the nav on its own row, so the four links never overlap.
+
+This closes item 6's "sentence case instead of mono caps" and the "stacked motion" part of item 9. Checked with axe
+in dark and light: 0 violations on the 7 portfolio pages, the phone page and 8 panel views.

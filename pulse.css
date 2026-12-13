@@ -7,16 +7,15 @@
   --u-rule:var(--p-rule,var(--line)); --u-ink:var(--p-ink,var(--ink)); --u-ink-2:var(--p-ink-2,var(--ink-2));
   --u-ink-3:var(--p-ink-3,var(--ink-3)); --u-accent:var(--p-accent,var(--accent)); --u-accent-soft:var(--p-accent-soft,var(--accent-soft));
   --u-on-accent:var(--p-on-accent,var(--on-accent)); --u-bad:var(--p-bad,var(--bad)); --u-bad-soft:var(--p-bad-soft,var(--bad-soft));
-  --u-warn:#a16207; --u-warn-soft:#f6ecd2;
+  --u-warn:#f2c14e; --u-warn-soft:#2b2410;
   --u-mono:var(--p-mono,var(--mono)); --u-sans:var(--p-sans,var(--sans)); --u-ease:var(--p-ease,var(--ease));
   display:flex;flex-direction:column;gap:14px;min-width:0
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .pu{--u-warn:#f2c14e;--u-warn-soft:#2b2410} }
-:root[data-theme="dark"] .pu{--u-warn:#f2c14e;--u-warn-soft:#2b2410}
+:root[data-theme="light"] .pu{--u-warn:#a16207;--u-warn-soft:#f6ecd2}
 
 .pu-card{background:var(--u-surface);border:1px solid var(--u-rule);padding:16px 18px;min-width:0;position:relative}
-.pu-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--u-mono);font-size:11px;font-weight:500;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--u-ink-3)}
+.pu-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--u-sans);font-size:12px;font-weight:500;
+  letter-spacing:0;text-transform:none;color:var(--u-ink-3)}
 .pu-h .pu-grow{flex:1}
 .pu-h button{all:unset;cursor:pointer;color:var(--u-accent);font:inherit;letter-spacing:inherit;padding:4px 0;position:relative}
 .pu-h button::after{content:"";position:absolute;inset:-12px -10px}  /* a 44px tall hit area without moving the text */
@@ -25,8 +24,8 @@
 .pu-empty{margin:0;color:var(--u-ink-3);font-size:14px}
 
 /* the live strip at the top: a status light, the clock, when it last heard from the bot */
-.pu-live{display:flex;align-items:center;gap:10px;font-family:var(--u-mono);font-size:11px;letter-spacing:.06em;
-  text-transform:uppercase;color:var(--u-ink-3);flex-wrap:wrap}
+.pu-live{display:flex;align-items:center;gap:10px;font-family:var(--u-sans);font-size:12px;letter-spacing:0;
+  text-transform:none;color:var(--u-ink-3);flex-wrap:wrap}
 .pu-live strong{color:var(--u-ink);font-weight:600;letter-spacing:.02em}
 .pu-dot{display:inline-block;position:relative;width:7px;height:7px;border-radius:50%;background:var(--u-accent);flex:none}
 .pu-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid currentColor;color:var(--u-accent);
@@ -57,7 +56,7 @@
 .tone-done{--u-tone:var(--u-ink-3);--u-tone-soft:transparent}
 
 /* deadline rows */
-.pu-group{font-family:var(--u-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--u-ink-3);
+.pu-group{font-family:var(--u-sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--u-ink-3);
   margin:14px 0 6px}
 .pu-group:first-child{margin-top:0}
 .pu-list{list-style:none;margin:0;padding:0}
@@ -153,3 +152,11 @@ html.calm .pu *,html.calm .pu *::before,html.calm .pu *::after{animation:none!im
 
 /* the light/dark button in the panel top bar */
 .p-theme{min-width:var(--p-tap,46px);font-size:16px;line-height:1;padding-inline:10px}
+
+/* ===== Brand layer (Dec 2026): sans buttons with small radii, rounded cards ===== */
+.pu-card{border-radius:8px}
+.pu-act{font-family:var(--u-sans);font-size:14px;font-weight:600;border-radius:6px}
+.pu-act:hover{background:var(--u-surface);color:var(--u-ink);border-color:var(--u-ink-3)}
+.pu-act.main{background:var(--u-accent);border-color:var(--u-accent);color:var(--u-on-accent)}
+.pu-act.main:hover{background:var(--u-accent);color:var(--u-on-accent);filter:brightness(1.08)}
+.pu-add input{border-radius:6px}

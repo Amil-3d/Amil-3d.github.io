@@ -15,7 +15,7 @@
     tbtn.addEventListener('click', function(){
       var cur = root.getAttribute('data-theme');
       var sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (sysDark ? 'light' : 'dark');
+      var next = cur === 'light' ? 'dark' : 'light';   /* dark is the default look; light is the choice */
       function apply(){
         root.setAttribute('data-theme', next);
         try{ localStorage.setItem('theme', next); }catch(e){}
@@ -271,7 +271,8 @@
   /* Fade and slide things up the first time they scroll into view, staggered within a group. */
   var fxIO = null;
   function fx(root){
-    if(!PF || CALM || !('IntersectionObserver' in window)){ return; }
+    /* Off since the Dec 2026 brand pass: fade-ups on every block read as a template. */
+    if(true || !PF || CALM || !('IntersectionObserver' in window)){ return; }
     if(!fxIO){
       fxIO = new IntersectionObserver(function(es){
         es.forEach(function(e){
@@ -540,7 +541,7 @@
               '<span class="m">' + pad(x.n) + '</span><span>' + esc(x.p.title) + '</span></a>';
           }).join('') + '</div>';
       }).join('') + '</div>' +
-      '<a class="ddall m" href="index.html#work">See the full index <span aria-hidden="true">→</span></a>';
+      '<a class="ddall m" href="index.html#work">See every project</a>';
     tb.appendChild(menu);
 
     var open = false, timer = null;
@@ -586,7 +587,31 @@
   }
 
   /* =================== home =================== */
+  /* The board trace down the left of the hero: from a pad at the first line, past the headline, to a pad by the
+     buttons, routed with 45° bends like a PCB track. Drawn from the real positions, so it fits any width. */
+  function trace(){
+    var l = document.querySelector('.hero .l');
+    if(!l || window.innerWidth <= 620){ return; }
+    var old = l.querySelector('.trace'); if(old){ old.remove(); }
+    var box = l.getBoundingClientRect();
+    function mid(sel){ var e = l.querySelector(sel); if(!e){ return null; } var r = e.getBoundingClientRect(); return { top: r.top - box.top, mid: r.top - box.top + r.height / 2, bot: r.bottom - box.top }; }
+    var a = mid('.m'), h = mid('h1'), c = mid('.cta');
+    if(!a || !h || !c){ return; }
+    var x1 = 5, x2 = 17, y0 = a.mid, y1 = h.bot - 10, y2 = c.mid;
+    var d = 'M' + x1 + ' ' + y0 + ' V' + (h.top + 20) + ' L' + x2 + ' ' + (h.top + 32) + ' V' + y1 + ' L' + x1 + ' ' + (y1 + 12) + ' V' + y2;
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'trace'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('height', box.height);
+    var path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path);
+    function dot(y, cls, r, at){ var c0 = document.createElementNS(ns, 'circle'); c0.setAttribute('cx', cls === 'pad' ? x1 : x2); c0.setAttribute('cy', y); c0.setAttribute('r', r); if(cls){ c0.setAttribute('class', cls); } c0.style.setProperty('--at', at + 's'); svg.appendChild(c0); }
+    dot(y0, 'pad', 4, .2); dot((h.top + 32 + y1) / 2, '', 4, 1); dot(y2, 'pad', 4, 1.7);
+    l.insertBefore(svg, l.firstChild);
+    var len = path.getTotalLength ? Math.ceil(path.getTotalLength()) : 1200;
+    svg.style.setProperty('--len', len);
+  }
   if(page === 'home'){
+    trace();
+    var traceT = null;
+    window.addEventListener('resize', function(){ clearTimeout(traceT); traceT = setTimeout(function(){ trace(); var p0 = document.querySelector('.trace path'); if(p0){ p0.style.animation = 'none'; p0.style.strokeDashoffset = 0; } document.querySelectorAll('.trace circle').forEach(function(c){ c.style.animation = 'none'; c.style.opacity = 1; }); }, 150); });
     loadProjects().then(function(list){
       ticker(list);
       nowLine(list);
@@ -658,7 +683,7 @@
     var dim = document.getElementById('dimtxt');
     if(dim){
       var yrs = (list.map(function(p){ return p.role || ''; }).join(' ').match(/\b(19|20)\d{2}\b/g) || []).map(Number);
-      dim.textContent = list.length + ' projects' + (yrs.length ? ' · ' + Math.min.apply(null, yrs) + ' — present' : '');
+      dim.textContent = list.length + ' projects' + (yrs.length ? ' · ' + Math.min.apply(null, yrs) + ' to now' : '');
     }
     if((cat || tag) && location.hash !== '#work'){
       var w = document.getElementById('work');
@@ -801,7 +826,7 @@
       return '<a class="chip" href="index.html?tag=' + encodeURIComponent(t) + '#work" title="Other projects with ' + esc(t) + '">' + esc(t) + '</a>';
     }).join('');
     if(tags){ rows.push(['Skills', '<div class="chips">' + tags + '</div>', true]); }
-    var more = p.link ? '<p><a class="btn p" href="' + esc(p.link) + '">More on this project &rarr;</a></p>' : '';
+    var more = p.link ? '<p><a class="btn p" href="' + esc(p.link) + '">More on this project</a></p>' : '';
     var did = (p.did || []).length
       ? '<div class="m muted lab2">What I did</div><ul class="did">' +
         p.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>'
