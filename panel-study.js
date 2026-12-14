@@ -737,6 +737,21 @@
       var status = el('span', 'p-row-meta', (book['class'] || '') + (book.test ? ' · ' + book.test : '') + (book.total ? ' · ' + book.done + ' of ' + book.total + ' done' : ''));
       names.appendChild(status);
       bar.appendChild(names);
+      /* Next question: scrolls the workbook to the question after the last one answered (Amil, Dec 14). The
+         bot adds the script that does it to every workbook it serves (assets/study-jump.js in the bot);
+         this page only asks, and shows a short line when there is nothing to go to. */
+      var asked = null, said = '';
+      function flash(text){
+        if(!asked){ said = status.textContent; }
+        clearTimeout(asked); status.textContent = text;
+        asked = setTimeout(function(){ status.textContent = said; asked = null; }, 2500);
+      }
+      var jump = P.button(bar, 'Next question', 'p-book-back', function(){
+        jump.dataset.waiting = '1';
+        frame.contentWindow.postMessage({ study: 'jump' }, '*');
+        setTimeout(function(){ if(jump.dataset.waiting){ delete jump.dataset.waiting; flash('This workbook cannot jump yet. Reload it and try again.'); } }, 2000);
+      });
+      jump.title = 'Go to the question after the last one you answered';
       /* the workbook covers the panel's top bar, so it has its own reload button, as in the phone app */
       if(P.reloadButton){
         var rl = el('button', 'p-btn quiet');
@@ -773,13 +788,21 @@
         var sending = pending;
         last = sending.state;
         P.press('workbook_progress', { id: book.id, done: sending.done, total: sending.total, state: sending.state }).then(function(x){
-          if(x.status === 200 && x.body.ok){ status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done'; } else{ last = ''; }
+          if(x.status === 200 && x.body.ok){
+            var line = 'Saved · ' + sending.done + ' of ' + sending.total + ' done';
+            if(asked){ said = line; } else{ status.textContent = line; }   /* a short line from Next question is showing */
+          } else{ last = ''; }
         }).catch(function(){ last = ''; });
       }
       /* The only thing the workbook can do to this page: send it a message. Nothing in it is trusted. */
       listener = function(e){
         if(e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object'){ return; }
         if(e.data.study === 'ready'){ frame.contentWindow.postMessage({ study: 'state', state: book.state || '', theme: theme() }, '*'); return; }
+        if(e.data.study === 'jumped'){
+          delete jump.dataset.waiting;
+          if(e.data.found !== true){ flash(e.data.of === 0 ? 'This one has no questions to jump to.' : 'Every question is answered.'); }
+          return;
+        }
         if(e.data.study !== 'progress'){ return; }
         var done = e.data.done, total = e.data.total, state = e.data.state;
         if(typeof state !== 'string' || state.length > 20000){ return; }
