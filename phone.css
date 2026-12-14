@@ -451,7 +451,6 @@ body.scratch-open{overflow:hidden}
 .top{padding-right:calc(var(--pad) + var(--right))}
 .page{padding-right:calc(var(--pad) + var(--right))}
 /* the scratch paper itself runs under that strip so nothing written near the edge is cut off; only its tools stay clear */
-.scr-sheet .p-scr-tools{padding-right:calc(8px + var(--right))}
 @media (min-width:700px){.top,.page{padding-right:calc(20px + var(--right))}}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
@@ -459,7 +458,6 @@ html.wb-open,html.wb-open body{overflow:hidden}
 /* the bar, the workbook and the scratch tools stay clear of a side strip (island, clock); the scratch paper runs under it */
 .wb-full .wb-bar{padding-left:calc(8px + var(--left));padding-right:calc(8px + var(--right))}
 .wb-full .p-frame{margin-left:var(--left);margin-right:var(--right)}
-.wb-full .p-scr-tools{padding-right:calc(8px + var(--right))}
 @media (min-aspect-ratio:1/1){.wb-full .p-scr-wrap.p-scr-open>.p-frame{margin-right:0}}
 .wb-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--hair)}
 .wb-btn{min-height:44px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;font-size:14px}
