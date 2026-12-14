@@ -1,11 +1,28 @@
 /* The Assistant panel. Holds no data: everything shown is fetched from the bot after the login,
    and every value from the bot is put on the page as text, never as HTML.
-   The panel is a shell with sections. A section is added with Panel.section({...}), so later
-   phases add their own without changing this shell. Every button goes through Panel.press(),
+   The panel is a shell with sections. A section is added with Panel.section({id, render}) by its own file;
+   AREAS below says where each of its views sits in the navigation. Every button goes through Panel.press(),
    which is the bot's one door for buttons, so every press is in the log. */
 (function(){
   var Login = window.AssistantLogin;
-  var sections = [], current = null, home = null;
+  var sections = {}, current = null, home = null, lastIn = {};
+
+  /* The seven areas down the rail, and the views in each, shown as tabs under the area's title.
+     A view's id is its address after the #: the section, then the section's own view ("assistant/today").
+     Old addresses still work: "#inside" opens inside/why, "#study/cards" opens Pinned. */
+  var AREAS = [
+    { id: 'now', title: 'Now', views: [['now', 'Now']] },
+    { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat'], ['assistant/morning', 'Morning report']] },
+    { id: 'inbox', title: 'Inbox', views: [['assistant/waiting', 'Waiting on you'], ['assistant/jobs', 'Long jobs']] },
+    { id: 'study', title: 'Study', views: [['study/plan', 'Schedule'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
+    { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
+    { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
+    { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
+      ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }
+  ];
+  var OLD = { assistant: 'assistant/today', inside: 'inside/why', brain: 'brain/memory', 'study/cards': 'study/pinned' };
+  /* Notes and the Ideas board use the whole width; everything else keeps to a readable width */
+  var WIDE = { notes: true, ideas: true };
 
   try{
     var theme = localStorage.getItem('theme');   /* the same choice as the rest of the site */
@@ -31,8 +48,8 @@
     }
     return out;
   }
-  /* The result of a press shows as a toast fixed above the tabs, so it is seen wherever the button was on the page.
-     It goes away by itself (6 s, or 12 s for a problem) or when tapped; role="status" still reads it out. */
+  /* The result of a press: on a desk a line in the page header, which stays in view; on a phone a note at the
+     foot of the screen. It goes away by itself (6 s, or 12 s for a problem) or when clicked; role="status" reads it out. */
   var sayTimer = null;
   /* undo, when given, is a function: the toast then has an Undo button and stays 10 s, long enough to reach it */
   function say(text, bad, undo){
@@ -77,6 +94,18 @@
     parent.appendChild(b);
     return b;
   }
+  /* An on and off switch. onChange gets the wanted state and the switch. */
+  function toggle(parent, on, label, onChange){
+    var b = el('button', 'p-switch');
+    b.type = 'button';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.setAttribute('aria-label', label);
+    b.appendChild(el('span', 'p-switch-knob'));
+    b.addEventListener('click', function(){ onChange(!on, b); });
+    parent.appendChild(b);
+    return b;
+  }
   /* A button for anything that removes or signs out: it acts only on a second tap within 4 seconds */
   function twice(parent, text, again, kind, onSure){
     var armed = 0, b = button(parent, text, kind, function(){
@@ -94,6 +123,7 @@
     home = null;
     $('app').hidden = true;
     $('tabs').hidden = true;
+    $('subtabs').hidden = true;
     $('signout').hidden = true;
     $('device').textContent = '';
     $('banner').hidden = true;
@@ -123,39 +153,72 @@
   }
 
   /* ---------- the shell ---------- */
-  function show(id){
-    var want = String(id || '').split('/')[0];   /* "assistant/today" is the Assistant section, on its Today view */
-    var s = sections.filter(function(x){ return x.id === want; })[0] || sections[0];
-    current = s.id;
-    $('ptitle').textContent = 'Assistant panel: ' + s.title;
-    if(String(id || '').indexOf('/') < 0){ try{ history.replaceState(null, '', '#' + s.id); }catch(e){} }
+  /* Every view whose section is loaded, in rail order */
+  function views(){
+    var out = [];
+    AREAS.forEach(function(a){
+      a.views.forEach(function(v){
+        var sec = v[0].split('/')[0];
+        if(sections[sec]){ out.push({ id: v[0], title: v[1], section: sec, area: a }); }
+      });
+    });
+    return out;
+  }
+  function resolve(hash){
+    hash = String(hash || '').replace(/^#/, '');
+    hash = OLD[hash] || hash;
+    var all = views(), pick = function(f){ return all.filter(f)[0]; };
+    var area = AREAS.filter(function(a){ return a.id === hash; })[0];
+    return pick(function(v){ return v.id === hash; }) ||
+      (area && (pick(function(v){ return v.id === lastIn[area.id]; }) || pick(function(v){ return v.area === area; }))) ||
+      pick(function(v){ return v.id === OLD[hash.split('/')[0]]; }) ||
+      pick(function(v){ return v.section === hash.split('/')[0]; }) || all[0];
+  }
+  function link(parent, cls, href, text){
+    var a = el('a', cls, text);
+    a.href = '#' + href;
+    parent.appendChild(a);
+    return a;
+  }
+  function show(hash){
+    var v = resolve(hash);
+    if(!v){ return; }
+    current = v.id;
+    lastIn[v.area.id] = v.id;
+    /* the section reads its own view from the address, so it is set before the section draws */
+    try{ history.replaceState(null, '', '#' + v.id); }catch(e){}
+    $('ptitle').textContent = v.area.title;
+    document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
     Array.prototype.forEach.call($('tabs').children, function(t){
-      if(t.dataset.id === s.id){
+      if(t.dataset.id === v.area.id){
         t.setAttribute('aria-current', 'page');
-        /* on a phone the tab row can scroll sideways: keep the open tab in sight */
+        /* on a phone the row of areas scrolls sideways: keep the open one in sight */
         var bar = $('tabs');
         if(bar.scrollWidth > bar.clientWidth){ bar.scrollLeft = Math.max(0, t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2); }
       } else { t.removeAttribute('aria-current'); }
     });
+    var sub = $('subtabs');
+    sub.textContent = '';
+    sub.hidden = v.area.views.length < 2;
+    views().filter(function(x){ return x.area === v.area; }).forEach(function(x){
+      var a = link(sub, 'p-subtab', x.id, x.title);
+      if(x.id === v.id){ a.setAttribute('aria-current', 'page'); }
+    });
     var view = $('view');
     view.textContent = '';
+    $('app').classList.toggle('p-wide', !!WIDE[v.section]);
     say('');
     var stack = el('div', 'p-stack');
     view.appendChild(stack);
-    s.render(stack, home);
+    sections[v.section].render(stack, home);
     window.scrollTo(0, 0);
   }
   function buildTabs(){
     $('tabs').textContent = '';
-    sections.forEach(function(s){
-      var t = el('button', 'p-tab', s.title);
-      t.type = 'button';
-      t.dataset.id = s.id;
-      t.addEventListener('click', function(){
-        if(s.id === 'assistant' && +t.dataset.waiting > 0 && current !== 'assistant'){ location.hash = 'assistant/waiting'; return; }
-        show(s.id);
-      });
-      $('tabs').appendChild(t);
+    var have = views();
+    AREAS.forEach(function(a){
+      if(!have.some(function(v){ return v.area === a; })){ return; }
+      link($('tabs'), 'p-tab', a.id, a.title).dataset.id = a.id;
     });
   }
   function load(){
@@ -169,7 +232,7 @@
       $('signout').hidden = false;
       $('device').textContent = home.device.label;
       paused(home.paused);
-      show(current || location.hash.slice(1));
+      show(current || location.hash);
       waitingBadge();
     }).catch(function(e){
       if(e.message === 'signed out'){ return; }
@@ -185,14 +248,14 @@
       else{ say('Could not refresh just now.', true); }
     });
   }
-  /* Drafts waiting on his yes are the one thing that needs him: a count on the Assistant tab, which then opens Waiting */
+  /* Drafts waiting on his yes are the one thing that needs him: a count on Inbox, which opens on Waiting */
   function waitingBadge(){
     ask('/panel/waiting').then(function(r){
-      var t = document.querySelector('.p-tab[data-id="assistant"]');
+      var t = document.querySelector('.p-tab[data-id="inbox"]');
       if(!t || r.status !== 200 || !r.body || !Array.isArray(r.body.waiting)){ return; }
       var n = r.body.waiting.length, b = t.querySelector('.p-badge');
-      t.dataset.waiting = n;
       if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
+      if(n && current !== 'assistant/jobs'){ lastIn.inbox = 'assistant/waiting'; }
       if(!b){ b = el('span', 'p-badge'); b.setAttribute('aria-hidden', 'true'); t.appendChild(b); }
       b.textContent = n > 9 ? '9+' : String(n);
       t.setAttribute('aria-label', t.firstChild.textContent + ', ' + n + ' draft' + (n === 1 ? '' : 's') + ' waiting on you');
@@ -211,35 +274,14 @@
 
   window.Panel = {
     /* A section with an id that is already there takes that one's place, in the same spot */
-    section: function(s){
-      for(var i = 0; i < sections.length; i++){ if(sections[i].id === s.id){ sections[i] = s; return; } }
-      /* "first" puts it at the front, so the panel opens on it */
-      if(s.first){ sections.unshift(s); return; }
-      /* "after" names the section this one sits behind in the tabs; without it, it goes last */
-      for(i = 0; i < sections.length; i++){ if(s.after && sections[i].id === s.after){ sections.splice(i + 1, 0, s); return; } }
-      sections.push(s);
-    },
+    /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
+    section: function(s){ sections[s.id] = s; },
     press: press, ask: ask, reload: load, say: say, paused: paused,
-    el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, when: when
+    el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
   };
 
   /* ---------- sections ---------- */
-  Panel.section({ id: 'assistant', title: 'Assistant', render: function(root){
-    var c = card(root, 'Assistant');
-    c.appendChild(el('p', 'p-empty', 'This part of the panel did not load. Reload the page.'));
-    var a = el('div', 'p-actions');
-    var link = el('a', 'p-btn', 'Open the dashboard');
-    link.href = 'assistant.html#private';
-    a.appendChild(link);
-    c.appendChild(a);
-  }});
-
-  Panel.section({ id: 'study', title: 'Study', render: function(root){
-    var c = card(root, 'Study');
-    c.appendChild(el('p', 'p-empty', 'The study library, flashcards and workbooks arrive here in a later phase.'));
-  }});
-
-  Panel.section({ id: 'log', title: 'Log', render: function(root){
+  Panel.section({ id: 'log', render: function(root){
     var c = card(root, 'Every button pressed');
     var note = el('p', 'p-empty', 'Loading…');
     c.appendChild(note);
@@ -257,7 +299,7 @@
     }).catch(function(e){ if(e.message !== 'signed out'){ note.textContent = 'The bot did not answer.'; } });
   }});
 
-  Panel.section({ id: 'system', title: 'System', render: function(root, h){
+  Panel.section({ id: 'system', render: function(root, h){
     /* the data repo */
     var repo = h.data_repo || {}, c = card(root, 'Data repo');
     var list = rows(c);

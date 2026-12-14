@@ -382,7 +382,7 @@
     if(s.data.problem){ P.say('The board is not saved yet (' + s.data.problem + '). It will try again.', true); }
   }
 
-  Panel.section({ id: 'ideas', title: 'Ideas', after: 'study', render: function(root){
+  Panel.section({ id: 'ideas', render: function(root){
     if(st){ clearTimeout(st.timer); }
     var s = st = { root: root, data: null, view: recall('view', window.innerWidth < 640 ? 'list' : 'board'), scale: 1, fit: true,
                    editing: 0, dragging: false, fresh: 0, openEdit: 0, timer: null };

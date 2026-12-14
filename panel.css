@@ -1,5 +1,8 @@
-/* The Assistant panel's main stylesheet. Every panel page uses it; scratch.css and notes.css hold the scratch paper and Notes, which the phone app shares.
-   To reskin the panel, change the values in the first block. Everything below reads from them. */
+/* The Assistant panel's main stylesheet (panel.html only; the phone page has phone.css). scratch.css and notes.css
+   hold the scratch paper and Notes, which the phone app shares, and read the same --p-* values.
+   To reskin the panel, change the values in the first block. Everything below reads from them.
+   Desk first: the rail, page header and grid at the end of the file are for 1000px and wider; under that the same
+   parts stack for a phone. */
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 :root{
@@ -9,18 +12,24 @@
   --p-accent:#2fd968; --p-accent-ink:#2fd968; --p-accent-soft:#0d2617; --p-on-accent:#03140a;
   --p-bad:#ff7a45; --p-bad-soft:#2a160d;
   --p-pen-blue:#6aaeff; --p-pen-yellow:#f2d64b;   /* scratch pad pens */
-  --p-grid:rgba(236,237,232,.11); --p-grid-major:rgba(236,237,232,.11);
+  --p-grid:rgba(236,237,232,.11);                  /* the perfboard dots */
   /* sticky notes on the Ideas board */
   --p-note-yellow:#3a3417; --p-note-green:#16301d; --p-note-blue:#162636; --p-note-pink:#381c25;
   --p-note-orange:#3a2614; --p-note-white:#1d201e; --p-board:#0c0e0d;
-  /* type */
+  /* type: two faces (mono only for numbers and times) and six sizes */
   --p-sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
   --p-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --p-size:16px; --p-size-small:12px; --p-size-tiny:11px;
+  --p-fs-1:11px;   /* meta lines, times, tags */
+  --p-fs-2:12px;   /* card titles, small print */
+  --p-fs-3:14px;   /* body, rows, buttons */
+  --p-fs-4:16px;   /* emphasis: an email's subject, a flashcard's answer, inputs on a phone */
+  --p-fs-5:20px;   /* page titles, numbers to read at a glance */
+  --p-fs-6:26px;   /* the one big number on a card */
   /* shape: small radii, thin rules, no shadows */
-  --p-radius:8px; --p-radius-small:6px; --p-round:6px; --p-gap:14px; --p-pad:20px; --p-width:760px;
-  --p-tap:46px;             /* smallest height of anything tappable */
-  --p-tabs-height:58px;
+  --p-radius:8px; --p-radius-small:6px; --p-round:6px; --p-gap:16px; --p-pad:20px;
+  --p-tap:44px;             /* smallest height of anything tappable; 34px on a desk */
+  --p-rail:224px;           /* the rail on a desk */
+  --p-content:1280px;       /* the widest a page gets on a desk, except Notes and Ideas */
   /* motion: the site's easing; everything that moves stops under reduced motion */
   --p-ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:dark;
@@ -31,7 +40,7 @@
   --p-accent:#007a31; --p-accent-ink:#007a31; --p-accent-soft:#e3f1e6; --p-on-accent:#ffffff;
   --p-bad:#c2410c; --p-bad-soft:#fbeadf;
   --p-pen-blue:#1d5fd1; --p-pen-yellow:#f5c400;
-  --p-grid:rgba(20,22,26,.14); --p-grid-major:rgba(20,22,26,.14);
+  --p-grid:rgba(20,22,26,.14);
   --p-note-yellow:#f7e9a6; --p-note-green:#cdeccf; --p-note-blue:#cfe2f5; --p-note-pink:#f6d3dc;
   --p-note-orange:#f8d9b8; --p-note-white:#ffffff; --p-board:#ffffff;
 }
@@ -40,168 +49,204 @@
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{
-  margin:0;background:var(--p-bg);color:var(--p-ink);font-family:var(--p-sans);font-size:var(--p-size);
-  line-height:1.5;-webkit-font-smoothing:antialiased;
-  /* graph paper: a faint 24px grid with a stronger line every fifth square, like the site */
-  background-image:
-    linear-gradient(var(--p-grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--p-grid-major) 1px,transparent 1px),
-    linear-gradient(var(--p-grid) 1px,transparent 1px),linear-gradient(90deg,var(--p-grid) 1px,transparent 1px);
-  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
-  font-variant-numeric:tabular-nums;
-  padding-bottom:calc(var(--p-tabs-height) + env(safe-area-inset-bottom) + 20px);
+  margin:0;background:var(--p-bg);color:var(--p-ink);font-family:var(--p-sans);font-size:var(--p-fs-3);
+  line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  background-image:radial-gradient(var(--p-grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px;
 }
 a{color:inherit}
+::selection{background:var(--p-accent);color:var(--p-on-accent)}
+.p-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* top bar */
-.p-top{
-  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
-  padding:calc(10px + var(--top,0px)) calc(16px + var(--right,0px)) 10px calc(16px + var(--left,0px));
-  background:var(--p-bg);border-bottom:1.5px solid var(--p-rule);
+/* ---------- the shell: brand, areas, this device's buttons; then the page header ---------- */
+/* On a phone: a bar across the top, the areas in a row under it that scrolls sideways */
+.p-side{
+  position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"brand . tools" "tabs tabs tabs";
+  align-items:center;padding:calc(8px + var(--top,0px)) calc(12px + var(--right,0px)) 0 calc(12px + var(--left,0px));
+  background:var(--p-bg);border-bottom:1px solid var(--p-rule);
 }
-.p-brand{font-weight:700;letter-spacing:-.01em;text-decoration:none}
-.p-brand span{color:var(--p-accent-ink);font-family:var(--p-mono);font-weight:500;font-size:var(--p-size-small)}
-.p-grow{flex:1}
-.p-device{font-family:var(--p-mono);font-size:var(--p-size-tiny);color:var(--p-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.p-brand{grid-area:brand;font-weight:700;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+.p-brand span{color:var(--p-accent-ink);font-family:var(--p-mono);font-weight:500;font-size:var(--p-fs-2)}
+.p-tools{grid-area:tools;display:flex;align-items:center;gap:2px;min-width:0}
+.p-device{font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.p-tabs{grid-area:tabs;display:flex;gap:4px;margin:4px 0 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.p-tabs::-webkit-scrollbar{display:none}
+.p-tab{
+  display:flex;align-items:center;flex:none;min-height:40px;padding:0 10px;border-bottom:2px solid transparent;
+  color:var(--p-ink-3);text-decoration:none;white-space:nowrap;transition:color .15s,background-color .15s,border-color .15s;
+}
+.p-tab:hover{color:var(--p-ink)}
+.p-tab[aria-current="page"]{color:var(--p-accent-ink);border-bottom-color:var(--p-accent);font-weight:600}
+.p-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;background:var(--p-bad);color:#fff;
+  font:600 var(--p-fs-1)/18px var(--p-mono);text-align:center;border-radius:9px}
+.p-top,.p-side,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.p-nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 
-/* layout */
-.p-main{max-width:var(--p-width);margin:0 auto;padding:16px}
-/* Sideways on the unfolded Duo the island and clock sit in a strip on one side. The edges come from panel.js's
-   fresh probe (--left/--right), not env() here: iOS can keep env() from the last turn, which put the room on the
-   wrong side and left the header's right end under the island (Amil, Dec 14). */
-.p-main{padding-left:max(16px,var(--left,0px));padding-right:max(16px,var(--right,0px))}
 /* reload: a home screen app has no pull-down to reload. Hold it to see the edges as measured. */
-.p-btn.p-reload{padding:0 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.p-reload svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.p-btn.p-reload{padding:0 8px}
+.p-reload svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .p-reload.spinning svg{animation:p-spin .8s linear infinite}
 @keyframes p-spin{to{transform:rotate(360deg)}}
-.p-top,.p-tabs,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html.p-nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
-.p-stack{display:grid;gap:var(--p-gap)}
-.p-card{background:var(--p-surface);border:1px solid var(--p-rule);border-radius:var(--p-radius);padding:var(--p-pad);min-width:0}
-.p-card h1{font-size:26px;font-weight:600;letter-spacing:-.025em;margin:0 0 6px}
-.p-card h2{font-family:var(--p-sans);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--p-ink-3);margin:0 0 12px}
-.p-gate{max-width:420px;margin:8vh auto 0}
-.p-note{color:var(--p-ink-2);font-size:14px;margin:0 0 12px}
-.p-empty{color:var(--p-ink-3);font-size:14px;margin:0}
-.p-title{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}
+.p-btn.p-theme{min-width:var(--p-tap);padding:0 8px;font-size:var(--p-fs-4);line-height:1}
 
-/* forms and buttons */
-.p-label{display:block;font-family:var(--p-sans);font-size:var(--p-size-tiny);letter-spacing:0;text-transform:none;color:var(--p-ink-3);margin:12px 0 6px}
-.p-input{
-  width:100%;font:inherit;font-size:16px;color:var(--p-ink);background:var(--p-bg);min-height:var(--p-tap);
-  border:1px solid var(--p-line-strong);border-radius:var(--p-radius);padding:10px 12px;
+/* Sideways on the unfolded Duo the island and clock sit in a strip on one side. The edges come from panel.js's
+   fresh probe (--left/--right), not env() here: iOS can keep env() from the last turn (Amil, Dec 14). */
+.p-main{padding:16px max(16px,var(--right,0px)) calc(32px + env(safe-area-inset-bottom)) max(16px,var(--left,0px))}
+#app{min-width:0}
+
+/* the page header: the area's title, then its views as tabs */
+.p-head{margin:0 0 var(--p-gap)}
+.p-head-row{display:flex;align-items:center;gap:16px;min-width:0}
+.p-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}   /* the phone shows the area in the bar */
+.p-sub{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.p-sub::-webkit-scrollbar{display:none}
+.p-subtab{
+  flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--p-line);border-radius:999px;
+  color:var(--p-ink-2);text-decoration:none;white-space:nowrap;transition:color .15s,background-color .15s,border-color .15s;
 }
-.p-btn{
-  display:inline-flex;align-items:center;justify-content:center;min-height:var(--p-tap);padding:0 16px;
-  font-family:var(--p-sans);font-size:var(--p-size-small);font-weight:500;letter-spacing:0;text-transform:none;color:var(--p-ink);cursor:pointer;
-  /* the fill wipes up from the bottom on hover, like the site's buttons */
-  background:transparent linear-gradient(var(--p-ink),var(--p-ink)) no-repeat 0 100%/100% 0;
-  border:1.5px solid var(--p-rule);border-radius:var(--p-radius);
-  text-decoration:none;-webkit-tap-highlight-color:transparent;
-  transition:background-size .3s var(--p-ease),background-color .15s,color .25s var(--p-ease),border-color .25s,transform .1s;
-}
-.p-btn:hover:not([disabled]){background-size:100% 100%;color:var(--p-bg)}
-.p-btn:active:not([disabled]){transform:translateY(1px)}
-.p-btn.main{background-color:var(--p-ink);background-image:linear-gradient(var(--p-accent),var(--p-accent));border-color:var(--p-ink);color:var(--p-bg);font-weight:600}
-.p-btn.main:hover:not([disabled]){border-color:var(--p-accent);color:var(--p-on-accent)}
-.p-btn.quiet:hover:not([disabled]),.p-btn.p-link:hover:not([disabled]),.p-btn.p-seg-btn:hover:not([disabled]),.p-btn.p-file:hover:not([disabled]),.p-btn.p-book-tab:hover:not([disabled]){background:var(--p-accent-soft);color:var(--p-accent-ink)}
-.p-btn.danger,.p-btn.p-danger-link{background-image:linear-gradient(var(--p-bad),var(--p-bad))}
-.p-btn.danger:hover:not([disabled]),.p-btn.p-danger-link:hover:not([disabled]){border-color:var(--p-bad);color:var(--p-bg)}
-.p-btn.quiet{border-color:transparent;text-transform:none;letter-spacing:0;background:transparent;color:var(--p-ink-2);padding:0 8px}
-.p-btn.danger{color:var(--p-bad);border-color:var(--p-bad)}
-.p-btn[disabled]{opacity:.55;cursor:default}
-.p-gate .p-btn.main{width:100%;margin-top:14px}
-.p-btn:focus-visible,.p-input:focus-visible,.p-tab:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
-.p-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.msg{font-family:var(--p-mono);font-size:12px;color:var(--p-ink-2);margin:10px 0 0;min-height:1.2em}
+.p-subtab:hover{color:var(--p-ink);border-color:var(--p-line-strong)}
+.p-subtab[aria-current="page"]{color:var(--p-accent-ink);border-color:var(--p-accent);background:var(--p-accent-soft);font-weight:600}
+.p-tab:focus-visible,.p-subtab:focus-visible,.p-brand:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+
+/* the result of a press: a note at the foot of a phone's screen, a line in the page header on a desk */
+.msg{font-family:var(--p-mono);font-size:var(--p-fs-2);color:var(--p-ink-2);margin:10px 0 0;min-height:1.2em}
 .msg.bad{color:var(--p-bad)}
 .msg:empty{display:none}
-.p-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;background:var(--p-bad);color:#fff;
-  font:600 11px/18px var(--p-mono);text-align:center;vertical-align:1px;border-radius:9px}
-/* the panel's one result line is a toast above the tab bar (on the right of the page with the rail) */
-#appmsg{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--p-tabs-height) + env(safe-area-inset-bottom) + 12px);
-  width:max-content;max-width:min(560px,calc(100vw - 24px));margin:0;padding:12px 16px;cursor:pointer;
-  background:var(--p-ink);color:var(--p-bg);border:1.5px solid var(--p-ink);font-size:13px;line-height:1.4}
+#appmsg{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);
+  width:max-content;max-width:min(560px,calc(100vw - 24px));margin:0;padding:12px 16px;cursor:pointer;border-radius:var(--p-radius-small);
+  background:var(--p-ink);color:var(--p-bg);border:1px solid var(--p-ink);font-family:var(--p-sans);font-size:var(--p-fs-3);line-height:1.4}
 #appmsg.bad{background:var(--p-bad-soft);color:var(--p-bad);border-color:var(--p-bad)}
-@media(min-width:1000px){#appmsg{bottom:24px;left:calc(50% + var(--p-rail) / 2)}}
-#appmsg .p-undo-btn{margin-left:10px;padding:6px 4px;min-height:32px;background:none;border:0;border-bottom:1.5px solid currentColor;color:inherit;
-  font:600 13px/1.4 var(--p-sans);cursor:pointer}
+#appmsg .p-undo-btn{margin-left:10px;padding:2px 4px;background:none;border:0;border-bottom:1.5px solid currentColor;color:inherit;
+  font:600 var(--p-fs-3)/1.4 var(--p-sans);cursor:pointer}
+
+/* the line across the top while everything is paused */
+.p-banner{margin:0 0 var(--p-gap);padding:10px 14px;border:1px solid var(--p-bad);border-radius:var(--p-radius-small);background:var(--p-bad-soft);color:var(--p-bad);font-weight:500}
+
+/* ---------- cards, text, forms and buttons ---------- */
+.p-stack{display:grid;gap:var(--p-gap);align-items:start}
+.p-card{background:var(--p-surface);border:1px solid var(--p-line-strong);border-radius:var(--p-radius);padding:var(--p-pad);min-width:0}
+.p-card h1{font-size:var(--p-fs-6);font-weight:600;letter-spacing:-.025em;margin:0 0 6px;text-wrap:balance}
+.p-card h2{font-size:var(--p-fs-2);font-weight:500;color:var(--p-ink-3);margin:0 0 12px}
+.p-gate{max-width:420px;margin:8vh auto 0}
+.p-note{color:var(--p-ink-2);margin:0 0 12px}
+.p-empty{color:var(--p-ink-3);margin:0}
+
+.p-label{display:block;font-size:var(--p-fs-1);color:var(--p-ink-3);margin:12px 0 6px}
+.p-input{
+  width:100%;font:inherit;color:var(--p-ink);background:var(--p-bg);min-height:var(--p-tap);
+  border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);padding:8px 12px;
+}
+select.p-input{appearance:auto}
+input,textarea,select{border-radius:var(--p-radius-small)}
+.p-btn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:var(--p-tap);padding:0 14px;
+  font-family:var(--p-sans);font-size:var(--p-fs-3);font-weight:600;color:var(--p-ink);cursor:pointer;text-decoration:none;
+  background:transparent;border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);
+  -webkit-tap-highlight-color:transparent;transition:background-color .15s,color .15s,border-color .15s;
+}
+.p-btn:hover:not([disabled]){background:var(--p-surface);border-color:var(--p-ink-3)}
+.p-btn:active:not([disabled]){transform:translateY(1px)}
+.p-btn[disabled]{opacity:.55;cursor:default}
+.p-btn.main{background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent)}
+.p-btn.main:hover:not([disabled]){background:var(--p-accent);filter:brightness(1.08)}
+.p-btn.quiet{border-color:transparent;color:var(--p-ink-2);padding:0 8px}
+.p-btn.quiet:hover:not([disabled]),.p-btn.p-link:hover:not([disabled]),.p-btn.p-seg-btn:hover:not([disabled]),.p-btn.p-file:hover:not([disabled]),.p-btn.p-book-tab:hover:not([disabled]){background:var(--p-accent-soft);color:var(--p-accent-ink)}
+.p-btn.danger{color:var(--p-bad);border-color:var(--p-bad)}
+.p-btn.p-danger-link{color:var(--p-bad)}
+.p-btn.danger:hover:not([disabled]),.p-btn.p-danger-link:hover:not([disabled]){background:var(--p-bad-soft);color:var(--p-bad)}
+.p-btn.p-link{border-color:transparent;min-height:32px;padding:0 4px;color:var(--p-accent-ink)}
+.p-gate .p-btn.main{width:100%;margin-top:14px}
+.p-btn:focus-visible,.p-input:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+.p-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.p-actions .p-row-meta{flex-basis:100%;margin-top:0}
 
 /* lists of rows */
 .p-rows{list-style:none;margin:0;padding:0}
-.p-rows li{padding:11px 0;border-top:1px solid var(--p-line);font-size:14px;overflow-wrap:anywhere}
+.p-rows li{padding:10px 0;border-top:1px solid var(--p-line);overflow-wrap:anywhere}
 .p-rows li:first-child{border-top:0;padding-top:0}
 .p-rows li:last-child{padding-bottom:0}
 .p-row-top{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
 .p-row-main{font-weight:500;min-width:0}
-.p-row-side{font-family:var(--p-mono);font-size:12px;color:var(--p-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.p-row-sub{color:var(--p-ink-2);font-size:13px;margin-top:3px}
-.p-row-meta{font-family:var(--p-mono);font-size:var(--p-size-tiny);color:var(--p-ink-3);margin-top:4px}
+.p-row-side{font-family:var(--p-mono);font-size:var(--p-fs-2);color:var(--p-ink-2);white-space:nowrap}
+.p-row-sub{color:var(--p-ink-2);margin-top:2px}
+.p-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);margin-top:4px}
 .p-row-with-btn{display:flex;align-items:center;gap:10px}
 .p-row-with-btn > div{flex:1;min-width:0}
-
-/* small labels */
-.p-pill{display:inline-block;font-family:var(--p-mono);font-size:var(--p-size-tiny);border:1px solid var(--p-line-strong);border-radius:var(--p-round);padding:1px 8px;color:var(--p-ink-2);max-width:100%;overflow-wrap:anywhere}
-.p-pill.ok{color:var(--p-accent-ink);border-color:var(--p-accent);background:var(--p-accent-soft)}
-.p-pill.bad{color:var(--p-bad);border-color:var(--p-bad);background:var(--p-bad-soft)}
-
-.p-row-top .p-pill{margin-left:8px;flex-shrink:0;white-space:nowrap;overflow-wrap:normal}
-.p-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .p-from-file{color:var(--p-accent-ink)}
 
-/* the line across the top while everything is paused */
-.p-banner{margin:0 0 var(--p-gap);padding:10px 14px;border:1px solid var(--p-bad);border-radius:var(--p-radius-small);background:var(--p-bad-soft);color:var(--p-bad);font-size:14px;font-weight:500}
+/* small labels */
+.p-pill{display:inline-block;font-size:var(--p-fs-1);border:1px solid var(--p-line-strong);border-radius:999px;padding:1px 8px;color:var(--p-ink-2);max-width:100%;overflow-wrap:anywhere}
+.p-pill.ok{color:var(--p-accent-ink);border-color:var(--p-accent);background:var(--p-accent-soft)}
+.p-pill.bad{color:var(--p-bad);border-color:var(--p-bad);background:var(--p-bad-soft)}
+a.p-pill{text-decoration:none}
+.p-row-top .p-pill{margin-left:8px;flex-shrink:0;white-space:nowrap;overflow-wrap:normal}
 
-/* the three views inside the Assistant section */
+/* a row of choices (the Ideas board's Board and List) */
 .p-seg{display:flex;gap:4px;padding:4px;background:var(--p-surface);border:1px solid var(--p-rule);border-radius:var(--p-radius)}
-.p-btn.p-seg-btn{flex:1;min-width:0;padding:0 6px;border-width:1px;border-color:transparent;background:transparent;color:var(--p-ink-2);font-size:11px}
-.p-btn.p-seg-btn[aria-selected="true"],.p-btn.p-seg-btn[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent-ink);border-color:var(--p-accent);font-weight:600}
+.p-btn.p-seg-btn{flex:1;min-width:0;padding:0 10px;border-color:transparent;color:var(--p-ink-2);font-size:var(--p-fs-2)}
+.p-btn.p-seg-btn[aria-selected="true"],.p-btn.p-seg-btn[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent-ink);border-color:var(--p-accent)}
 
 /* small choices in a row */
 .p-chips{display:flex;flex-wrap:wrap;gap:6px}
-.p-btn.p-chip{min-height:40px;padding:0 12px;border-width:1px;border-radius:var(--p-round);font-size:11px}
+.p-btn.p-chip{min-height:36px;padding:0 12px;border-radius:999px;font-size:var(--p-fs-2);font-weight:500}
 .p-btn.p-chip[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent-ink);border-color:var(--p-accent);font-weight:600}
 
-/* an email draft */
-.p-mail-head{font-size:13px;color:var(--p-ink-2);overflow-wrap:anywhere}
-.p-mail-subject{font-size:16px;font-weight:600;color:var(--p-ink);margin-top:2px}
-.p-mail-body{margin:12px 0;padding:12px;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* an on and off switch */
+.p-switch{flex:none;position:relative;width:46px;height:28px;padding:0;border:1.5px solid var(--p-line-strong);border-radius:var(--p-round);background:var(--p-bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.p-switch-knob{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:2px;background:var(--p-ink-3);transition:left .15s}
+.p-switch[aria-checked="true"]{background:var(--p-accent);border-color:var(--p-accent)}
+.p-switch[aria-checked="true"] .p-switch-knob{left:21px;background:var(--p-on-accent)}
+.p-switch[disabled]{opacity:.55}
+.p-slot:focus-visible,.p-todo:focus-visible,.p-switch:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+
+/* a bar of how much is used */
+.p-meter{display:block;width:100%;height:6px;margin:0 0 6px;border:0;border-radius:3px;overflow:hidden;background:var(--p-line);appearance:none;-webkit-appearance:none}
+.p-meter::-webkit-progress-bar{background:var(--p-line)}
+.p-meter::-webkit-progress-value{background:var(--p-accent)}
+.p-meter::-moz-progress-bar{background:var(--p-accent)}
+.p-meter.full::-webkit-progress-value{background:var(--p-bad)}
+.p-meter.full::-moz-progress-bar{background:var(--p-bad)}
+.p-big{margin:0 0 10px;font-size:var(--p-fs-6);font-weight:700;letter-spacing:-.02em}
+
+/* ---------- Inbox: an email draft ---------- */
+.p-mail-head{color:var(--p-ink-2);overflow-wrap:anywhere}
+.p-mail-subject{font-size:var(--p-fs-4);font-weight:600;color:var(--p-ink);margin-top:2px}
+.p-mail-body{margin:12px 0;padding:12px;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);white-space:pre-wrap;overflow-wrap:anywhere}
 .p-outcome{margin:10px 0 0}
 .p-edit{margin-top:12px;border-top:1px solid var(--p-line)}
 .p-area{min-height:220px;resize:vertical;line-height:1.5}
-select.p-input{appearance:auto}
+.p-area.p-area-short{min-height:110px}
+.p-edit .p-chips{margin-bottom:4px}
+.p-add-box{margin-top:0;border-top:0}
 
-/* the tracker row: 48 half-hour slots, six to a line */
+/* ---------- Today: the tracker row (48 half-hour slots) and to-dos ---------- */
 .p-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .p-slot{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:var(--p-tap);padding:2px 0;
   background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);color:var(--p-ink-3);
   cursor:pointer;position:relative;font-family:var(--p-mono);-webkit-tap-highlight-color:transparent;
 }
-.p-slot-time{font-size:9px;letter-spacing:.02em}
-.p-slot-value{font-size:14px;font-weight:600}
+.p-slot-time{font-size:var(--p-fs-1);line-height:1.2}
+.p-slot-value{font-size:var(--p-fs-3);font-weight:600;line-height:1.2}
 .p-slot.filled{background:var(--p-surface);border-color:var(--p-line-strong)}
 .p-slot.filled .p-slot-value{color:var(--p-ink)}
 .p-slot.now{border-color:var(--p-accent)}
 .p-slot.noted::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--p-accent)}
 .p-slot[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);box-shadow:inset 0 0 0 1px var(--p-accent)}
 .p-slot[aria-pressed="true"] .p-slot-value,.p-slot[aria-pressed="true"] .p-slot-time{color:var(--p-accent-ink)}
-.p-slot:focus-visible,.p-todo:focus-visible,.p-switch:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
-.p-slot-note{margin:10px 0 0;font-size:13px}
+.p-slot-note{margin:10px 0 0}
 .p-slot-note:empty{display:none}
 .p-slot-bar{margin-top:12px}
 .p-slot-bar .p-note{margin-bottom:8px}
 .p-split{flex:1;min-width:120px;width:auto}
-.p-undo{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--p-ink-2)}
+.p-undo{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--p-ink-2)}
 .p-undo span{flex:1;min-width:0;overflow-wrap:anywhere}
-
 /* to-dos: bold is open, struck through is done */
 .p-todos{list-style:none;margin:0;padding:0}
 .p-todos li{border-top:1px solid var(--p-line)}
 .p-todos li:first-child{border-top:0}
-.p-todo{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--p-tap);padding:6px 0;border:0;background:transparent;color:var(--p-ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.p-todo{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--p-tap);padding:6px 0;border:0;background:transparent;color:var(--p-ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .p-todo[disabled]{opacity:.55}
-.p-check{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1.5px solid var(--p-line-strong);border-radius:var(--p-round);font-size:13px;color:var(--p-on-accent)}
+.p-check{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1.5px solid var(--p-line-strong);border-radius:var(--p-round);font-size:var(--p-fs-2);color:var(--p-on-accent)}
 .p-todo.done .p-check{background:var(--p-accent);border-color:var(--p-accent)}
 .p-todo.open .p-todo-text{font-weight:600}
 .p-todo.done .p-todo-text{color:var(--p-ink-3);text-decoration:line-through}
@@ -209,256 +254,175 @@ select.p-input{appearance:auto}
 .p-add{display:flex;gap:8px;margin-top:12px}
 .p-add .p-input{flex:1;min-width:0}
 
-/* an on and off switch */
-.p-switch{flex:none;position:relative;width:52px;height:32px;padding:0;border:1.5px solid var(--p-line-strong);border-radius:var(--p-round);background:var(--p-bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.p-switch-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:1px;background:var(--p-ink-3);transition:left .15s}
-.p-switch[aria-checked="true"]{background:var(--p-accent);border-color:var(--p-accent)}
-.p-switch[aria-checked="true"] .p-switch-knob{left:23px;background:var(--p-on-accent)}
-.p-switch[disabled]{opacity:.55}
-@media (prefers-reduced-motion: reduce){ .p-switch-knob{transition:none} }
-
-/* the Inside section: heartbeat runs, spend, logins */
+/* ---------- Settings and Money: heartbeat runs, spend, logins ---------- */
 .p-sum{margin:12px 0 4px;color:var(--p-ink);font-weight:500}
 .p-after{margin-top:12px}
 .p-run-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 .p-run-text{margin:8px 0 4px}
-.p-run-part{display:flex;gap:10px;margin-top:6px;font-size:13px;color:var(--p-ink-2)}
-.p-run-label{flex:none;width:56px;font-family:var(--p-sans);font-size:var(--p-size-tiny);letter-spacing:0;text-transform:none;color:var(--p-ink-3);padding-top:2px}
+.p-run-part{display:flex;gap:10px;margin-top:6px;color:var(--p-ink-2)}
+.p-run-label{flex:none;width:56px;font-size:var(--p-fs-1);color:var(--p-ink-3);padding-top:2px}
 .p-runs .p-actions{margin-top:4px}
-.p-btn.p-link{border-color:transparent;min-height:36px;padding:0 4px;color:var(--p-accent-ink)}
-.p-snap{margin:6px 0 0;padding:12px;max-height:60vh;overflow:auto;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);font-family:var(--p-mono);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.p-big{margin:0 0 10px;font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.p-meter{display:block;width:100%;height:6px;margin:0 0 6px;border:0;border-radius:0;overflow:hidden;background:var(--p-line);appearance:none;-webkit-appearance:none}
-.p-meter::-webkit-progress-bar{background:var(--p-line)}
-.p-meter::-webkit-progress-value{background:var(--p-accent)}
-.p-meter::-moz-progress-bar{background:var(--p-accent)}
-.p-meter.full::-webkit-progress-value{background:var(--p-bad)}
-.p-meter.full::-moz-progress-bar{background:var(--p-bad)}
+.p-snap{margin:6px 0 0;padding:12px;max-height:60vh;overflow:auto;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);font-family:var(--p-mono);font-size:var(--p-fs-2);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .p-amount{align-items:center;margin-top:0}
 .p-amount-sign{font-family:var(--p-mono);color:var(--p-ink-3)}
-.p-site-line{margin:8px 0 0;font-size:15px;font-weight:500;overflow-wrap:anywhere}
-.p-steps{margin:14px 0 0;padding-left:20px;font-size:14px;color:var(--p-ink-2)}
+.p-site-line{margin:8px 0 0;font-weight:500;overflow-wrap:anywhere}
+.p-steps{margin:14px 0 0;padding-left:20px;color:var(--p-ink-2)}
 .p-steps li{margin-top:6px}
-.p-actions .p-row-meta{flex-basis:100%;margin-top:0}
 
-/* brain: memory lines, recipes, skills */
+/* ---------- Settings: memory lines, recipes, skills ---------- */
 .p-files li{padding:2px 0}
-.p-btn.p-file{text-transform:none;letter-spacing:0;border-width:1px;border-color:var(--p-line);justify-content:flex-start;text-align:left;width:100%;min-height:44px;overflow-wrap:anywhere}
+.p-btn.p-file{border-color:var(--p-line);justify-content:flex-start;text-align:left;width:100%;overflow-wrap:anywhere}
 .p-back{margin-top:0}
-.p-undo{margin:0 0 8px}
 .p-lines li{padding:10px 0}
 .p-lines .p-gap{padding:0;height:10px;border:0}
-.p-line-text{font-family:var(--p-mono);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.p-line-text.p-plain{font-family:inherit;font-size:15px}
+.p-line-text{font-family:var(--p-mono);font-size:var(--p-fs-2);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.p-line-text.p-plain{font-family:inherit;font-size:var(--p-fs-3)}
 .p-lines .p-actions{margin-top:2px;gap:16px}
-.p-btn.p-danger-link{color:var(--p-bad)}
-.p-btn.p-danger-link:hover:not([disabled]){background:var(--p-bad)}
-.p-area.p-area-short{min-height:110px}
-.p-edit .p-chips{margin-bottom:4px}
-.p-add-box{margin-top:0;border-top:0}
 
-/* extras: chat, morning report, trading card */
+/* ---------- Today: chat, morning report, trading card ---------- */
 .p-chat{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;padding:4px 0 8px}
 .p-msg{display:flex;flex-direction:column;max-width:88%}
 .p-msg.you{align-self:flex-end;align-items:flex-end}
 .p-msg.bot{align-self:flex-start;align-items:flex-start;max-width:100%}
-.p-bubble{padding:10px 12px;border:1px solid var(--p-line);border-radius:var(--p-radius);background:var(--p-bg);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
-.p-msg.you .p-bubble{background:var(--p-accent-soft);border-color:var(--p-accent);border-radius:var(--p-radius);color:var(--p-accent-ink)}
+.p-bubble{padding:10px 12px;border:1px solid var(--p-line);border-radius:var(--p-radius);background:var(--p-bg);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.p-msg.you .p-bubble{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink)}
 .p-msg.bot .p-bubble{white-space:normal}
-.p-msg-at{font-family:var(--p-mono);font-size:var(--p-size-tiny);color:var(--p-ink-3);margin-top:3px}
+.p-msg-at{font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);margin-top:3px}
 .p-typing{margin:6px 0}
 .p-chat-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 .p-chat-input{flex:1;min-width:0;min-height:52px;resize:vertical;line-height:1.4}
+.p-rich{max-width:80ch}
 .p-rich>*{margin:0 0 10px}
 .p-rich>*:last-child{margin-bottom:0}
-.p-rich p{font-size:15px;overflow-wrap:anywhere}
-.p-rich-h{font-size:15px;font-weight:600;margin-top:14px}
+.p-rich p{overflow-wrap:anywhere}
+.p-rich-h{font-weight:600;margin-top:14px}
 .p-rich>.p-rich-h:first-child{margin-top:0}
 .p-answer{margin-top:12px;padding-top:12px;border-top:1px solid var(--p-line)}
 .p-answer li{padding:2px 0;border-top:0}
-.p-list{padding-left:20px;font-size:15px}
+.p-list{padding-left:20px}
 .p-list li{margin-top:4px;overflow-wrap:anywhere}
 .p-table-wrap{overflow-x:auto;max-width:100%}
-.p-table{border-collapse:collapse;font-size:14px}
+.p-table{border-collapse:collapse}
 .p-table th,.p-table td{border:1px solid var(--p-line);padding:6px 10px;text-align:left;vertical-align:top}
 .p-table th{font-weight:600;background:var(--p-surface);white-space:nowrap}
 .p-a{color:var(--p-accent-ink);text-decoration:underline;overflow-wrap:anywhere}
-.p-code{font-family:var(--p-mono);font-size:13px}
+.p-code{font-family:var(--p-mono);font-size:var(--p-fs-2)}
 
-/* study: a flashcard, the file picker, and the sealed frame a workbook is shown in */
+/* ---------- Study: a flashcard, the file picker, the sealed frame a workbook is shown in ---------- */
 .p-flash{margin:10px 0 14px;padding:22px var(--p-pad);border:1px solid var(--p-line-strong);border-radius:var(--p-radius);background:var(--p-bg);min-height:150px}
-.p-flash-q{font-size:18px;font-weight:600;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.p-flash-a{margin-top:16px;padding-top:16px;border-top:1px dashed var(--p-line-strong);font-size:16px;line-height:1.5;color:var(--p-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
-.p-file-input{padding:10px;font-size:var(--p-size-small)}
+.p-flash-q{font-size:var(--p-fs-5);font-weight:600;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.p-flash-a{margin-top:16px;padding-top:16px;border-top:1px dashed var(--p-line-strong);font-size:var(--p-fs-4);color:var(--p-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.p-file-input{padding:10px;font-size:var(--p-fs-2)}
 /* a workbook takes the whole window: one thin bar of the panel's, then the sealed frame */
 html.p-book-open{overflow:hidden}
 .p-book-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--p-bg)}
 .p-book-bar{display:flex;align-items:center;gap:10px;padding:8px calc(12px + var(--right,0px)) 8px calc(12px + var(--left,0px));padding-top:max(8px,var(--top,0px));border-bottom:1px solid var(--p-line)}
-/* the scratch tools stay clear of the island and clock when they sit in a strip on the right (the unfolded Duo) */
 .p-book-name{flex:1;min-width:0;display:flex;flex-direction:column}
-.p-book-name strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-book-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-book-name .p-row-meta{margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.p-btn.p-book-back{min-height:40px;padding:0 12px;font-size:12px;flex:none}
+.p-btn.p-book-back{min-height:36px;padding:0 12px;font-size:var(--p-fs-2);flex:none}
+.p-btn.p-book-back[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink)}
 .p-frame{display:block;flex:1;width:100%;min-height:0;border:0;background:#fff}  /* white under a workbook that sets no background of its own, as a browser would give it */
 /* the Library as a notebook: classes down the side, tests across the top, pages in the middle */
-.p-book{display:grid;grid-template-columns:168px minmax(0,1fr);gap:var(--p-gap);align-items:start}
+.p-book{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--p-gap);align-items:start}
 .p-book.p-book-flat{grid-template-columns:minmax(0,1fr)}
 .p-book-flat .p-book-rail{display:none}
-.p-book-rail{display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--p-surface);border:1px solid var(--p-rule);border-radius:var(--p-radius);position:sticky;top:64px}
-.p-btn.p-book-tab{justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 10px;border-width:1px;border-color:transparent;text-transform:none;letter-spacing:0;background:transparent;color:var(--p-ink-2);font-size:13px;text-align:left;border-left:3px solid transparent;border-radius:var(--p-radius-small)}
+.p-book-rail{display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--p-surface);border:1px solid var(--p-rule);border-radius:var(--p-radius);position:sticky;top:16px}
+.p-btn.p-book-tab{justify-content:space-between;gap:8px;width:100%;padding:0 10px;border-color:transparent;border-left:3px solid transparent;color:var(--p-ink-2);font-weight:500;text-align:left}
 .p-btn.p-book-tab[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent-ink);border-left-color:var(--p-accent);font-weight:600}
-.p-book-count{font-family:var(--p-mono);font-size:var(--p-size-tiny);color:var(--p-ink-3);font-weight:400}
+.p-book-count{font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);font-weight:400}
 .p-book-side{display:grid;gap:var(--p-gap);min-width:0}
 .p-book-secs{margin-bottom:12px}
+.p-label.p-book-kind{margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--p-line)}
+.p-book-secs + .p-label.p-book-kind,.p-card > h2 + .p-label.p-book-kind{margin-top:4px;padding-top:0;border-top:0}
 @media (max-width:640px){
   .p-book{grid-template-columns:minmax(0,1fr)}
   .p-book-rail{position:static;flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .p-btn.p-book-tab{width:auto;flex:none;border-left:0;border-bottom:3px solid transparent}
   .p-btn.p-book-tab[aria-pressed="true"]{border-bottom-color:var(--p-accent)}
 }
-
-/* section tabs, fixed to the bottom on a phone. When there are more than fit, the row scrolls sideways
-   (centered with auto margins, so the first tab can always be reached) */
-.p-tabs{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:flex-start;
-  background:var(--p-surface);border-top:1.5px solid var(--p-rule);
-  padding:0 var(--right,0px) env(safe-area-inset-bottom) var(--left,0px);
-  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-}
-.p-tabs::-webkit-scrollbar{display:none}
-.p-tab:first-child{margin-left:auto}
-.p-tab:last-child{margin-right:auto}
-.p-tab{
-  flex:1 0 auto;padding:0 10px;max-width:160px;min-height:var(--p-tabs-height);border:0;background:transparent;cursor:pointer;
-  font-family:var(--p-sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--p-ink-3);border-top:2px solid transparent;
-  -webkit-tap-highlight-color:transparent;transition:color .2s,border-color .25s var(--p-ease),background-color .2s;
-}
-.p-tab[aria-current="page"]{color:var(--p-accent-ink);border-top-color:var(--p-accent);font-weight:600}
-
-@media(min-width:800px){
-  .p-main{padding:28px 16px}
-}
-
-/* a wide screen: the sections move to a rail down the left, and the page uses the whole window.
-   Cards sit side by side and wrap; anything that is not a card keeps a row to itself.
-   Below this width nothing here applies, so the phone layout is the one above. */
-@media(min-width:1000px){
-  :root{--p-rail:200px; --p-card-min:440px}
-  body:has(.p-tabs:not([hidden])){padding-left:var(--p-rail);padding-bottom:0}
-  body:has(.p-tabs:not([hidden])) .p-main{max-width:none;padding:24px 28px 40px}
-  .p-tabs{top:0;right:auto;width:var(--p-rail);flex-direction:column;justify-content:flex-start;gap:2px;
-    padding:64px 10px 10px;border-top:0;border-right:1.5px solid var(--p-rule)}
-  .p-tab{flex:none;max-width:none;width:100%;min-height:var(--p-tap);padding:0 12px;text-align:left;font-size:13px;
-    border-top:0;border-left:3px solid transparent;border-radius:var(--p-radius-small)}
-  .p-tab:first-child,.p-tab:last-child{margin:0}
-  .p-tab:hover{color:var(--p-ink);border-left-color:var(--p-line-strong)}
-  .p-tab[aria-current="page"]{background:var(--p-accent-soft);border-left-color:var(--p-accent)}
-  #view .p-stack{display:flex;flex-wrap:wrap;align-items:flex-start}
-  #view .p-stack > *{flex:1 1 100%;min-width:0}
-  #view .p-stack > .p-card{flex:1 1 var(--p-card-min)}
-  #view .p-stack > .p-seg{flex:0 1 760px}
-  .p-chat{max-height:calc(100vh - 330px)}
-  .p-msg{max-width:70%}
-  .p-book{grid-template-columns:220px minmax(0,1fr)}
-}
-/* Study: a class notebook lists its pages by what they are; a pinned item shows its pin */
-.p-label.p-book-kind{margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--p-line)}
-.p-book-secs + .p-label.p-book-kind,.p-card > h2 + .p-label.p-book-kind{margin-top:4px;padding-top:0;border-top:0}
-.p-empty.p-book-none{font-size:13px}
-/* Study Library sections: a row of show/hide checks, then Open, New, Complete and Cards as ruled blocks.
-   Each block has a coloured edge (--tone): Open in the accent, New in ink, Complete greyed, Cards in the hairline. */
+/* Library blocks: a row of show/hide checks, then Open, New, Finished and Cards as ruled blocks with a coloured edge (--tone) */
 .p-stage-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
-.p-stage-filter-label{font-family:var(--p-sans);font-size:var(--p-size-tiny);letter-spacing:0;text-transform:none;color:var(--p-ink-3);margin-right:2px}
-.p-btn.p-stage-toggle{min-height:40px;padding:0 12px 0 9px;gap:9px;border-width:1px;border-color:var(--p-line);border-radius:var(--p-round);font-size:11px;letter-spacing:.06em;background:transparent;color:var(--p-ink-3)}
-.p-stage-toggle .p-check{width:18px;height:18px;font-size:11px;border-color:var(--p-ink-3);color:var(--p-on-accent)}
+.p-stage-filter-label{font-size:var(--p-fs-1);color:var(--p-ink-3);margin-right:2px}
+.p-btn.p-stage-toggle{min-height:34px;padding:0 12px 0 9px;gap:9px;border-color:var(--p-line);border-radius:999px;font-size:var(--p-fs-2);font-weight:500;color:var(--p-ink-3)}
+.p-stage-toggle .p-check{width:16px;height:16px;font-size:var(--p-fs-1);border-color:var(--p-ink-3);color:var(--p-on-accent)}
 .p-stage-toggle-count{font-family:var(--p-mono);color:var(--p-ink-3);font-weight:400}
 .p-btn.p-stage-toggle[aria-checked="true"]{border-color:var(--tone);color:var(--p-ink);background:var(--tone-soft)}
 .p-btn.p-stage-toggle[aria-checked="true"] .p-check{background:var(--tone);border-color:var(--tone)}
-.p-btn.p-stage-toggle:hover:not([disabled]){background-size:100% 0;color:var(--p-ink);border-color:var(--tone)}
+.p-btn.p-stage-toggle:hover:not([disabled]){color:var(--p-ink);border-color:var(--tone)}
 .p-btn.p-stage-toggle:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
-.p-stage{--tone:var(--p-line);--tone-ink:var(--p-ink-3);--tone-soft:transparent;border:1px solid var(--p-rule);border-left:5px solid var(--tone);background:var(--p-bg);margin-top:14px}
+.p-stage{--tone:var(--p-line);--tone-ink:var(--p-ink-3);--tone-soft:transparent;border:1px solid var(--p-rule);border-left:5px solid var(--tone);border-radius:var(--p-radius-small);background:var(--p-bg);margin-top:14px}
 .p-stage-filter + .p-stage{margin-top:0}
 .p-stage-open{--tone:var(--p-accent);--tone-ink:var(--p-accent-ink);--tone-soft:var(--p-accent-soft)}
 .p-stage-new{--tone:var(--p-ink);--tone-ink:var(--p-ink);--tone-soft:var(--p-surface)}
 .p-stage-complete{--tone:var(--p-ink-3);--tone-ink:var(--p-ink-3);--tone-soft:var(--p-surface)}
-.p-stage-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--tone-soft);border-bottom:1px solid var(--p-rule)}
+.p-stage-head{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--tone-soft);border-bottom:1px solid var(--p-rule)}
 .p-stage-names{display:flex;flex-direction:column;gap:2px;min-width:0}
-.p-stage-title{margin:0;font-family:var(--p-sans);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tone-ink)}
-.p-stage-note{font-size:12px;color:var(--p-ink-3)}
-.p-stage-count{margin-left:auto;font-family:var(--p-mono);font-size:26px;font-weight:600;line-height:1;color:var(--tone-ink)}
+.p-stage-title{margin:0;font-size:var(--p-fs-3);font-weight:600;color:var(--tone-ink)}
+.p-stage-note{font-size:var(--p-fs-2);color:var(--p-ink-3)}
+.p-stage-count{margin-left:auto;font-family:var(--p-mono);font-size:var(--p-fs-5);font-weight:600;line-height:1;color:var(--tone-ink)}
 .p-stage .p-rows{padding:14px 16px}
 .p-stage-complete .p-rows .p-row-main{color:var(--p-ink-2)}
-.p-stage-empty{padding:14px 16px;font-size:13px}
-.p-empty.p-stage-off{margin-top:4px;font-size:13px}
-.p-btn.p-pinned{background-color:var(--p-accent-soft);color:var(--p-accent-ink);border-color:var(--p-accent)}
+.p-stage-empty{padding:14px 16px}
+.p-empty.p-stage-off{margin-top:4px}
+/* the ⋯ menu on each item */
+.p-more{position:relative;margin-left:auto}
+.p-btn.p-more-btn{min-width:var(--p-tap);padding:0 10px;font-size:var(--p-fs-4)}
+.p-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:flex;flex-direction:column;
+  background:var(--p-surface);border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.p-menu .p-btn{width:100%;justify-content:flex-start;text-align:left;border:0;border-bottom:1px solid var(--p-line);border-radius:0;margin:0}
+.p-menu .p-btn:last-child{border-bottom:0}
+.p-menu .p-btn:not(.p-danger-link){color:var(--p-accent-ink)}
+.p-menu-move{padding:8px;border-bottom:1px solid var(--p-line)}
+.p-menu-move .p-input{width:100%;color:var(--p-accent-ink)}
+.p-pin-mark{align-self:center;font-size:var(--p-fs-1);color:var(--p-accent-ink)}
 
-/* Motion, from the site's polish pass: a section fades up when it opens, the brand mark turns on hover.
-   Only on a section change (the stack is made new then), never on a refresh inside it. */
-#view > .p-stack{animation:p-fadeup .45s var(--p-ease) both}
-@keyframes p-fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* An open workbook is position:fixed over the whole window. A transform left on an ancestor (this fade's end
-   state) would pin it to that ancestor instead and squash the frame to a strip, so the fade stops while one is open. */
-html.p-book-open #view > .p-stack{animation:none}
-::selection{background:var(--p-accent);color:var(--p-on-accent)}
-.p-card h1,.p-title{text-wrap:balance}
-@media (prefers-reduced-motion: reduce){
-  #view > .p-stack{animation:none}
-  .p-btn,.p-tab{transition:none}
-}
-
-/* Ideas: a whiteboard of sticky notes on its own sheet of graph paper. Square corners and ink rules like the
-   rest of the panel; a note lifts with a hard offset while it is dragged. */
+/* ---------- Ideas: a whiteboard of sticky notes on its own perfboard; a note lifts with a hard offset while dragged ---------- */
 .p-note-yellow{--p-note:var(--p-note-yellow)} .p-note-green{--p-note:var(--p-note-green)} .p-note-blue{--p-note:var(--p-note-blue)}
 .p-note-pink{--p-note:var(--p-note-pink)} .p-note-orange{--p-note:var(--p-note-orange)} .p-note-white{--p-note:var(--p-note-white)}
 .p-ideas-new{min-height:70px}
 .p-ideas-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}
 .p-ideas-row .p-ideas-add{margin-left:auto}
 .p-swatches{display:flex;gap:6px}
-.p-swatch{width:30px;height:30px;padding:0;border:1px solid var(--p-rule);background:var(--p-note);cursor:pointer;border-radius:0}
+.p-swatch{width:28px;height:28px;padding:0;border:1px solid var(--p-rule);border-radius:var(--p-radius-small);background:var(--p-note);cursor:pointer}
 .p-swatch[aria-checked="true"]{outline:2px solid var(--p-accent);outline-offset:2px}
 .p-ideas-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--p-line)}
 .p-ideas-seg{flex:0 0 auto;padding:2px}
-.p-ideas-seg .p-seg-btn{min-height:34px;padding:0 14px}
+.p-ideas-seg .p-seg-btn{min-height:32px;padding:0 14px}
 .p-ideas-zoom{display:flex;gap:2px}
-.p-ideas-zoom .p-btn{min-height:34px;min-width:34px;justify-content:center;font-family:var(--p-mono)}
-.p-ideas-count{margin-left:auto;font-family:var(--p-sans);font-size:var(--p-size-tiny);color:var(--p-ink-3);letter-spacing:0;text-transform:none}
+.p-ideas-zoom .p-btn{min-height:32px;min-width:32px;font-family:var(--p-mono)}
+.p-ideas-count{margin-left:auto;font-size:var(--p-fs-1);color:var(--p-ink-3)}
 .p-ideas-holder{min-width:0;max-width:100%}
-.p-board-wrap{position:relative;overflow:auto;width:100%;height:min(72vh,820px);border:1.5px solid var(--p-rule);background:var(--p-board);
+.p-board-wrap{position:relative;overflow:auto;width:100%;height:min(72vh,820px);border:1px solid var(--p-rule);border-radius:var(--p-radius);background:var(--p-board);
   -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .p-board-sizer{position:relative}
 .p-board{position:absolute;left:0;top:0;transform-origin:0 0;
-  background-image:
-    linear-gradient(var(--p-grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--p-grid-major) 1px,transparent 1px),
-    linear-gradient(var(--p-grid) 1px,transparent 1px),linear-gradient(90deg,var(--p-grid) 1px,transparent 1px);
-  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+  background-image:radial-gradient(var(--p-grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
 .p-board-lines{position:absolute;left:0;top:0;pointer-events:none}
 .p-board-line{stroke:var(--p-ink-3);stroke-width:1.5;stroke-dasharray:5 5}
-.p-board-empty{position:absolute;left:48px;top:48px;display:grid;gap:4px;max-width:420px;color:var(--p-ink-3);font-size:15px}
-.p-board-empty strong{color:var(--p-ink);font-size:18px}
+.p-board-empty{position:absolute;left:48px;top:48px;display:grid;gap:4px;max-width:420px;color:var(--p-ink-3)}
+.p-board-empty strong{color:var(--p-ink);font-size:var(--p-fs-4)}
 .p-sticky{position:absolute;display:flex;flex-direction:column;min-height:132px;background:var(--p-note);color:var(--p-ink);
-  border:1px solid var(--p-rule);box-shadow:0 0 0 0 var(--p-rule);
+  border:1px solid var(--p-rule);border-radius:var(--p-radius-small);box-shadow:0 0 0 0 var(--p-rule);
   transition:box-shadow .18s var(--p-ease),transform .18s var(--p-ease)}
 .p-sticky.small{min-height:76px}
 .p-sticky.lifted{box-shadow:5px 5px 0 0 var(--p-rule);transform:translate(-2px,-2px);z-index:5}
 .p-sticky.fresh{animation:p-stick .6s var(--p-ease) both}
 @keyframes p-stick{from{opacity:0;transform:translateY(-14px) rotate(-2deg)}to{opacity:1;transform:none}}
 .p-sticky-head{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-bottom:1px dashed var(--p-line-strong);
-  font-family:var(--p-sans);font-size:12px;letter-spacing:0;text-transform:none;color:var(--p-ink-2);
-  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  font-size:var(--p-fs-2);color:var(--p-ink-2);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .p-sticky.lifted .p-sticky-head{cursor:grabbing}
 .p-sticky-head:focus-visible{outline:2px solid var(--p-accent);outline-offset:-2px}
 .p-sticky-num{font-weight:600;color:var(--p-ink)}
 .p-sticky-from{color:var(--p-ink-2)}
 .p-sticky-at{margin-left:auto;white-space:nowrap}
-.p-sticky-text{flex:1;padding:10px 12px 4px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.p-sticky.small .p-sticky-text{font-size:13px;padding-top:6px}
-.p-sticky-near{padding:0 12px;font-family:var(--p-mono);font-size:10px;color:var(--p-ink-3)}
+.p-sticky-text{flex:1;padding:10px 12px 4px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.p-sticky.small .p-sticky-text{font-size:var(--p-fs-2);padding-top:6px}
+.p-sticky-near{padding:0 12px;font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3)}
 .p-sticky-near:empty{display:none}
-.p-sticky-acts{display:flex;flex-wrap:wrap;gap:0;padding:2px 4px 4px}
-.p-sticky-acts .p-btn{min-height:32px;padding:0 8px;font-size:11px}
-.p-sticky-acts .p-btn.main{min-height:32px}
+.p-sticky-acts{display:flex;flex-wrap:wrap;padding:2px 4px 4px}
+.p-sticky-acts .p-btn{min-height:30px;padding:0 8px;font-size:var(--p-fs-1)}
 .p-btn.p-sticky-del{color:var(--p-ink)}  /* red on the note colours was under 4.5:1; it still asks twice */
-.p-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .p-sticky.editing{z-index:6;padding:8px;gap:8px;width:280px !important;box-shadow:5px 5px 0 0 var(--p-rule)}
 .p-sticky-edit{min-height:120px;background:var(--p-surface)}
 @media (hover:hover){
@@ -469,57 +433,37 @@ html.p-book-open #view > .p-stack{animation:none}
 .p-sticky.in-list{position:relative}
 .p-sticky.in-list .p-sticky-head{cursor:default;touch-action:auto}
 .p-sticky.in-list.editing{width:auto !important}
-@media(min-width:1000px){
-  #view .p-stack > .p-ideas-bar{flex:1 1 100%}
-  .p-board-wrap{height:calc(100vh - 330px);min-height:420px}
-}
-@media (prefers-reduced-motion: reduce){
-  .p-sticky,.p-sticky.fresh{transition:none;animation:none}
-}
 
-/* Study library: the ⋯ menu on each item */
-.p-more{position:relative;margin-left:auto}
-.p-btn.p-more-btn{min-width:46px;padding:0 12px;font-size:18px;letter-spacing:0}
-.p-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:flex;flex-direction:column;gap:0;
-  background:var(--p-surface);border:1px solid var(--p-line-strong);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.p-menu .p-btn{width:100%;justify-content:flex-start;text-align:left;border:0;border-bottom:1px solid var(--p-line);margin:0}
-.p-menu .p-btn:last-child{border-bottom:0}
-.p-menu-move{padding:8px;border-bottom:1px solid var(--p-line)}
-.p-menu-move .p-input{width:100%;min-height:44px;color:var(--p-accent-ink)}
-.p-menu .p-btn:not(.p-danger-link){color:var(--p-accent-ink)}
-.p-pin-mark{align-self:center;font:500 var(--p-size-tiny) var(--p-sans);letter-spacing:0;text-transform:none;color:var(--p-accent-ink)}
-
-/* Misc: the drop box for files */
-.p-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;margin-top:12px;padding:20px;
+/* ---------- Files: the drop box ---------- */
+.p-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:140px;margin-top:12px;padding:20px;
   border:2px dashed var(--p-line-strong);border-radius:var(--p-radius);background:var(--p-bg);text-align:center;cursor:pointer}
-.p-drop strong{font-size:17px}
+.p-drop strong{font-size:var(--p-fs-4)}
 .p-drop .p-row-meta{overflow-wrap:anywhere}
 .p-drop:hover,.p-drop:focus-visible,.p-drop.over{border-color:var(--p-accent);background:var(--p-accent-soft);color:var(--p-accent-ink);outline:none}
 .p-drop.has-files{border-style:solid;border-color:var(--p-accent)}
 .p-drop-input{display:none}
-a.p-pill{text-decoration:none}
 .p-misc-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .p-misc-tags .p-pill{margin:0}
 .p-misc-list .p-row-top{flex-wrap:wrap;row-gap:2px}
 .p-misc-list .p-row-main{overflow-wrap:anywhere}
 
-/* Budget: the month's numbers, the balance chart, categories with their purchases */
+/* ---------- Money: the month's numbers, the balance chart, categories with their purchases ---------- */
 .p-budget-month{width:auto;max-width:220px;margin:0 0 12px}
 .p-budget-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 8px}
-.p-budget-num{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border:1px solid var(--p-line);background:var(--p-bg)}
-.p-budget-num strong{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.p-budget-num{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border:1px solid var(--p-line);border-radius:var(--p-radius-small);background:var(--p-bg)}
+.p-budget-num strong{font-size:var(--p-fs-5);font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
 .p-budget-num.bad strong{color:var(--p-bad)}
 .p-budget-chart-wrap{width:100%;margin:0 0 4px}
 .p-budget-chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
 .p-chart-grid{stroke:var(--p-line);stroke-width:1}
 .p-chart-zero{stroke:var(--p-bad);stroke-width:1;stroke-dasharray:2 3}
-.p-chart-label{fill:var(--p-ink-3);font-family:var(--p-mono);font-size:11px}
+.p-chart-label{fill:var(--p-ink-3);font-family:var(--p-mono);font-size:var(--p-fs-1)}
 .p-chart-line{fill:none;stroke:var(--p-accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .p-chart-area{fill:var(--p-accent-soft);opacity:.7}
 .p-chart-dot{fill:var(--p-accent);stroke:var(--p-surface);stroke-width:2}
 .p-chart-pace{stroke:var(--p-ink-3);stroke-width:1.5;stroke-dasharray:6 5}
 .p-chart-mark{stroke:var(--p-ink-2);stroke-width:1}
-.p-budget-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:var(--p-size-small);color:var(--p-ink-2)}
+.p-budget-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:var(--p-fs-2);color:var(--p-ink-2)}
 .p-budget-key span::before{content:"";display:inline-block;width:18px;height:0;margin-right:6px;vertical-align:middle}
 .p-key-line::before{border-top:2.5px solid var(--p-accent)}
 .p-key-pace::before{border-top:1.5px dashed var(--p-ink-3)}
@@ -530,29 +474,89 @@ a.p-pill{text-decoration:none}
 @media (max-width:420px){
   .p-budget-nums{gap:6px}
   .p-budget-num{padding:8px}
-  .p-budget-num strong{font-size:16px}
+  .p-budget-num strong{font-size:var(--p-fs-4)}
 }
-
-/* narrow phones: the device name is under System, so the top bar keeps Sign out on one line */
-@media(max-width:480px){.p-device{display:none}}
-
-/* ===== Brand layer (Dec 2026): the portfolio's look, black first, circuit details =====
-   Perfboard dots instead of graph paper, labels in sentence case, solid buttons with small radii, no wipe. */
-body{background-image:radial-gradient(var(--p-grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
-.p-board{background-image:radial-gradient(var(--p-grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
-.p-btn{font-size:14px;font-weight:600;border-width:1px;border-color:var(--p-line-strong);border-radius:var(--p-radius-small);background-image:none;transition:background-color .15s,color .15s,border-color .15s}
-.p-btn:hover:not([disabled]){background:var(--p-surface);border-color:var(--p-ink-3);color:var(--p-ink)}
-.p-btn.main{background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent)}
-.p-btn.main:hover:not([disabled]){background:var(--p-accent);filter:brightness(1.08);color:var(--p-on-accent)}
-.p-btn.danger,.p-btn.p-danger-link{background-image:none}
-.p-btn.danger:hover:not([disabled]),.p-btn.p-danger-link:hover:not([disabled]){background:var(--p-bad-soft);color:var(--p-bad)}
-.p-card,.pu-card{border-color:var(--p-line-strong);border-radius:var(--p-radius)}
-.p-pill{font-family:var(--p-sans);border-radius:999px}
-.p-swatch{border-radius:var(--p-radius-small)}
-input,textarea,select{border-radius:var(--p-radius-small)}
 
 /* shown only while the whole page is zoomed in (panel-zoom.js) */
 .p-unzoom{position:fixed;z-index:200;transform-origin:0 0;min-height:var(--p-tap);padding:0 16px;background:var(--p-surface);border:1px solid var(--p-line-strong);white-space:nowrap}
 .p-unzoom[hidden]{display:none}
-/* Scratch paper beside a workbook: its rules are in scratch.css, which the phone app uses too. */
-.p-btn.p-book-back[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink)}
+
+/* ---------- a phone ---------- */
+@media (max-width:999px){
+  .p-input{font-size:var(--p-fs-4)}   /* 16px, so iOS does not zoom while typing */
+  .p-sub{margin:0 -16px;padding:0 16px}
+}
+@media (max-width:480px){ .p-device{display:none} }   /* the device name is under System, so Sign out stays on one line */
+
+/* ---------- a desk: the rail on the left, a page header that stays at the top, cards in columns ---------- */
+@media (min-width:1000px){
+  :root{--p-tap:34px; --p-pad:18px}
+  body{display:grid;grid-template-columns:var(--p-rail) minmax(0,1fr);min-height:100vh}
+  .p-side{
+    position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:20px 12px 14px;
+    border-bottom:0;border-right:1px solid var(--p-rule);overflow-y:auto;
+  }
+  .p-brand{padding:4px 12px 22px;font-size:var(--p-fs-4)}
+  .p-tabs{flex-direction:column;gap:2px;margin:0;overflow:visible}
+  .p-tab{min-height:36px;padding:0 12px;border-bottom:0;border-left:2px solid transparent;border-radius:var(--p-radius-small);font-weight:500}
+  .p-tab:hover{background:var(--p-surface)}
+  .p-tab[aria-current="page"]{background:var(--p-accent-soft);border-left-color:var(--p-accent);color:var(--p-accent-ink)}
+  .p-badge{margin-left:auto}
+  .p-tools{margin-top:auto;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--p-line)}
+  .p-device{flex-basis:100%;padding:0 8px 6px}
+  #signout{margin-left:auto}
+
+  .p-main{padding:0 40px 56px}
+  #app{max-width:var(--p-content);margin:0 auto}
+  #app.p-wide{max-width:none}
+  .p-head{position:sticky;top:0;z-index:15;margin:0 0 24px;padding:26px 0 0;background:var(--p-bg);border-bottom:1px solid var(--p-line)}
+  .p-head:has(.p-sub[hidden]){padding-bottom:16px}
+  .p-head-row{min-height:36px}
+  .p-h1{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:var(--p-fs-5);font-weight:600;letter-spacing:-.015em;line-height:1.2}
+  .p-sub{gap:24px;margin-top:12px;overflow:visible}
+  .p-subtab{min-height:0;padding:6px 0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;color:var(--p-ink-3);font-weight:500}
+  .p-subtab:hover{border-color:var(--p-line-strong)}
+  .p-subtab[aria-current="page"]{background:none;border-bottom-color:var(--p-accent);color:var(--p-ink)}
+  #appmsg{position:static;transform:none;margin-left:auto;width:auto;max-width:60%;padding:5px 12px;
+    background:var(--p-surface);color:var(--p-ink);border-color:var(--p-line-strong);font-size:var(--p-fs-2)}
+  #appmsg.bad{background:var(--p-bad-soft)}
+
+  /* cards in columns: as many as fit at 360px or more; anything that is not a card keeps a row to itself.
+     A card marked p-span does too. */
+  #view > .p-stack{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+  #view > .p-stack > :not(.p-card),#view > .p-stack > .p-span,#view > .p-stack > .p-ideas-bar{grid-column:1 / -1}
+  /* Day: the tracker (twelve slots to a line) beside the to-dos */
+  #view > .p-stack.p-day{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}
+  #view > .p-stack.p-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p-slots{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .p-slot{min-height:40px}
+  .p-chat{max-height:calc(100vh - 300px)}
+  .p-msg{max-width:70%}
+  .p-board-wrap{height:calc(100vh - 250px);min-height:420px}
+  .p-book-rail{top:120px}
+}
+@media (min-width:1600px){ :root{--p-rail:240px} .p-main{padding:0 56px 56px} }
+
+/* The Now view (pulse.js and pulse.css, shared with the phone page): the panel's sizes on a desk only */
+@media (min-width:1000px){
+  .p-main .pu-card{padding:var(--p-pad);border-color:var(--p-line-strong)}
+  .p-main .pu-title,.p-main .pu-todo span,.p-main .pu-doing p,.p-main .pu-msg{font-size:var(--p-fs-3)}
+  .p-main .pu-title small,.p-main .pu-doing small,.p-main .pu-tile small,.p-main .pu-tile span,.p-main .pu-why,.p-main .pu-said{font-size:var(--p-fs-2)}
+  .p-main .pu-chip,.p-main .pu-left small,.p-main .pu-msg time{font-size:var(--p-fs-1)}
+  .p-main .pu-act{min-height:var(--p-tap);padding:0 12px;font-size:var(--p-fs-3)}
+  .p-main .pu-add input{min-height:var(--p-tap);font-size:var(--p-fs-3)}
+  .p-main .pu-row{min-height:0;padding:8px 0 8px 10px}
+  .p-main .pu-todo{min-height:0;padding:6px 0}
+  .p-main .pu-check{width:20px;height:20px}
+  .p-main .pu-more{min-height:0;padding:8px 0}
+}
+
+/* ---------- motion: a view fades in when it opens; everything stops under reduced motion ---------- */
+#view > .p-stack{animation:p-fadein .25s var(--p-ease) both}
+@keyframes p-fadein{from{opacity:0}to{opacity:1}}
+/* an open workbook is position:fixed over the window; nothing above it may hold an animation while it is open */
+html.p-book-open #view > .p-stack{animation:none}
+@media (prefers-reduced-motion: reduce){
+  #view > .p-stack,.p-sticky,.p-sticky.fresh{animation:none;transition:none}
+  .p-btn,.p-tab,.p-subtab,.p-switch-knob{transition:none}
+}

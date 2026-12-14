@@ -4,7 +4,7 @@
    Like the rest of the panel it holds no data: the list is read from the bot (/panel/misc), every change is a
    press of a misc button, so it lands in the log, and every name and note is put on the page as text. */
 (function(){
-  var P = window.Panel, el = P.el;
+  var P = window.Panel, el = P.el, twice = P.twice;
   var CHOICES = [['auto', 'Assistant decides'], ['no', 'Keep here only'], ['yes', 'Also put in Drive']];
   var st = null;
 
@@ -14,16 +14,6 @@
     if(r.body.ok === false){ P.say(r.body.why || 'That did not work.', true); return false; }
     if(good){ P.say(good); }
     return true;
-  }
-  function twice(parent, text, again, kind, onSure){
-    var armed = 0;
-    var b = P.button(parent, text, kind, function(){
-      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
-      armed = Date.now();
-      b.textContent = again;
-      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
-    });
-    return b;
   }
   function sizeText(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
@@ -219,7 +209,7 @@
     d.files.forEach(function(f){ fileRow(s, list, f); });
   }
 
-  Panel.section({ id: 'misc', title: 'Misc', after: 'ideas', render: function(root){
+  Panel.section({ id: 'misc', render: function(root){
     if(st){ clearTimeout(st.timer); }
     st = { root: root, data: null, staged: [], note: '', choice: 'auto', timer: null };
     root.appendChild(el('p', 'p-empty', 'Loading…'));

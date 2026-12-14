@@ -4,12 +4,9 @@
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
 (function(){
-  var P = window.Panel, el = P.el;
+  var P = window.Panel, el = P.el, twice = P.twice, toggle = P.toggle;
   var X = window.PanelExtras;
-  var VIEWS = [['today', 'Today'], ['chat', 'Chat'], ['morning', 'Morning'], ['jobs', 'Jobs'], ['waiting', 'Waiting'], ['switches', 'Switches']];   /* the panel opens on the first */
-  var view = (/^#assistant\/(\w+)/.exec(location.hash) || [])[1];
-  if(!VIEWS.some(function(v){ return v[0] === view; })){ view = VIEWS[0][0]; }
-  var body = null, timer = null, run = 0;
+  var view = 'today', body = null, timer = null, run = 0;
 
   function clock(text){   /* "14:30" becomes "2:30 PM" */
     var h = +text.slice(0, 2);
@@ -24,17 +21,6 @@
     }).catch(function(e){
       if(e.message !== 'signed out' && mine === run){ body.textContent = ''; body.appendChild(el('p', 'p-empty', 'The bot did not answer. Try again in a minute.')); }
     });
-  }
-  /* A button that asks for a second tap before it does something that cannot be taken back */
-  function twice(parent, text, again, kind, onSure){
-    var armed = 0;
-    var b = P.button(parent, text, kind, function(){
-      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
-      armed = Date.now();
-      b.textContent = again;
-      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
-    });
-    return b;
   }
   function field(parent, label, value, big){
     parent.appendChild(el('label', 'p-label', label));
@@ -140,6 +126,7 @@
     load('/panel/today' + (day ? '?day=' + day : ''), function(t){
       day = t.day;
       body.textContent = '';
+      body.classList.add('p-day');
       var days = el('div', 'p-chips');
       t.days.forEach(function(d){
         var b = P.button(days, d.name, 'p-chip', function(){ day = d.day; picked = {}; undo = null; showToday(); });
@@ -205,7 +192,7 @@
           });
           bar.appendChild(line);
         } else {
-          bar.appendChild(el('p', 'p-empty', 'Tap slots to pick them, then pick what they were. A tap writes over what is there, and you can undo it.'));
+          bar.appendChild(el('p', 'p-empty', 'Pick slots, then what they were. It writes over what is there; you can undo.'));
         }
         return;
       }
@@ -268,17 +255,6 @@
   }
 
   /* ---------- Switches ---------- */
-  function toggle(parent, on, label, onChange){
-    var b = el('button', 'p-switch');
-    b.type = 'button';
-    b.setAttribute('role', 'switch');
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
-    b.setAttribute('aria-label', label);
-    b.appendChild(el('span', 'p-switch-knob'));
-    b.addEventListener('click', function(){ onChange(!on, b); });
-    parent.appendChild(b);
-    return b;
-  }
   function switchRow(list, title, sub, on, label, onChange){
     var li = el('li', 'p-row-with-btn'), text = el('div');
     text.appendChild(el('div', 'p-row-main', title));
@@ -378,30 +354,13 @@
     chat: function(){ run++; var mine = body; X.chat(body, function(){ return view === 'chat' && mine.isConnected; }); },
     morning: function(){ run++; X.morning(body); },
     jobs: function(){ run++; var mine = body; X.jobs(body, function(){ return view === 'jobs' && mine.isConnected; }); } };
-  P.section({ id: 'assistant', title: 'Assistant', render: function(root){
+  /* The shell puts these views in different areas (Today, Inbox, Settings) and picks the view by the address */
+  P.section({ id: 'assistant', render: function(root){
     clearTimeout(timer);
     var asked = (/^#assistant\/(\w+)/.exec(location.hash) || [])[1];
-    if(SHOW[asked]){ view = asked; }
-    try{ history.replaceState(null, '', '#assistant/' + view); }catch(e){}
-    var nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){
-        view = v[0];
-        try{ history.replaceState(null, '', '#assistant/' + view); }catch(e){}
-        P.say('');
-        Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-        body.textContent = '';
-        body.appendChild(el('p', 'p-empty', 'Loading…'));
-        SHOW[view]();
-      });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', v[0] === view ? 'true' : 'false');
-    });
-    root.appendChild(nav);
-    body = el('div', 'p-stack');
+    view = SHOW[asked] ? asked : 'today';
+    body = root;
     body.appendChild(el('p', 'p-empty', 'Loading…'));
-    root.appendChild(body);
     SHOW[view]();
   }});
 })();

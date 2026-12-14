@@ -4,7 +4,6 @@
    writes each press to the log. Styles come only from panel.css. */
 (function(){
   var P = window.Panel, el = P.el;
-  var VIEWS = [['why', 'Why'], ['spend', 'Spend'], ['logins', 'Logins']];
   var view = 'why', body = null, timer = null, run = 0;
 
   function money(cents){ return (cents < 0 ? '-$' : '$') + (Math.abs(cents) / 100).toFixed(2); }
@@ -256,31 +255,12 @@
 
   /* ---------- the section ---------- */
   var SHOW = { why: showWhy, spend: showSpend, logins: showLogins };
-  P.section({ id: 'inside', title: 'Inside', after: 'assistant', render: function(root){
+  P.section({ id: 'inside', render: function(root){
     clearTimeout(timer);
     var asked = (/^#inside\/(\w+)/.exec(location.hash) || [])[1];
-    if(SHOW[asked]){ view = asked; }
-    try{ history.replaceState(null, '', '#inside/' + view); }catch(e){}
-    var nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){
-        view = v[0];
-        try{ history.replaceState(null, '', '#inside/' + view); }catch(e){}
-        P.say('');
-        clearTimeout(timer);
-        Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-        body.textContent = '';
-        body.appendChild(el('p', 'p-empty', 'Loading…'));
-        SHOW[view]();
-      });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', v[0] === view ? 'true' : 'false');
-    });
-    root.appendChild(nav);
-    body = el('div', 'p-stack');
+    view = SHOW[asked] ? asked : 'why';
+    body = root;
     body.appendChild(el('p', 'p-empty', 'Loading…'));
-    root.appendChild(body);
     SHOW[view]();
   }});
 })();

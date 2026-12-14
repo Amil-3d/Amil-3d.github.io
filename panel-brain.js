@@ -3,8 +3,7 @@
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
 (function(){
-  var P = window.Panel, el = P.el;
-  var VIEWS = [['memory', 'Memory'], ['recipes', 'Recipes'], ['skills', 'Skills']];
+  var P = window.Panel, el = P.el, twice = P.twice, toggle = P.toggle;
   var view = 'memory', body = null, run = 0;
 
   function money(cents){ return '$' + (cents / 100).toFixed(2); }
@@ -25,17 +24,6 @@
     return true;
   }
   function line(parent, cls, text){ var p = el('p', cls, text); parent.appendChild(p); return p; }
-  /* A button that only acts on the second tap within 4 seconds */
-  function twice(parent, text, again, kind, onSure){
-    var armed = 0;
-    var b = P.button(parent, text, kind, function(){
-      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
-      armed = Date.now();
-      b.textContent = again;
-      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
-    });
-    return b;
-  }
   function field(parent, label, value, big){
     parent.appendChild(el('label', 'p-label', label));
     var input = el(big ? 'textarea' : 'input', 'p-input' + (big ? ' p-area p-area-short' : ''));
@@ -226,17 +214,6 @@
 
   /* ---------- Skills ---------- */
   /* An on or off switch, like the ones under Switches */
-  function toggle(parent, on, label, onChange){
-    var b = el('button', 'p-switch');
-    b.type = 'button';
-    b.setAttribute('role', 'switch');
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
-    b.setAttribute('aria-label', label);
-    b.appendChild(el('span', 'p-switch-knob'));
-    b.addEventListener('click', function(){ onChange(!on, b); });
-    parent.appendChild(b);
-    return b;
-  }
   /* Paste several: one JSON paste, one press. The bot checks every item and answers for each one. */
   var pasted = null, pasteText = '';
   function drawPaste(w){
@@ -394,30 +371,12 @@
 
   /* ---------- the section ---------- */
   var SHOW = { memory: showMemory, recipes: showRecipes, skills: showSkills };
-  P.section({ id: 'brain', title: 'Brain', after: 'inside', render: function(root){
+  P.section({ id: 'brain', render: function(root){
     var asked = (/^#brain\/(\w+)/.exec(location.hash) || [])[1];
-    if(SHOW[asked]){ view = asked; }
-    try{ history.replaceState(null, '', '#brain/' + view); }catch(e){}
-    var nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){
-        view = v[0];
-        open = null;
-        try{ history.replaceState(null, '', '#brain/' + view); }catch(e){}
-        P.say('');
-        Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-        body.textContent = '';
-        body.appendChild(el('p', 'p-empty', 'Loading…'));
-        SHOW[view]();
-      });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', v[0] === view ? 'true' : 'false');
-    });
-    root.appendChild(nav);
-    body = el('div', 'p-stack');
+    view = SHOW[asked] ? asked : 'memory';
+    open = null;   /* opening Memory again goes back to its list of files */
+    body = root;
     body.appendChild(el('p', 'p-empty', 'Loading…'));
-    root.appendChild(body);
     SHOW[view]();
   }});
 })();
