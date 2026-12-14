@@ -119,20 +119,20 @@
         var list = P.rows(c);
         s.today_by_agent.forEach(function(a){ P.row(list, a.agent.replace(/^assistant-/, ''), money(a.cents), '', a.jobs + (a.jobs === 1 ? ' run' : ' runs')); });
       }
-      line(c, 'p-row-meta', 'My own replies to your texts: ' + money(s.replies_today_cents) + ' today. They are not under the daily limit.');
+      line(c, 'p-row-meta', 'Replies to your texts: ' + money(s.replies_today_cents) + ' today, outside the daily limit.');
 
       c = P.card(body, s.month + ' credits');
       line(c, 'p-big', money(s.left_cents) + ' left of ' + money(s.credits_cents));
       meter(c, s.used_cents, s.credits_cents, 'Credits used this month');
       line(c, 'p-row-meta', 'Agents ' + money(s.month_cents) + ' + my replies ' + money(s.replies_month_cents) + ' = ' + money(s.used_cents) + ' used' +
            (s.counting_since ? ', counted since ' + s.counting_since : '') + '.');
-      line(c, 'p-note p-after', 'This is my own count at list prices. The Console\'s billing page is the real number.');
+      line(c, 'p-row-meta p-after', 'My own count at list prices; the Console\'s billing page is the real number.');
       amount(c, 'Credits each month', s.credits_cents, 0, s.most_credits, function(cents, b){
         P.press('cap_set', { name: 'credits_month', cents: cents }, b).then(function(r){ if(told(r, 'Monthly credits set to ' + money(cents) + '.')){ showSpend(); } }).catch(function(){});
       });
 
       c = P.card(body, 'Caps');
-      line(c, 'p-note', 'A run stops when it reaches its cap. I text you every time a cap changes.');
+      line(c, 'p-note', 'A run stops at its cap. Every change texts you.');
       if(s.unsaved){ line(c, 'msg bad', 'The last change is in place but was not saved (' + s.unsaved + '), so a restart would lose it.'); }
       s.caps.forEach(function(k){
         var title = k.label.charAt(0).toUpperCase() + k.label.slice(1);
@@ -143,7 +143,7 @@
           }).catch(function(){});
         });
       });
-      line(c, 'p-row-meta p-after', 'Each heartbeat run is capped at ' + money(s.heartbeat_cap_cents) + '. That one is set on its schedule in the Console, not here.');
+      line(c, 'p-row-meta p-after', 'Heartbeat runs: ' + money(s.heartbeat_cap_cents) + ', set on their Console schedule.');
 
       if(s.days.length){
         c = P.card(body, 'Earlier days');

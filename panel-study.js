@@ -124,7 +124,7 @@
       var coming = d.tests.filter(function(t){ return !t.past; });
       if(!coming.length){ line(c, 'p-empty', 'No tests yet. Check Canvas below, or add one.'); }
       else{
-        line(c, 'p-note', 'Study days count back from each test. Change anything; Canvas never overwrites what you changed.');
+        line(c, 'p-note', 'Study days count back from each test. Canvas never overwrites what you change.');
         list = P.rows(c);
         coming.forEach(function(t){ testRow(list, t, d); });
       }
@@ -231,7 +231,7 @@
       line(c, 'p-empty', 'Not set up yet. Once the Claude app task exists and its two settings are on Render, a test gets a "make a workbook" box here. Until then, add files under Library.');
       return;
     }
-    line(c, 'p-note', 'Made in the Claude app on your subscription, not by the bot. Open a test above to ask. Up to ' + d.offload.most + ' a day.');
+    line(c, 'p-note', 'Made in the Claude app. Open a test above to ask; up to ' + d.offload.most + ' a day.');
     if(!d.offload.asks.length){ line(c, 'p-empty', 'Nothing asked yet.'); return; }
     var list = P.rows(c);
     d.offload.asks.forEach(function(k){
@@ -582,7 +582,7 @@
         line(c, 'p-empty', 'Nothing archived. Use Archive in the ⋯ menu on a workbook or card set to put it away here; Restore brings it back.');
         return;
       }
-      line(c, 'p-note', 'Put away out of the Library, Pinned and "quiz me". Progress is kept. Restore puts one back where it was.');
+      line(c, 'p-note', 'Out of the Library, Pinned and "quiz me", with progress kept.');
       var names = [];
       d.archived.forEach(function(i){ if(names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return String(a).toLowerCase() < String(b).toLowerCase() ? -1 : 1; });
@@ -612,8 +612,7 @@
         line(c, 'p-empty', 'Nothing pinned. Tap Pin on a workbook, mock test or card set in the Library to keep it here while you work on it.');
       }
       else{
-        line(c, 'p-note', 'What you are working on now, newest pin first.');
-        SORTS.forEach(function(k){
+          SORTS.forEach(function(k){
           var these = pins.filter(function(i){ return sortOf(i) === k[0]; });
           if(!these.length){ return; }
           c.appendChild(el('p', 'p-label p-book-kind', k[1] + ' · ' + these.length));

@@ -177,6 +177,12 @@
   function link(parent, cls, href, text){
     var a = el('a', cls, text);
     a.href = '#' + href;
+    /* a click on the view that is open draws it again (Memory goes back to its list); other views come by hashchange */
+    a.addEventListener('click', function(e){
+      if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || '#' + href !== location.hash){ return; }
+      e.preventDefault();
+      show(href);
+    });
     parent.appendChild(a);
     return a;
   }
@@ -255,7 +261,7 @@
       if(!t || r.status !== 200 || !r.body || !Array.isArray(r.body.waiting)){ return; }
       var n = r.body.waiting.length, b = t.querySelector('.p-badge');
       if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
-      if(n && current !== 'assistant/jobs'){ lastIn.inbox = 'assistant/waiting'; }
+      if(current !== 'assistant/jobs'){ lastIn.inbox = 'assistant/waiting'; }   /* Inbox opens on Waiting while drafts wait */
       if(!b){ b = el('span', 'p-badge'); b.setAttribute('aria-hidden', 'true'); t.appendChild(b); }
       b.textContent = n > 9 ? '9+' : String(n);
       t.setAttribute('aria-label', t.firstChild.textContent + ', ' + n + ' draft' + (n === 1 ? '' : 's') + ' waiting on you');
@@ -276,7 +282,7 @@
     /* A section with an id that is already there takes that one's place, in the same spot */
     /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
     section: function(s){ sections[s.id] = s; },
-    press: press, ask: ask, reload: load, say: say, paused: paused,
+    press: press, ask: ask, say: say, paused: paused,
     el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
   };
 

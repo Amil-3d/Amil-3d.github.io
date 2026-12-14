@@ -62,6 +62,23 @@ No changes to any file in this repo.
 `assistant.html` is the public project page with the view-only private dashboard. `panel.html` is the control
 panel. Both hold no data, no keys and nothing private: after the login they ask the bot for everything.
 
+`panel.html` is made for a desk first (1280 to 1920px): a rail on the left with seven areas, and each area's views as
+tabs under a page header that stays at the top. A button's result shows in that header. Cards sit in columns up to
+1280px wide (Notes and the Ideas board use the whole window). On a phone the rail becomes a bar across the top.
+
+| Area | Views (address after `#`) |
+| --- | --- |
+| Now | the Now view (`now`) |
+| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`), Morning report (`assistant/morning`) |
+| Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`). Its count is the drafts waiting on a yes. |
+| Study | Schedule (`study/plan`), Library, Pinned, Archive (`study/...`), Notes (`notes`) |
+| Money | Budget (`budget`), Assistant spend (`inside/spend`) |
+| Ideas & files | Ideas (`ideas`), Files (`misc`) |
+| Settings | Switches (`assistant/switches`), Check-ins (`inside/why`), Logins (`inside/logins`), Memory, Recipes, Skills (`brain/...`), Log (`log`), System (`system`) |
+
+Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
+`#study/cards` Pinned, and an area's name (`#money`) its last open view.
+
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: tabs at the
   bottom (Home, Day, Study, Notes, Scratch, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
   the same buttons as the panel, so every tap is in the log. Rarely used parts (Brain,
@@ -79,17 +96,20 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
-- `panel.css` is the panel's main stylesheet. To reskin the panel, change the values at the top of that file.
+- `panel.css` is the panel's main stylesheet. To reskin the panel, change the values at the top of that file: colors,
+  the six type sizes (`--p-fs-1` to `--p-fs-6`, 11 to 26px), radii and the rail and page widths.
   `scratch.css` (scratch paper) and `notes.css` (Notes) are shared with the phone page and read the same `--p-*`
   values; `phone.css` sets those to the phone's colors.
-- `panel.js` is the shell. A section is added with `Panel.section({...})`, and every button goes through
-  `Panel.press()`, so the bot logs it.
-- `panel-inside.js` is the Inside section: Why (what each heartbeat run saw and why it texted or stayed quiet),
+- `panel.js` is the shell: the rail, the page header and `AREAS`, the list of which view sits in which area. A section
+  is added with `Panel.section({ id, render })` and reads its own view from the address; every button goes through
+  `Panel.press()`, so the bot logs it. `Panel.twice()` (a second tap within 4 seconds) and `Panel.toggle()` are shared.
+- `panel-inside.js` is the Inside section (Check-ins and Logins under Settings, Spend under Money): Why (what each heartbeat run saw and why it texted or stayed quiet),
   Spend (today, credits left, the caps) and Logins (Canvas, Outlook, Google, with a way to fix each).
-- `panel-brain.js` is the Brain section: Memory (fix or delete a line, undo, put a file back from a daily copy),
+- `panel-brain.js` is the Brain section (under Settings): Memory (fix or delete a line, undo, put a file back from a daily copy),
   Recipes (edit, run now, delete) and Skills (add, edit or delete how-tos and email style notes).
-- `panel-daily.js` is the Assistant section: Today (tracker row and to-dos), Chat, Morning, Jobs (long jobs in the Claude app),
-  Waiting on you (drafts) and Switches (with Pause Everything). It has no styles of its own.
+- `panel-daily.js` is the Assistant section: Day (tracker row and to-dos) with Chat and Morning under Today, Waiting on you
+  (drafts) and Long jobs (in the Claude app) under Inbox, and Switches (with Pause Everything) under Settings. It has no
+  styles of its own.
 - `panel-scratch.js` is scratch paper beside an open workbook (the Scratch button in its top bar): side by side when the
   screen is wider than tall, one above the other when taller (the iPhone Duo held upright), with a line between them to
   drag. Pen and highlighter (four colors, three sizes, pressure and speed change the width), eraser (only where you rub,
@@ -107,8 +127,8 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
   notebooks, and each row has an open, complete or new tag; with search and add a file) and Cards (flashcard
   review). A workbook opens over the whole window in a sealed frame served by the bot
   (`sandbox="allow-scripts"`, a one-time address): it has no login, no network and no way to reach the panel.
-- On a screen 1000px wide or more the panel uses the whole window: the sections move to a rail on the left and
-  cards sit side by side. It is one block at the end of `panel.css`; below that width the phone layout is unchanged.
+- The desk layout (1000px and wider) is one block near the end of `panel.css`; below that width the same parts stack
+  for a phone.
 - `panel-extras.js` draws the chat box (the same as texting the Assistant, with tables and links built as text),
   the morning report page and the trading card, which only shows when the bot has a trading summary.
 - Notes is his own GoodNotes: the Notes tab in the panel and on the phone. Notebooks in folders, pages of blank, lined,

@@ -44,7 +44,7 @@
     clearTimeout(timer);
     load('/panel/waiting', function(w){
       body.textContent = '';
-      if(w.paused){ body.appendChild(el('p', 'p-note', 'Everything is paused, so nothing can be sent or redone until you turn it back on.')); }
+      if(w.paused){ body.appendChild(el('p', 'p-note', 'Paused: nothing is sent or redone until you turn it back on.')); }
       if(!w.waiting.length){
         var none = P.card(body, 'Waiting on you');
         none.appendChild(el('p', 'p-empty', 'No drafts are waiting on your yes.'));
@@ -294,9 +294,8 @@
       P.paused(w.paused);
 
       var c = P.card(body, 'Pause everything');
-      c.appendChild(el('p', 'p-note', w.paused
-        ? 'Paused. No agent runs, no email is sent and no check-ins go out. I still answer your texts, and to-dos, the tracker and reminders still work.'
-        : 'Stops every agent and every email send until you turn it back on. Running jobs are stopped. I still answer your texts, and to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
+        ' Texts, to-dos, the tracker and reminders keep working.'));
       var a = el('div', 'p-actions');
       if(w.paused){
         P.button(a, 'Turn everything back on', 'main', function(b){
@@ -320,7 +319,7 @@
                 : (w.heartbeat === 'live' ? 'Runs every 30 minutes and texts you when it has something.' : 'Off. It does not run and costs nothing.'),
                 w.heartbeat !== 'off', 'Heartbeat', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'The heartbeat is on.' : 'The heartbeat is off.'); });
       var k = w.checkin;
-      picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? '5, and a 6th only if the day needs it' : String(n)]; }),
+      picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? 'No limit' : String(n)]; }),
              k.texts, function(v, s){ setSwitch('checkin_texts', +v, s, 'At most ' + v + ' a day.'); });
       var firsts = times(k.earliest, k.latest).filter(function(x){ return x < k.last; });
       var lasts = times(k.earliest, k.latest).filter(function(x){ return x > k.first; });
@@ -328,12 +327,12 @@
              function(v, s){ setSwitch('checkin_first', v, s, 'No check-ins before ' + clock(v) + '.'); });
       picker(c, 'Quiet hours start, last check-in by', lasts.map(function(x){ return [x, clock(x)]; }), k.last,
              function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.'); });
-      c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + '. Your rule keeps ' + clock(k.latest) + ' to ' + clock(k.earliest) + ' quiet whatever is picked, and check-ins stay 2.5 hours apart.'));
+      c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
       c = P.card(body, 'Inbox watch');
       picker(c, 'The bot\'s hourly inbox watch', [['on', 'On'], ['shadow', 'Silent comparison'], ['off', 'Off']], w.inbox_watch,
              function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + (v === 'shadow' ? 'in silent comparison' : v) + '.'); });
-      c.appendChild(el('p', 'p-row-meta', 'On: it sorts new mail, marks read, drafts replies and texts you. Silent comparison: it only records what it would have done.'));
+      c.appendChild(el('p', 'p-row-meta', 'Silent comparison only records what it would have done.'));
 
       c = P.card(body, 'Recipes');
       if(!w.recipes_on){ c.appendChild(el('p', 'p-empty', 'Recipes are switched off on Render.')); }

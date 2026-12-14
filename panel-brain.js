@@ -40,7 +40,7 @@
     if(open){ showFile(); return; }
     load('/panel/memory', function(m){
       body.textContent = '';
-      line(body, 'p-note', 'Fix or delete one line at a time. ' + m.applies);
+      line(body, 'p-note', m.applies);
       m.sources.forEach(function(s){
         var c = P.card(body, s.title || 'Memory');
         if(s.about){ line(c, 'p-note', s.about); }
@@ -181,7 +181,7 @@
         P.press('recipe_delete', { number: r.n }, b).then(function(x){ if(told(x, 'Deleted recipe #' + r.n + '.')){ w.recipes = x.body.recipes; drawRecipes(w); } }).catch(function(){});
       });
     });
-    line(body, 'p-row-meta', 'Run now is one real run: it can text you, and it counts toward spend (each run is capped at ' + w.cap + ' cents).');
+    line(body, 'p-row-meta', 'Run now is a real run: it can text you and counts toward spend (capped at ' + w.cap + ' cents).');
   }
   function recipeEditor(c, r, actions, w){
     var box = el('div', 'p-edit');
@@ -258,7 +258,7 @@
   }
   function drawSkills(w){
     body.textContent = '';
-    line(body, 'p-note', 'How-tos I saved after your jobs, and notes on how you like emails written. Agents read a how-to when a job fits, so there is nothing to run. Edits apply from the next job. Turn on "Use when texting" for one the texting model should follow too.');
+    line(body, 'p-note', 'How-tos saved after your jobs, and how you like emails written. Edits apply from the next job.');
     if(!w.on){ line(body, 'p-row-meta', 'Learning new skills is switched off. The saved ones are still used.'); }
     if(!w.skills.length){ line(P.card(body, 'How-tos'), 'p-empty', 'Nothing learned yet.'); }
     var tx = w.texting || { on: 0, chars: 0 };

@@ -15,7 +15,6 @@
     if(good){ P.say(good); }
     return true;
   }
-  function sizeText(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
   /* ---------- reading ---------- */
   function load(s){
@@ -35,9 +34,8 @@
   /* ---------- the drop box ---------- */
   function dropCard(s){
     var d = s.data, c = P.card(s.root, 'Drop a file');
-    c.appendChild(el('p', 'p-note', 'The Assistant keeps it so it can find it later when you text about it. ' +
-      'Documents (PDFs, Word, Excel, slides, text) also go to the "' + d.drive_folder + '" folder in your Drive; ' +
-      'photos and the rest stay here unless you say. Up to ' + d.max_text + ' a file.'));
+    c.appendChild(el('p', 'p-note', 'Kept so the Assistant can find it when you text about it. Documents also go to "' + d.drive_folder +
+      '" in your Drive. Up to ' + d.max_text + ' a file.'));
     var zone = el('div', 'p-drop' + (s.staged.length ? ' has-files' : ''));
     zone.tabIndex = 0;
     zone.setAttribute('role', 'button');
