@@ -73,16 +73,19 @@ workbook frame read the same key, so one choice carries across the whole site. T
 Google Fonts link:
 `https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap`
 
-Type scale:
+Type scale: six steps, as variables at the top of `portfolio.css`.
 
-- Body: 16px, line-height 1.6. Reading text such as project notes is 17 to 18px.
-- Labels (`.m`): sans, 13px, sentence case, no letter-spacing, in `--muted` or `--accent`.
-- Title-block labels: sans 12px in `--muted` over a 14px/600 value.
-- Buttons: sans 15px/600.
-- Headings: sans, weight 600, letter-spacing -.015em to -.035em (tighter as they get larger), one colour.
-  - h1 on the home page: clamp(46px, 7.2vw, 88px), line-height .94, letter-spacing -.045em.
-  - h1 on other pages: clamp(36px, 5vw, 56px).
-  - Row and card titles: 19 to 21px.
+| Token | Size | Used for |
+|---|---|---|
+| `--fs-1` | 13px | Labels (`.m`, sentence case, in `--muted` or `--accent`), captions, key-fact labels |
+| `--fs-2` | 16px | Body (line-height 1.6) |
+| `--fs-3` | 18px | Lede, About text, project brief |
+| `--fs-4` | 21px | Card and row titles, contact values, previous/next |
+| `--fs-5` | clamp(26px, 2.6vw, 34px) | Section headings (`.sh`), key-fact values, the home closing line |
+| `--fs-6` | clamp(38px, 4.6vw, 60px) | h1 on every page |
+
+Title-block labels are 12px over a 14px/600 value, and buttons are sans 15px/600. Headings are weight 600,
+letter-spacing -.015em to -.04em (tighter as they get larger), one colour.
 
 ## Radius
 
@@ -111,7 +114,10 @@ A 4px base:
 
 Layout:
 
-- The page sits in one bordered sheet, at most 1180px wide, with a 24px margin.
+- The page sits in one bordered sheet, at most 1320px wide, with a 24px margin. The gutter inside it is
+  `--pad`, clamp(20px, 3.2vw, 48px).
+- Desktop uses the width: the home project index is two columns of cards (photo left) from 1000px, the project
+  page keeps its gallery beside the notes, About sets its skills in two columns.
 - On phones (620px and under) the sheet drops its side borders and margin.
 - Panels use 28 to 40px padding on desktop and 16 to 24px on phones.
 - Gutters inside lists are 16px, and gaps between columns are 20px.
@@ -124,20 +130,19 @@ Layout:
   hidden at 620px and under.
 - **Test-point pads:** a section heading (`.sh`) starts with a 9px `--accent` ring, like a pad on a board.
 - **Perfboard background:** a 1px `--grid` dot every 24px, offset 12px.
-- **Title block:** a row of bordered cells, each a small muted label over a bold value. The nav sits in the last
-  cell. At 560px and under the name takes the first row and the nav its own row.
-- **Index row:** a green mono number, a rounded thumbnail, a title, muted text and a right-aligned mono fact.
+- **Title block:** a row of bordered cells (name, discipline, school), each a small muted label over a bold value.
+  The nav sits in the last cell. At 560px and under the name takes the first row and the nav its own row.
+- **Index card:** a rounded thumbnail, a green mono number, a title, muted text and one mono fact under a hair
+  rule. On phones it becomes a row: thumbnail beside the title, text under it.
 - **Spec table:** a muted label column about 96px wide, values on the right, `--hair` rules between rows.
-- **Key facts strip:** bordered cells under a page header, each one value in mono 22 to 30px/600 in `--accent`
-  over a 13.5px `--muted` label.
+- **Key facts strip:** bordered cells under a page header, each one value in mono `--fs-5`/600 in `--accent`
+  over a `--fs-1` `--muted` label.
 - **Filter chips:** sans 14px round buttons with a `--hair` border; the active one is a `--text` fill.
-- **Dimension line:** a muted label between two 1px `--muted` lines with end ticks.
 - **Focus:** a 2px `--accent` outline with a 2px offset.
-- **Motion:** about .15s for colour hovers. The trace is the only thing that moves on its own; nothing fades or
-  rises in on scroll. Everything that moves stops under `prefers-reduced-motion`.
-- **Ticker:** a `--surface` band of labels separated by `--accent` plus signs, with a pause button.
+- **Motion:** about .15s for colour hovers. The trace and the featured photo's cross-fade are the only things
+  that move on their own; nothing fades or rises in on scroll, and the theme switches instantly. Everything that moves stops under `prefers-reduced-motion`.
 
-The polish rules are scoped to `body.pf`, which only the portfolio pages carry.
+
 
 ## Where it is used
 
