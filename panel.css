@@ -55,7 +55,7 @@ a{color:inherit}
 /* top bar */
 .p-top{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
-  padding:calc(10px + var(--top,0px)) max(16px,env(safe-area-inset-left)) 10px max(16px,env(safe-area-inset-right));
+  padding:calc(10px + var(--top,0px)) calc(16px + var(--right,0px)) 10px calc(16px + var(--left,0px));
   background:var(--p-bg);border-bottom:1.5px solid var(--p-rule);
 }
 .p-brand{font-weight:700;letter-spacing:-.01em;text-decoration:none}
@@ -65,6 +65,17 @@ a{color:inherit}
 
 /* layout */
 .p-main{max-width:var(--p-width);margin:0 auto;padding:16px}
+/* Sideways on the unfolded Duo the island and clock sit in a strip on one side. The edges come from panel.js's
+   fresh probe (--left/--right), not env() here: iOS can keep env() from the last turn, which put the room on the
+   wrong side and left the header's right end under the island (Amil, Dec 14). */
+.p-main{padding-left:max(16px,var(--left,0px));padding-right:max(16px,var(--right,0px))}
+/* reload: a home screen app has no pull-down to reload. Hold it to see the edges as measured. */
+.p-btn.p-reload{padding:0 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-reload svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.p-reload.spinning svg{animation:p-spin .8s linear infinite}
+@keyframes p-spin{to{transform:rotate(360deg)}}
+.p-top,.p-tabs,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.p-nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .p-stack{display:grid;gap:var(--p-gap)}
 .p-card{background:var(--p-surface);border:1px solid var(--p-rule);border-radius:var(--p-radius);padding:var(--p-pad);min-width:0}
 .p-card h1{font-size:26px;font-weight:600;letter-spacing:-.025em;margin:0 0 6px}
@@ -282,9 +293,8 @@ select.p-input{appearance:auto}
 /* a workbook takes the whole window: one thin bar of the panel's, then the sealed frame */
 html.p-book-open{overflow:hidden}
 .p-book-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--p-bg)}
-.p-book-bar{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,var(--top,0px));border-bottom:1px solid var(--p-line)}
+.p-book-bar{display:flex;align-items:center;gap:10px;padding:8px calc(12px + var(--right,0px)) 8px calc(12px + var(--left,0px));padding-top:max(8px,var(--top,0px));border-bottom:1px solid var(--p-line)}
 /* the scratch tools stay clear of the island and clock when they sit in a strip on the right (the unfolded Duo) */
-.p-book-full .p-scr-tools{padding-right:max(8px,var(--right,0px))}
 .p-book-name{flex:1;min-width:0;display:flex;flex-direction:column}
 .p-book-name strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-book-name .p-row-meta{margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -312,7 +322,7 @@ html.p-book-open{overflow:hidden}
 .p-tabs{
   position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:flex-start;
   background:var(--p-surface);border-top:1.5px solid var(--p-rule);
-  padding-bottom:env(safe-area-inset-bottom);
+  padding:0 var(--right,0px) env(safe-area-inset-bottom) var(--left,0px);
   overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
 }
 .p-tabs::-webkit-scrollbar{display:none}
