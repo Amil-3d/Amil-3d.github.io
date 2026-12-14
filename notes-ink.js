@@ -6,11 +6,14 @@
      open); this file does its own scrolling and zoom;
    - zoom only starts once two fingers have spread or closed by more than 8%, so a two-finger scroll never zooms;
    - once a pencil is used on this device, fingers only move the page (palm rejection), unless he sets fingers to draw.
-   Pages are stacked top to bottom like GoodNotes. Coordinates are PDF points (a letter page is 612 by 792).
+   Pages sit side by side like GoodNotes with sideways scrolling: a page opens filling the screen's width, a swipe
+   right to left turns to the next one, and pulling past the last page adds a page. Coordinates are PDF points
+   (a letter page is 612 by 792).
    Tools: pen (pencil pressure), highlighter (under the ink), eraser (part of a line or whole lines), lasso (move,
    resize, recolor, copy, duplicate, delete), text boxes (searchable), and shapes: hold still at the end of a line
    and it snaps to a clean line, circle, triangle or box.
-   Fingers: two-finger tap undoes, three-finger tap redoes, pinch zooms, two fingers scroll.
+   Fingers: two-finger tap undoes, three-finger tap redoes, pinch zooms, two fingers scroll and turn pages (one
+   finger too, once fingers only move the page).
    Mouse and keyboard: wheel scrolls, Ctrl or a trackpad pinch zooms, Ctrl+Z / Ctrl+Shift+Z, Delete, Escape.
    NotesInk.create(host, toolbar, options) answers the editor. NotesInk.paint() draws one page anywhere
    (thumbnails, pictures). Shape recognition is the scratch pad's (panel-scratch.js), in page points. */
@@ -316,67 +319,135 @@
     host.classList.add('nb-stage');
     host.tabIndex = 0;
     host.setAttribute('role', 'application');
-    host.setAttribute('aria-label', 'Notebook pages. Write with a pencil, a finger or the mouse. Two-finger tap undoes, three-finger tap redoes, pinch zooms.');
+    host.setAttribute('aria-label', 'Notebook pages. Write with a pencil, a finger or the mouse. Two-finger tap undoes, three-finger tap redoes, pinch zooms, swipe sideways to turn pages.');
     var base = el('canvas', 'nb-base'), live = el('canvas', 'nb-live'), over = el('div', 'nb-over'), selbar = el('div', 'nb-selbar');
     selbar.hidden = true;
     host.appendChild(base); host.appendChild(live); host.appendChild(over); host.appendChild(selbar);
     var bctx = base.getContext('2d'), lctx = live.getContext('2d');
 
     /* ---------- layout and view ---------- */
-    var pages = [], lay = [], vw = 1, vh = 1, dpr = 1, view = { k: 1, x: 0, y: 0 }, maxW = 612, fit = 1;
+    /* Pages sit side by side, like GoodNotes with sideways scrolling (Amil, Dec 14): a page opens filling the width
+       of the screen, he scrolls down it and swipes right to left for the next page, and pulling past the last page
+       adds one. Zoomed in past the fit, the page moves freely instead. --left and --right (the island strip on the
+       unfolded Duo) are kept clear, so the page fills the width he can see. */
+    var pages = [], lay = [], vw = 1, vh = 1, dpr = 1, view = { k: 1, x: 0, y: 0 }, maxW = 612, fit = 1, fitted = true;
+    var padL = 0, padR = 0, over = 0, OVER_ADD = 0.18;
     function layout(){
-      var y = 0; maxW = 0;
-      lay = pages.map(function(m){ var L = { m: m, x: -m.w / 2, y: y }; y += m.h + GAP; maxW = Math.max(maxW, m.w); return L; });
-      lay.total = Math.max(0, y - GAP);
+      var x = 0; maxW = 0;
+      lay = pages.map(function(m){ var L = { m: m, x: x, y: 0 }; x += m.w + GAP; maxW = Math.max(maxW, m.w); return L; });
+      lay.total = Math.max(0, x - GAP);
     }
     function setPages(list){ pages = list.slice(); layout(); clampView(); want(); }
+    function insets(){
+      var cs = getComputedStyle(host), rs = getComputedStyle(document.documentElement);
+      function px(n){ var v = cs.getPropertyValue(n); return parseFloat(v && v.trim() ? v : rs.getPropertyValue(n)) || 0; }
+      padL = px('--left'); padR = px('--right');
+      if(padL + padR > vw * 0.4){ padL = padR = 0; }
+    }
+    function useW(){ return Math.max(1, vw - padL - padR); }
+    function midX(){ return padL + useW() / 2; }
+    function fitFor(m){ return clamp((useW() - 12) / (m ? m.w : maxW), 0.05, 8); }
     function size(){
+      var keep = lay.length ? currentIndex() : 0, wy = -view.y / view.k;
       var r = host.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 3);
       vw = Math.max(1, r.width); vh = Math.max(1, r.height);
       [base, live].forEach(function(c){ c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr); c.style.width = vw + 'px'; c.style.height = vh + 'px'; });
-      fit = Math.min((vw - (vw > 600 ? 48 : 12)) / maxW, 4);
+      insets();
+      fit = fitFor(lay[keep] && lay[keep].m);
+      /* the stage can be measured before it has its final size: while he hasn't zoomed, the page keeps filling it */
+      if(fitted && lay.length){ view.k = fit; view.x = pageX(lay[keep]); view.y = -wy * view.k; }
       clampView(); want();
     }
     function kMin(){ return Math.min(fit * 0.4, 0.3); }
     function kMax(){ return Math.max(fit * 6, 3); }
+    function paging(){ return view.k <= fit * 1.12; }
+    function pageX(L, k){ return midX() - (L.x + L.m.w / 2) * (k || view.k); }
+    function topY(L, k){ var ch = L.m.h * (k || view.k); return ch + 24 <= vh ? (vh - ch) / 2 : 12; }
+    function xRange(){
+      if(!lay.length){ return [midX(), midX()]; }
+      var k = view.k, a = lay[0], z = lay[lay.length - 1];
+      return [pageX(z) - Math.max(0, (z.m.w * k - useW()) / 2 + 8), pageX(a) + Math.max(0, (a.m.w * k - useW()) / 2 + 8)];
+    }
+    function clampY(){
+      var L = lay[currentIndex()]; if(!L){ return; }
+      var ch = L.m.h * view.k;
+      view.y = ch + 24 <= vh ? (vh - ch) / 2 : clamp(view.y, vh - ch - 12, 12);
+    }
     function clampView(){
-      var cw = maxW * view.k;
-      if(cw <= vw){ view.x = vw / 2; } else { view.x = clamp(view.x, vw - cw / 2 - 16, cw / 2 + 16); }
-      var ch = lay.total * view.k;
-      view.y = clamp(view.y, Math.min(16, vh * 0.5 - ch), vh * 0.45);
+      var r = xRange();
+      view.x = clamp(view.x, r[0], r[1]); over = 0;
+      clampY();
+    }
+    /* while a finger drags past either end the page follows at half speed; past the last page that is the pull that adds one */
+    function rubberX(raw){
+      var r = xRange(), cap = vw * 0.45;
+      over = 0;
+      if(raw < r[0]){ var d = Math.min((r[0] - raw) * 0.5, cap); over = d; return r[0] - d; }
+      if(raw > r[1]){ return r[1] + Math.min((raw - r[1]) * 0.5, cap); }
+      return raw;
     }
     function toWorld(sx, sy){ return [(sx - view.x) / view.k, (sy - view.y) / view.k]; }
     function pageAt(wx, wy, nearest){
       for(var i = 0; i < lay.length; i++){
         var L = lay[i];
-        if(wy >= L.y - GAP / 2 && wy < L.y + L.m.h + GAP / 2 && (nearest || (wx >= L.x && wx <= L.x + L.m.w && wy >= L.y && wy <= L.y + L.m.h))){ return L; }
+        if(wx >= L.x - GAP / 2 && wx < L.x + L.m.w + GAP / 2 && (nearest || (wx >= L.x && wx <= L.x + L.m.w && wy >= L.y && wy <= L.y + L.m.h))){ return L; }
       }
-      if(nearest && lay.length){ return wy < 0 ? lay[0] : lay[lay.length - 1]; }
+      if(nearest && lay.length){ return wx < 0 ? lay[0] : lay[lay.length - 1]; }
       return null;
     }
     function layOf(pid){ for(var i = 0; i < lay.length; i++){ if(lay[i].m.id === pid){ return lay[i]; } } return null; }
     function local(L, wx, wy){ return [wx - L.x, wy - L.y]; }
     function visible(){
       var w0 = toWorld(0, 0), w1 = toWorld(vw, vh);
-      return lay.filter(function(L){ return L.y + L.m.h >= w0[1] && L.y <= w1[1]; });
+      return lay.filter(function(L){ return L.x + L.m.w >= w0[0] && L.x <= w1[0] && L.y + L.m.h >= w0[1] && L.y <= w1[1]; });
     }
     function currentIndex(){
-      var mid = toWorld(vw / 2, vh * 0.4)[1], best = 0;
-      for(var i = 0; i < lay.length; i++){ if(lay[i].y <= mid){ best = i; } }
+      var wx = (midX() - view.x) / view.k, best = 0, bd = Infinity;
+      for(var i = 0; i < lay.length; i++){ var d = Math.abs(lay[i].x + lay[i].m.w / 2 - wx); if(d < bd){ bd = d; best = i; } }
       return best;
     }
-    var lastIndex = -1;
+    var lastIndex = -1, lastCount = -1;
     function tellPage(){
       var i = currentIndex();
-      if(i !== lastIndex){ lastIndex = i; if(o.onPage){ o.onPage(i, pages.length); } }
+      if(i !== lastIndex || lay.length !== lastCount){ lastIndex = i; lastCount = lay.length; if(o.onPage){ o.onPage(i, pages.length); } }
     }
+    /* straight to a page: fitted unless asked to keep the zoom, at its top */
     function goTo(i, keepZoom){
+      if(!lay.length){ return; }
       i = clamp(i, 0, lay.length - 1);
-      if(!keepZoom){ view.k = fit; }
-      view.y = 12 - lay[i].y * view.k;
-      view.x = vw / 2;
+      var L = lay[i];
+      fit = fitFor(L.m);
+      if(!keepZoom || fitted){ view.k = fit; fitted = true; }
+      view.x = pageX(L); view.y = topY(L);
       clampView(); want();
+    }
+    /* the same, sliding there; a page he only half swiped to slides back */
+    function slideTo(i, toTop){
+      if(!lay.length){ return; }
+      stopInertia();
+      i = clamp(i, 0, lay.length - 1);
+      var L = lay[i], k0 = view.k, x0 = view.x, y0 = view.y, t0 = now(), ms = 260;
+      fit = fitFor(L.m);
+      var k1 = fitted ? fit : k0, x1 = pageX(L, k1), y1 = toTop ? topY(L, k1) : y0;
+      moving = true;
+      function step(){
+        var f = Math.min(1, (now() - t0) / ms), e = 1 - Math.pow(1 - f, 3);
+        view.k = k0 + (k1 - k0) * e; view.x = x0 + (x1 - x0) * e; view.y = y0 + (y1 - y0) * e;
+        over = 0; clampY(); placeText(); want();
+        if(f < 1){ inertia = requestAnimationFrame(step); } else { inertia = 0; clampView(); settle(); }
+      }
+      inertia = requestAnimationFrame(step);
+    }
+    /* where a swipe ends up: a quick flick or a drag past a third of the screen turns the page */
+    function finishSwipe(start, dx, vx){
+      var last = lay.length - 1;
+      if(start === last && over >= vw * OVER_ADD && o.addPage){ over = 0; want(); o.addPage(); return; }
+      var dir = 0;
+      if(Math.abs(vx) > 0.3){ dir = vx < 0 ? 1 : -1; }
+      else if(Math.abs(dx) > useW() * 0.3){ dir = dx < 0 ? 1 : -1; }
+      var to = clamp(start + dir, 0, last);
+      slideTo(to, to !== start);
     }
 
     /* ---------- page data and pictures of pages ---------- */
@@ -501,6 +572,19 @@
           placeSelbar(b);
         }
       }
+      if(over > 4 && lay.length && o.addPage){
+        /* pulling past the last page: the new page waits there, and letting go once it shows green adds it */
+        var Z = lay[lay.length - 1], gx = view.x + (Z.x + Z.m.w + GAP) * view.k, gw = Z.m.w * view.k, gh = Z.m.h * view.k;
+        var ready = over >= vw * OVER_ADD, light = document.documentElement.getAttribute('data-theme') === 'light';
+        var ink2 = ready ? '#2fd968' : light ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.5)';
+        lctx.save(); lctx.setLineDash([8, 6]); lctx.lineWidth = 2; lctx.strokeStyle = ink2;
+        lctx.strokeRect(gx, view.y, gw, gh);
+        var tx = (Math.max(gx, 0) + Math.min(gx + gw, vw - padR)) / 2;
+        lctx.setLineDash([]); lctx.fillStyle = ink2; lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
+        lctx.font = '600 28px -apple-system, system-ui, sans-serif'; lctx.fillText('+', tx, vh / 2 - 20);
+        lctx.font = '600 14px -apple-system, system-ui, sans-serif'; lctx.fillText(ready ? 'Let go to add a page' : 'Pull to add a page', tx, vh / 2 + 10);
+        lctx.restore();
+      }
       if(eraserAt){
         lctx.save(); lctx.strokeStyle = 'rgba(120,120,120,.9)'; lctx.lineWidth = 1;
         lctx.beginPath(); lctx.arc(eraserAt[0], eraserAt[1], ER_R[prefs.es], 0, Math.PI * 2); lctx.stroke(); lctx.restore();
@@ -529,7 +613,7 @@
       dropSel();
       touched(u.pid);
       var L = layOf(u.pid);
-      if(L){ var sy = view.y + L.y * view.k, h = L.m.h * view.k; if(sy > vh || sy + h < 0){ goTo(lay.indexOf(L), true); } }
+      if(L){ var sx = view.x + L.x * view.k, sy = view.y + L.y * view.k, w = L.m.w * view.k, h = L.m.h * view.k; if(sx > vw || sx + w < 0 || sy > vh || sy + h < 0){ goTo(lay.indexOf(L), true); } }
       buttons();
     }
     function undo(){ commitText(); swap(undos, redos); }
@@ -933,15 +1017,32 @@
       try{ host.releasePointerCapture(e.pointerId); }catch(x){}
       if(mode === 'gesture'){
         if(touches() >= 2){ startGesture(); return; }
-        if(touches() === 1){ var rest = null; ptrs.forEach(function(q, id){ if(q.type === 'touch'){ rest = { pointerId: id, clientX: q.x, clientY: q.y }; } }); if(!fingersDraw() && rest){ mode = null; gest = null; startPan(rest); return; } }
+        if(touches() === 1){
+          var rest = null; ptrs.forEach(function(q, id){ if(q.type === 'touch'){ rest = { pointerId: id, clientX: q.x, clientY: q.y }; } });
+          /* with fingers only moving the page, the finger left down carries on the drag. The tap test stays on:
+             before, it ended here, so a two-finger tap never undid once a pencil had been used (Amil, Dec 14) */
+          if(!fingersDraw() && rest){
+            var zoomed = gest && gest.zoom, carry = zoomed ? null : gdrag;
+            if(zoomed){ fit = fitFor(lay[currentIndex()] && lay[currentIndex()].m); fitted = Math.abs(view.k / fit - 1) < 0.03; }
+            mode = null; gest = null; gdrag = null; startPan(rest, carry); return;
+          }
+        }
         if(!ptrs.size){
-          var tap = tapper && !tapper.moved && now() - tapper.t < 380;
-          if(tap && tapper.n === 2){ undo(); say('Undo'); } else if(tap && tapper.n === 3){ redo(); say('Redo'); }
-          tapper = null; mode = null; gest = null; settle();
+          var n = tapped(tapper);
+          if(n === 2){ undo(); say('Undo'); } else if(n === 3){ redo(); say('Redo'); }
+          var g = gest, s0 = gdrag;
+          tapper = null; mode = null; gest = null; gdrag = null;
+          if(g && g.zoom){ zoomEnd(); } else if(s0){ endDrag(s0, !n); } else { settle(); }
         }
         return;
       }
+      var tp = tapper;
       if(!ptrs.size){ tapper = null; }
+      if(mode === 'pan' && pan && pan.id === e.pointerId && !ptrs.size){
+        var tn = tapped(tp);
+        if(tn === 2){ undo(); say('Undo'); } else if(tn === 3){ redo(); say('Redo'); }
+        if(tn){ endPan(false); return; }
+      }
       if(mode === 'draw' && cur && cur.id === e.pointerId){ if(e.type === 'pointercancel' && cur.type === 'touch'){ cancelStroke(); } else { endStroke(); } mode = null; return; }
       if(mode === 'erase' && erasing && erasing.id === e.pointerId){ endErase(); mode = null; return; }
       if(mode === 'lasso'){ finishLasso(); mode = null; return; }
@@ -955,26 +1056,32 @@
         }
       }
     }
+    /* two or three fingers down and up again quickly without sliding: undo or redo */
+    function tapped(t){ return t && !t.moved && t.n >= 2 && t.n <= 3 && now() - t.t < 400 ? t.n : 0; }
     /* Map entries remember where each pointer started, for the tap test */
     var _set = ptrs.set.bind(ptrs);
     ptrs.set = function(id, v){ v.x0 = v.x; v.y0 = v.y; v.ox0 = function(){ return v.x0; }; v.oy0 = function(){ return v.y0; }; return _set(id, v); };
 
     /* ---------- scrolling and zoom ---------- */
-    function startPan(e){
-      mode = 'pan'; moving = true;
-      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: now() };
+    /* One drag, by one finger or two: it follows the finger; at the fitted size it sticks to the first direction it
+       goes in (down the page, or across to the next), and across ends in a turned page. */
+    function newDrag(){ return { page: paging(), start: currentIndex(), rx: view.x, rx0: view.x, axis: null, sdx: 0, sdy: 0, vx: 0, vy: 0, t: now() }; }
+    function dragBy(s, dx, dy){
+      var t = now(), dt = Math.max(1, t - s.t);
+      s.sdx += dx; s.sdy += dy;
+      if(s.page && !s.axis && Math.hypot(s.sdx, s.sdy) > 10){ s.axis = Math.abs(s.sdx) > Math.abs(s.sdy) ? 'x' : 'y'; }
+      if(s.axis === 'y'){ dx = 0; } else if(s.axis === 'x'){ dy = 0; }
+      s.vx = s.vx * 0.6 + dx / dt * 0.4; s.vy = s.vy * 0.6 + dy / dt * 0.4; s.t = t;
+      if(s.page){ s.rx += dx; view.x = rubberX(s.rx); view.y += dy; clampY(); }
+      else { view.x += dx; view.y += dy; clampView(); s.rx = view.x; }
+      want();
     }
-    function panMove(e){
-      var t = now(), dt = Math.max(1, t - pan.t), dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-      pan.vx = pan.vx * 0.6 + dx / dt * 0.4; pan.vy = pan.vy * 0.6 + dy / dt * 0.4;
-      pan.x = e.clientX; pan.y = e.clientY; pan.t = t;
-      view.x += dx; view.y += dy; clampView(); want();
-    }
-    function endPan(glide){
-      mode = null;
-      var p = pan; pan = null;
-      if(!glide || !p || now() - p.t > 80 || Math.hypot(p.vx, p.vy) < 0.15){ settle(); return; }
-      var vx = p.vx, vy = p.vy, last = now();
+    function endDrag(s, glide){
+      var fresh = glide && now() - s.t <= 80, vx = fresh ? s.vx : 0, vy = fresh ? s.vy : 0;
+      if(s.page && s.axis !== 'y'){ finishSwipe(s.start, s.rx - s.rx0, vx); return; }
+      if(s.page){ view.x = pageX(lay[currentIndex()]); vx = 0; }
+      if(Math.hypot(vx, vy) < 0.15){ clampView(); settle(); want(); return; }
+      var last = now();
       function step(){
         var t = now(), dt = t - last; last = t;
         view.x += vx * dt; view.y += vy * dt; clampView();
@@ -984,12 +1091,36 @@
       }
       moving = true; inertia = requestAnimationFrame(step);
     }
+    function startPan(e, carry){
+      mode = 'pan'; moving = true;
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, s: carry || newDrag() };
+    }
+    function panMove(e){
+      var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      pan.x = e.clientX; pan.y = e.clientY;
+      dragBy(pan.s, dx, dy);
+    }
+    function endPan(glide){
+      mode = null;
+      var p = pan; pan = null;
+      if(!p){ settle(); return; }
+      endDrag(p.s, glide);
+    }
+    /* after a pinch: close to the fitted size it settles on it, and the page fills the screen again */
+    function zoomEnd(){
+      fit = fitFor(lay[currentIndex()] && lay[currentIndex()].m);
+      if(Math.abs(view.k / fit - 1) < 0.12){ fitted = true; slideTo(currentIndex(), false); }
+      else { fitted = false; clampView(); settle(); want(); }
+    }
     function pts2(){ var a = []; ptrs.forEach(function(p){ if(p.type === 'touch'){ a.push(p); } }); return a; }
+    var gdrag = null;
     function startGesture(){
       var a = pts2(); if(a.length < 2){ return; }
+      if(!gdrag){ gdrag = pan ? pan.s : newDrag(); }
+      pan = null;
       mode = 'gesture'; moving = true;
       var cx = (a[0].x + a[1].x) / 2 - hostRect.left, cy = (a[0].y + a[1].y) / 2 - hostRect.top;
-      gest = { cx: cx, cy: cy, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, k: view.k, x: view.x, y: view.y, zoom: gest ? gest.zoom : false };
+      gest = { cx: cx, cy: cy, lcx: cx, lcy: cy, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, k: view.k, x: view.x, y: view.y, zoom: gest ? gest.zoom : false };
     }
     var gFrame = 0;
     function want2(){ if(!gFrame){ gFrame = requestAnimationFrame(gestureFrame); } }
@@ -999,8 +1130,16 @@
       /* both fingers are read together, once a frame */
       var cx = (a[0].x + a[1].x) / 2 - hostRect.left, cy = (a[0].y + a[1].y) / 2 - hostRect.top, d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
       var ratio = d / gest.d;
-      if(!gest.zoom && Math.abs(ratio - 1) > 0.08){ gest.zoom = true; gest.d = d; gest.k = view.k; gest.x = view.x; gest.y = view.y; gest.cx = cx; gest.cy = cy; ratio = 1; }
-      var k = gest.zoom ? clamp(gest.k * ratio, kMin(), kMax()) : gest.k;
+      if(!gest.zoom && Math.abs(ratio - 1) > 0.08){
+        gest.zoom = true; fitted = false; if(gdrag){ gdrag.page = false; }
+        clampView(); gest.d = d; gest.k = view.k; gest.x = view.x; gest.y = view.y; gest.cx = cx; gest.cy = cy; ratio = 1;
+      }
+      if(!gest.zoom){
+        /* two fingers together scroll and turn pages, the same as one finger */
+        dragBy(gdrag || (gdrag = newDrag()), cx - gest.lcx, cy - gest.lcy);
+        gest.lcx = cx; gest.lcy = cy; placeText(); return;
+      }
+      var k = clamp(gest.k * ratio, kMin(), kMax());
       var wx = (gest.cx - gest.x) / gest.k, wy = (gest.cy - gest.y) / gest.k;
       view.k = k; view.x = cx - wx * k; view.y = cy - wy * k;
       clampView(); placeText(); want();
@@ -1013,9 +1152,14 @@
         var sx = e.clientX - r.left, sy = e.clientY - r.top, k = clamp(view.k * Math.exp(-e.deltaY * unit * 0.01), kMin(), kMax());
         var wx = (sx - view.x) / view.k, wy = (sy - view.y) / view.k;
         view.k = k; view.x = sx - wx * k; view.y = sy - wy * k;
+        fitted = Math.abs(k / fit - 1) < 0.02;
       } else { view.x -= (e.shiftKey ? e.deltaY : e.deltaX) * unit; view.y -= (e.shiftKey ? 0 : e.deltaY) * unit; }
       clampView(); placeText(); moving = true; settle(); want();
+      /* a trackpad swipe sideways lands on a whole page, the same as a finger */
+      clearTimeout(wheelT);
+      wheelT = setTimeout(function(){ if(paging() && !mode){ slideTo(currentIndex(), false); } }, 180);
     }
+    var wheelT = 0;
     var spaceDown = false;
     function key(e){
       if(textEd){ return; }
@@ -1026,8 +1170,8 @@
       if(mod && k === 'v' && clip){ e.preventDefault(); paste(); return; }
       if(e.key === 'Escape'){ dropSel(); return; }
       if(sel && (e.key === 'Delete' || e.key === 'Backspace')){ e.preventDefault(); selbar.children[0].click(); return; }
-      if(e.key === 'PageDown' || (e.key === 'ArrowDown' && mod)){ e.preventDefault(); goTo(currentIndex() + 1, true); return; }
-      if(e.key === 'PageUp' || (e.key === 'ArrowUp' && mod)){ e.preventDefault(); goTo(currentIndex() - 1, true); return; }
+      if(e.key === 'PageDown' || (e.key === 'ArrowRight' && !sel) || (e.key === 'ArrowDown' && mod)){ e.preventDefault(); slideTo(currentIndex() + 1, true); return; }
+      if(e.key === 'PageUp' || (e.key === 'ArrowLeft' && !sel) || (e.key === 'ArrowUp' && mod)){ e.preventDefault(); slideTo(currentIndex() - 1, true); return; }
       if(e.key === ' '){ e.preventDefault(); spaceDown = true; }
       var tools = { p: 'pen', h: 'hl', e: 'erase', l: 'lasso', t: 'text' };
       if(!mod && tools[k]){ setTool(tools[k]); }
@@ -1054,22 +1198,27 @@
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n){ document.addEventListener(n, stop, opts); });
     var ro = window.ResizeObserver ? new ResizeObserver(function(){ size(); placeText(); }) : null;
     if(ro){ ro.observe(host); } else { window.addEventListener('resize', size); }
-    var mo = new MutationObserver(function(){ colors(); want(); });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    /* the theme, and the island strip: the app sets --left/--right on the page after it turns, which does not resize
+       the stage, so the page is fitted again here */
+    var mo = new MutationObserver(function(){
+      colors();
+      var l = padL, r = padR; insets();
+      if(l !== padL || r !== padR){ size(); } else { want(); }
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
 
     /* ---------- start ---------- */
     colors();
     setPages(o.pages || []);
     size();
-    view.k = fit; view.x = vw / 2; view.y = 12;
-    if(o.start){ goTo(o.start); } else { clampView(); }
+    goTo(o.start || 0);
     buttons(); want();
 
     return {
       setPages: function(list){ setPages(list); },
-      goTo: function(i){ goTo(i, true); },
+      goTo: function(i){ slideTo(i, true); },
       current: currentIndex,
-      fit: function(){ view.k = fit; clampView(); want(); },
+      fit: function(){ fitted = true; goTo(currentIndex()); },
       redraw: function(pid){ if(pid){ drop(pid); delete bgs[pid]; } else { Object.keys(caches).forEach(drop); } want(); },
       background: function(pid){ var b = bgs[pid]; return b ? b.img : null; },
       busy: function(){ return !!(cur || erasing || lassoPts || mode); },

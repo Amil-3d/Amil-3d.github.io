@@ -524,6 +524,7 @@
           peek: api.cached, load: api.page, changed: function(pid){ api.changed(pid); },
           start: Math.min(+pref('at:' + id) || 0, api.pages().length - 1),
           background: function(m, px){ return ed && ed.pdf && m.pdf < ed.pdf.count ? ed.pdf.render(m.pdf, px).then(function(c){ fixSize(m); return c; }) : null; },
+          addPage: function(){ addPage(api.pages().length - 1); },
           onPage: function(i, n){ where.textContent = (i + 1) + ' / ' + n; ed.at = i; pref('at:' + id, i); }
         });
         host.focus({ preventScroll: true });
