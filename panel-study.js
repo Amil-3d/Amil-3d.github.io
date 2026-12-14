@@ -729,6 +729,7 @@
       var book = r.body, pending = null, timer = null, last = '';
       /* The workbook takes the whole window, over the panel's own bars. One thin bar of the panel's stays
          on top of it: the way back, the title and the saved line. */
+      if(window.PanelEdges){ window.PanelEdges(); }
       var shell = el('div', 'p-book-full'), bar = el('div', 'p-book-bar');
       P.button(bar, 'Back', 'p-book-back', function(){ pick(view); });
       var names = el('div', 'p-book-name');
