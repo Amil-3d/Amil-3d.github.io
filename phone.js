@@ -1047,6 +1047,15 @@
       var names = add(bar, el('div', 'wb-name')).lastChild;
       names.appendChild(el('strong', '', book.title));
       var status = add(names, el('span', '', book.total ? book.done + ' of ' + book.total + ' done' : (book['class'] || ''))).lastChild;
+      /* Next question: scrolls the workbook to the question after the last one answered (Amil, Dec 14). The bot
+         adds the script that does it to every workbook it serves (assets/study-jump.js in the bot). */
+      var jump = button(bar, '', 'wb-btn', function(){
+        jump.dataset.waiting = '1';
+        frame.contentWindow.postMessage({ study: 'jump' }, '*');
+        setTimeout(function(){ if(jump.dataset.waiting){ delete jump.dataset.waiting; toast('This workbook cannot jump yet. Reload it and try again.', true); } }, 2000);
+      });
+      add(jump, el('span', '', 'Next'), el('span', 'wb-wide', ' question'));   /* "Next" alone on a narrow phone */
+      jump.setAttribute('aria-label', 'Go to the question after the last one you answered');
       /* the workbook covers the top bar, so it has its own reload button (Amil could not find one, Dec 13) */
       var rl = button(bar, '', 'wb-btn wb-reload', reloadApp);
       rl.setAttribute('aria-label', 'Reload the app with the latest version');
@@ -1085,6 +1094,11 @@
         if(e.data.study === 'ready'){
           var th = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
           frame.contentWindow.postMessage({ study: 'state', state: book.state || '', theme: th }, '*'); return;
+        }
+        if(e.data.study === 'jumped'){
+          delete jump.dataset.waiting;
+          if(e.data.found !== true){ toast(e.data.of === 0 ? 'This one has no questions to jump to.' : 'Every question is answered.'); }
+          return;
         }
         if(e.data.study !== 'progress'){ return; }
         var done = e.data.done, total = e.data.total, st = e.data.state;

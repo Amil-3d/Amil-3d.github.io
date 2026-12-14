@@ -48,15 +48,16 @@
 .p-scr-hint{font-size:12px;color:var(--p-ink-3);white-space:nowrap;padding:0 4px}
 .p-scr-zoom{min-width:52px;padding:0 6px;border-color:transparent;font:500 12px var(--p-mono);color:var(--p-ink-2)}
 /* the paper: a canvas that fills the pane, with the pattern drawn on it */
-.p-scr-pal{display:flex;align-items:center;gap:2px;padding:2px 8px;border-bottom:1px solid var(--p-line);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;-webkit-user-select:none;user-select:none}
+.p-scr-pal{display:flex;align-items:center;gap:2px;padding:2px 8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;-webkit-user-select:none;user-select:none}
 .p-scr-pal::-webkit-scrollbar{display:none}
 /* Sideways on the unfolded Duo the island and clock sit in a strip on the right, over the top of the scratch pane.
    The tool bar keeps its buttons out of it, and the color row stops short of it (a margin, not padding, because a
-   row that scrolls would still slide its colors under padding). --right is measured by phone.js or panel.js and is
-   0 where nothing is in the way (Amil, Dec 14). */
+   row that scrolls would still slide its colors under padding). The line under the colors is drawn on the paper's top
+   edge instead, so it runs to the screen's edge like the lines above it (Amil: "Either end all the lines early or
+   don't end any of them"). --right is measured by phone.js or panel.js and is 0 where nothing is in the way (Amil, Dec 14). */
 .p-scr-tools{padding-right:calc(8px + var(--right,0px))}
 .p-scr-pal{margin-right:var(--right,0px)}
-.p-scr-page{flex:1;min-height:0;position:relative;overflow:hidden;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-scr-page{flex:1;min-height:0;border-top:1px solid var(--p-line);position:relative;overflow:hidden;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .p-scr-page:focus-visible{outline:2px solid var(--p-accent);outline-offset:-2px}
 .p-scr-cv{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:crosshair}
 .p-scr-selbar{position:absolute;z-index:2;display:flex;gap:4px;padding:4px;background:var(--p-surface);border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small)}
