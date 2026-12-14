@@ -79,15 +79,18 @@ tabs under a page header that stays at the top. A button's result shows in that 
 Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
-- `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: tabs at the
-  bottom (Home, Day, Study, Notes, Scratch, Chat, Mail, More), big rows, a slot picker docked above the tabs. Same login, same routes and
-  the same buttons as the panel, so every tap is in the log. Rarely used parts (Brain,
-  Inside, Misc, the study library, the Ideas board) link to the full panel. In Safari, Share → Add to Home Screen
-  opens it full screen like an app.
+- `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: five tabs and More
+  at the bottom (Home, Day, Study, Notes, Mail, More; Chat, Scratch, Money, the morning report, flashcards, a new idea
+  and the switches are in More), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
+  and to-dos under Next due, a row for drafts or cards only when something is waiting, and one money row. Same login,
+  same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Settings, Files,
+  the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to `--fs-2xl` in
+  `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
-  450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and a row of four tiles. 600px and up: Home, Day,
-  Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about 890 x 626): the tabs move
-  to a rail on the left so the short screen keeps its height. Phones 440px wide or less look as before.
+  450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and four keys a row in the slot picker. 600px and
+  up: Home, Day, Study, Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about
+  890 x 626): the tabs move to a rail on the left so the short screen keeps its height. Phones 440px wide or less look
+  as before.
 - `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
   due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
   finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
@@ -149,8 +152,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   - `notes-pdf.js`: reading PDFs (pdf.js) and writing them (pdf-lib), backup files, saving or sharing a file.
   - `vendor/pdfjs` (pdf.js 4.10.38, Apache 2.0) and `vendor/pdf-lib` (pdf-lib 1.17.1, MIT), copied in unchanged
     apart from the file names and a removed source-map line, with their licenses beside them.
-- On the phone, Study lists today's study plan, flashcards due and every workbook (nearest test first, a chip per class);
-  a workbook opens over the whole screen in the same sealed frame as the panel's, with its Scratch button. Scratch is
-  one sheet of scratch paper kept on the phone.
+- On the phone, Study lists today's study plan, flashcards due and the workbooks in Open, New, Finished and Archive
+  (only the ones with something in them, a chip per class); a workbook opens over the whole screen in the same sealed
+  frame as the panel's, with its Scratch button. Scratch (under More) is one sheet of scratch paper kept on the phone.
 
 Never put a key, a phone number, an email address or a private link in this repo.
