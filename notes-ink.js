@@ -1094,6 +1094,6 @@
   }
 
   window.NotesInk = { create: create, paint: paint, thumbnail: thumbnail, outline: outline, bboxOf: bboxOf, wrapText: wrapText,
-                      svgPath: svgPath, widthAt: widthAt, inkColor: inkColor, drawPaper: drawPaper,
+                      svgPath: svgPath, widthAt: widthAt, inkColor: inkColor, darkPaper: darkPaper, drawPaper: drawPaper,
                       INK: INK, HL: HLC, PAPER: PAPER, recognize: recognize, densify: densify, hits: hits };
 })();

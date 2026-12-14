@@ -29,16 +29,24 @@
   /* Pen colors: a CSS variable follows light and dark; a # color is the same on both. Bright ones in their own row under
      the tools, so the tool bar fits without scrolling (Amil, Dec 13); twenty of them, in rainbow order, and the row
      scrolls sideways (Amil, Dec 14). The old keys stay so saved lines keep their color. */
-  var COLORS = { ink: '--p-ink', red: '#ff4d4d', bad: '--p-bad', yel: '--p-pen-yellow', lime: '#b6f03c', acc: '--p-accent',
+  var COLORS = { ink: '--p-ink', red: '#ff3b3b', bad: '--p-bad', yel: '--p-pen-yellow', lime: '#b6f03c', acc: '--p-accent',
                  cyan: '#22d3ee', blue: '--p-pen-blue', purple: '#b36bff', pink: '#ff5cc8',
                  rose: '#ff3d7f', coral: '#ff7a59', amber: '#ffb020', mint: '#4dffb4', teal: '#14d3b0',
-                 sky: '#38bdf8', indigo: '#6b7bff', violet: '#8b5cf6', magenta: '#e040fb', peach: '#ffb38a' };
+                 sky: '#38bdf8', indigo: '#6b7bff', violet: '#8b5cf6', magenta: '#e040fb', peach: '#ffb38a',
+                 orange: '#ff8c1a', lavender: '#d2b8ff', white: '#f4f5f2', black: '#16181b' };
   var NAMES = { ink: 'White', red: 'Red', bad: 'Orange', yel: 'Yellow', lime: 'Lime', acc: 'Green',
                 cyan: 'Cyan', blue: 'Blue', purple: 'Purple', pink: 'Pink',
                 rose: 'Rose', coral: 'Coral', amber: 'Amber', mint: 'Mint', teal: 'Teal',
-                sky: 'Sky', indigo: 'Indigo', violet: 'Violet', magenta: 'Magenta', peach: 'Peach' };
-  var PEN_C = ['ink', 'red', 'rose', 'coral', 'bad', 'amber', 'yel', 'lime', 'mint', 'acc', 'teal', 'cyan', 'sky', 'blue',
-               'indigo', 'violet', 'purple', 'magenta', 'pink', 'peach'], HL_C = PEN_C;
+                sky: 'Sky', indigo: 'Indigo', violet: 'Violet', magenta: 'Magenta', peach: 'Peach',
+                orange: 'Orange', lavender: 'Lavender', white: 'White', black: 'Black' };
+  /* The colors in the row: white and black first, so there is a pen that shows on either paper, then ten that each
+     look clearly different (Amil, Dec 14: twenty had pairs that looked the same). Picked by color distance
+     (CIEDE2000): no two of the ten closer than about 16, where the twenty had pairs at 5 to 10. The other colors,
+     and "ink" (white on dark, black on light), stay in COLORS so lines drawn with them keep their color. */
+  var PEN_C = ['white', 'black', 'red', 'orange', 'yel', 'lime', 'acc', 'cyan', 'blue', 'purple', 'pink', 'lavender'], HL_C = PEN_C;
+  /* the pen that shows on the paper in use: white on dark, black on light. Picked when nothing else is, and in place
+     of "ink", which the row no longer shows */
+  function inkPen(){ return document.documentElement.getAttribute('data-theme') === 'light' ? 'black' : 'white'; }
   var PEN_W = [1.6, 2.6, 4.4], HL_W = [10, 16, 26], ER_R = [7, 14, 26];   /* pen widths in 1/600 of a pad width; eraser in screen px */
   var SIZE_NAMES = ['Fine', 'Medium', 'Bold'];
   var ICON = {
@@ -219,7 +227,7 @@
     function size3(v){ return v === 0 || v === 1 || v === 2 ? v : 1; }
     var prefs = {
       tool: pick(pr.tool, ['pen', 'hl', 'erase'], 'pen'),
-      pc: pick(pr.pc, PEN_C, 'ink'), hc: pick(pr.hc, HL_C, 'yel'),
+      pc: pick(pr.pc, PEN_C, inkPen()), hc: pick(pr.hc, HL_C, 'yel'),
       ps: size3(pr.ps), hs: size3(pr.hs), es: size3(pr.es), er: pr.er === 'whole' ? 'whole' : 'part',
       paper: pick(pr.paper, ['blank', 'dots', 'grid', 'lines'], 'dots'),
       fingers: pick(pr.fingers, ['auto', 'draw', 'move'], 'auto'),

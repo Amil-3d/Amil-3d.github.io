@@ -623,7 +623,7 @@
     if(!ed || !ed.api){ return; }
     var id = ed.id;
     dialog('Export', function(body, d){
-      body.appendChild(el('p', 'nb-note', 'A PDF opens anywhere and keeps the pages sharp. A backup file brings the whole notebook back here, ink and all, if you ever need it.'));
+      body.appendChild(el('p', 'nb-note', 'A PDF opens anywhere and keeps the pages sharp. Dark pages come out on white paper, with the white ink turned black. A backup file brings the whole notebook back here, ink and all, if you ever need it.'));
       var row = add(body, el('div', 'nb-row-btns')).lastChild;
       btn(row, 'Export as PDF', 'main', function(x){ ed.ink.commit(); ed.api.sync().catch(function(){}); exportBook(id, 'pdf', x); d.close(); }, 'share');
       btn(row, 'Save a backup file', '', function(x){ ed.ink.commit(); exportBook(id, 'backup', x); d.close(); }, 'copy');
