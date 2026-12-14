@@ -164,19 +164,36 @@
     });
     return lines;
   }
+  /* A dark or black page exports on white paper (Amil, Dec 14), so it prints and reads like the rest. Ink that shows
+     white on the dark page (the black pen does) comes out black, and ink that shows black comes out white; every
+     other color, and an imported PDF page or picture under the ink, stays exactly as it is. */
+  function lightness(css){
+    var m = /^#([0-9a-f]{6})$/i.exec(css);
+    if(!m){ return 0.5; }
+    var n = parseInt(m[1], 16);
+    return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
+  }
+  function onWhite(css){
+    var l = lightness(css);
+    return l > 0.85 ? '#1b1d21' : l < 0.15 ? '#eceef0' : css;
+  }
+  function exportInk(c, m){
+    var I = window.NotesInk, shown = I.inkColor(c, m.color);
+    return I.darkPaper && I.darkPaper(m.color) ? onWhite(shown) : shown;
+  }
   function inkOnto(page, P, fonts, m, d, x0, top, sc){
     var I = window.NotesInk;
     if(!d){ return; }
     d.s.filter(function(s){ return s.t === 'h'; }).forEach(function(s){
-      var c = color(s.c, P);
+      var c = color(I.darkPaper && I.darkPaper(m.color) ? onWhite(s.c) : s.c, P);
       page.drawSvgPath(I.svgPath(s), { x: x0, y: top, scale: sc, borderColor: c.c, borderOpacity: 0.42, borderWidth: s.w * sc, borderLineCap: P.LineCapStyle.Butt });
     });
     d.s.filter(function(s){ return s.t !== 'h'; }).forEach(function(s){
-      var c = color(I.inkColor(s.c, m.color), P);
+      var c = color(exportInk(s.c, m), P);
       page.drawSvgPath(I.svgPath(s), { x: x0, y: top, scale: sc, color: c.c, borderWidth: 0 });
     });
     d.t.forEach(function(t){
-      var c = color(I.inkColor(t.c, m.color), P), lh = t.s * 1.3;
+      var c = color(exportInk(t.c, m), P), lh = t.s * 1.3;
       wrap(fonts, t).forEach(function(line, i){
         if(!line){ return; }
         var x = x0 + t.x * sc, y = top - (t.y + i * lh + t.s * 0.08 + t.s * 0.8) * sc, size = t.s * sc;
@@ -228,7 +245,9 @@
                   });
                 }
                 var page = out.addPage([m.w, m.h]), paper = paperOnto(page, P, 0, m.h, 1);
-                window.NotesInk.drawPaper(paper.ctx, m); paper.done();
+                /* a dark page's paper and ruling come out as white paper's */
+                var I = window.NotesInk, light = I.darkPaper && I.darkPaper(m.color) ? Object.assign({}, m, { color: 'white' }) : m;
+                I.drawPaper(paper.ctx, light); paper.done();
                 inkOnto(page, P, font, m, pg.data, 0, m.h, 1);
               });
             }).then(function(){ if(onPage){ onPage(n + 1, pages.length); } });
