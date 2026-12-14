@@ -7,6 +7,11 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://nia-bot-uvyk.onrender.com; frame-src https://nia-bot-uvyk.onrender.com; base-uri 'none'; form-action 'none'">
+<!-- Opened from the phone app (More, Full panel) it runs as part of that home screen app, so it asks for the same
+     status bar: "black-translucent" lets the page reach the top of the screen. With iOS's default status bar the
+     unfolded Duo kept an empty black band above every page (Amil, Dec 13). -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- The whole panel is styled from this one file. Reskin the panel by changing it and nothing else. -->

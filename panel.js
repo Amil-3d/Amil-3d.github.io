@@ -326,7 +326,43 @@
 
   /* ---------- start ---------- */
   /* Waits for the page to finish loading, so sections added by later files are in the tabs too */
+  /* The screen's safe edges, as --top, --right, --bottom and --left, the same way the phone app measures them:
+     a new probe each time (iOS can keep an old env() value in an element that stays), measured again on every turn,
+     fold, resize and return. Turned sideways with the island and clock in a strip on one side (the unfolded Duo),
+     nothing sits at the top, so the top edge is 0 there. */
+  function edges(){
+    if(!document.body){ return; }
+    var probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(probe);
+    var cs = getComputedStyle(probe), got = {
+      top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0,
+      bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0
+    };
+    probe.remove();
+    if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
+    var root = document.documentElement.style;
+    Object.keys(got).forEach(function(k){
+      var v = got[k] + 'px';
+      if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
+    });
+  }
+  var edgeTimers = [];
+  function edgesSoon(){
+    edges();
+    requestAnimationFrame(edges);
+    edgeTimers.forEach(clearTimeout);
+    edgeTimers = [150, 400, 800, 1500, 3000].map(function(ms){ return setTimeout(edges, ms); });
+  }
+  ['orientationchange', 'resize', 'pageshow', 'focus', 'hashchange'].forEach(function(t){ window.addEventListener(t, edgesSoon); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ edgesSoon(); } });
+  if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
+  window.PanelEdges = edgesSoon;   /* the workbook calls it when it opens over the whole screen */
+
   document.addEventListener('DOMContentLoaded', function(){
+    edgesSoon();
     buildTabs();
     if(Login.has()){ load(); } else { $('gate').hidden = false; }
   });
