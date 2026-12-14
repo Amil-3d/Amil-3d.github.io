@@ -331,7 +331,7 @@
      fold, resize and return. Turned sideways with the island and clock in a strip on one side (the unfolded Duo),
      nothing sits at the top, so the top edge is 0 there. */
   function edges(){
-    if(!document.body){ return; }
+    if(!document.body){ return {top: 0, right: 0, bottom: 0, left: 0, rawTop: 0}; }
     var probe = document.createElement('div');
     probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
@@ -342,12 +342,14 @@
       bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0
     };
     probe.remove();
+    got.rawTop = got.top;
     if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
     var root = document.documentElement.style;
-    Object.keys(got).forEach(function(k){
+    ['top', 'right', 'bottom', 'left'].forEach(function(k){
       var v = got[k] + 'px';
       if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
     });
+    return got;
   }
   var edgeTimers = [];
   function edgesSoon(){
@@ -361,8 +363,71 @@
   if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
   window.PanelEdges = edgesSoon;   /* the workbook calls it when it opens over the whole screen */
 
+  /* Reload: a home screen app has no pull-down to reload, and the phone app's reload button is not on this page
+     (Amil, Dec 14). This asks the site again for every file the panel is made of, skipping the copies the phone kept
+     (GitHub Pages lets it keep them 10 minutes), then reloads. If a file cannot be fetched it reloads anyway.
+     The login stays, as it does on any reload. Hold the button to see the edges as measured instead. */
+  var RELOAD_PATH = 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5';
+  function reloadPanel(b){
+    if(b.dataset.held){ delete b.dataset.held; return; }
+    b.disabled = true;
+    b.classList.add('spinning');
+    say('Getting the latest version…');
+    var files = [location.pathname.split('/').pop() || 'panel.html'];
+    [].forEach.call(document.querySelectorAll('script[src],link[rel="stylesheet"][href]'), function(n){
+      var u = n.getAttribute('src') || n.getAttribute('href');
+      if(u && !/^[a-z]+:|^\/\//i.test(u)){ files.push(u); }   /* this site's own files only */
+    });
+    var done = false;
+    function go(){ if(done){ return; } done = true; location.reload(); }
+    setTimeout(go, 6000);   /* never stuck on a slow file */
+    Promise.all(window.fetch ? files.map(function(f){ return fetch(f, { cache: 'reload' }).catch(function(){}); }) : []).then(go, go);
+  }
+  function reloadButton(b){
+    if(b.dataset.reload){ return b; }   /* set up once */
+    b.dataset.reload = '1';
+    if(!b.querySelector('svg')){
+      var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', RELOAD_PATH);
+      svg.appendChild(path);
+      b.appendChild(svg);
+    }
+    b.classList.add('p-reload');
+    b.setAttribute('aria-label', 'Reload the panel with the latest version');
+    var held = null;
+    function unselect(){ try{ window.getSelection().removeAllRanges(); }catch(x){} }
+    function stop(){
+      clearTimeout(held); held = null;
+      if(document.documentElement.classList.contains('p-nosel')){
+        unselect();
+        setTimeout(function(){ document.documentElement.classList.remove('p-nosel'); }, 50);
+      }
+    }
+    b.addEventListener('pointerdown', function(){
+      delete b.dataset.held;
+      clearTimeout(held);
+      document.documentElement.classList.add('p-nosel');   /* nothing nearby gets selected while the finger is down */
+      held = setTimeout(function(){
+        var g = edges();
+        b.dataset.held = '1';
+        say('Edges: top ' + g.top + (g.rawTop !== g.top ? ' (iOS says ' + g.rawTop + ')' : '') + ', right ' + g.right +
+            ', bottom ' + g.bottom + ', left ' + g.left + ' · app ' + window.innerWidth + ' by ' + window.innerHeight +
+            (window.screen ? ' · screen ' + screen.width + ' by ' + screen.height : ''));
+        unselect();
+      }, 700);
+    });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ b.addEventListener(t, stop); });
+    b.addEventListener('click', function(){ reloadPanel(b); });
+    return b;
+  }
+  window.Panel.reloadButton = reloadButton;
+
   document.addEventListener('DOMContentLoaded', function(){
     edgesSoon();
+    if($('reloadbtn')){ reloadButton($('reloadbtn')); }
     buildTabs();
     if(Login.has()){ load(); } else { $('gate').hidden = false; }
   });

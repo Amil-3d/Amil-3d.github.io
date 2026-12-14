@@ -737,6 +737,12 @@
       var status = el('span', 'p-row-meta', (book['class'] || '') + (book.test ? ' · ' + book.test : '') + (book.total ? ' · ' + book.done + ' of ' + book.total + ' done' : ''));
       names.appendChild(status);
       bar.appendChild(names);
+      /* the workbook covers the panel's top bar, so it has its own reload button, as in the phone app */
+      if(P.reloadButton){
+        var rl = el('button', 'p-btn quiet');
+        rl.type = 'button';
+        bar.appendChild(P.reloadButton(rl));
+      }
       var scratchBtn = P.button(bar, 'Scratch', 'p-book-back', function(){
         var on = scratch.toggle();
         scratchBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
