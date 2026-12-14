@@ -9,6 +9,8 @@
    page saved by the first version opens unchanged.
      Tools: pen (pencil pressure, or speed for a finger or mouse), highlighter (drawn under the ink), eraser (part of a
      line, or whole lines), lasso (circle lines, then drag to move, drag the corner dot to resize, delete or copy).
+     Hold a finger still for half a second with any tool and it becomes the lasso for that one loop, like Concepts
+     (Amil, Dec 14); the lines it circles can then be dragged with a finger or the pencil, and a touch elsewhere drops them.
      Shapes: hold still at the end of a line, circle, triangle or box and it snaps clean; a snapped line keeps
      following the finger until it lifts.
      Fingers: two-finger tap undoes, three-finger tap redoes, holding two (or three) fingers keeps going; pinch zooms (or lock it)
@@ -24,13 +26,19 @@
   'use strict';
   var KEEP = 'scratch:', SPLIT = 'scratch-split', PREFS = 'scratch-prefs', MAXNUMS = 200000, HIST = 200;
   var NS = 'http://www.w3.org/2000/svg';
-  /* Pen colors: a CSS variable follows light and dark; a # color is the same on both. Ten bright ones in their own row
-     under the tools, so the tool bar fits without scrolling (Amil, Dec 13). The old keys stay so saved lines keep their color. */
+  /* Pen colors: a CSS variable follows light and dark; a # color is the same on both. Bright ones in their own row under
+     the tools, so the tool bar fits without scrolling (Amil, Dec 13); twenty of them, in rainbow order, and the row
+     scrolls sideways (Amil, Dec 14). The old keys stay so saved lines keep their color. */
   var COLORS = { ink: '--p-ink', red: '#ff4d4d', bad: '--p-bad', yel: '--p-pen-yellow', lime: '#b6f03c', acc: '--p-accent',
-                 cyan: '#22d3ee', blue: '--p-pen-blue', purple: '#b36bff', pink: '#ff5cc8' };
+                 cyan: '#22d3ee', blue: '--p-pen-blue', purple: '#b36bff', pink: '#ff5cc8',
+                 rose: '#ff3d7f', coral: '#ff7a59', amber: '#ffb020', mint: '#4dffb4', teal: '#14d3b0',
+                 sky: '#38bdf8', indigo: '#6b7bff', violet: '#8b5cf6', magenta: '#e040fb', peach: '#ffb38a' };
   var NAMES = { ink: 'White', red: 'Red', bad: 'Orange', yel: 'Yellow', lime: 'Lime', acc: 'Green',
-                cyan: 'Cyan', blue: 'Blue', purple: 'Purple', pink: 'Pink' };
-  var PEN_C = Object.keys(COLORS), HL_C = PEN_C;
+                cyan: 'Cyan', blue: 'Blue', purple: 'Purple', pink: 'Pink',
+                rose: 'Rose', coral: 'Coral', amber: 'Amber', mint: 'Mint', teal: 'Teal',
+                sky: 'Sky', indigo: 'Indigo', violet: 'Violet', magenta: 'Magenta', peach: 'Peach' };
+  var PEN_C = ['ink', 'red', 'rose', 'coral', 'bad', 'amber', 'yel', 'lime', 'mint', 'acc', 'teal', 'cyan', 'sky', 'blue',
+               'indigo', 'violet', 'purple', 'magenta', 'pink', 'peach'], HL_C = PEN_C;
   var PEN_W = [1.6, 2.6, 4.4], HL_W = [10, 16, 26], ER_R = [7, 14, 26];   /* pen widths in 1/600 of a pad width; eraser in screen px */
   var SIZE_NAMES = ['Fine', 'Medium', 'Bold'];
   var ICON = {
@@ -301,6 +309,7 @@
     }
     /* the color row: one tap picks the color; from the eraser or lasso it goes back to the pen */
     function fillPal(){
+      var keep = pal.scrollLeft, first = !pal.childNodes.length, picked = null;   /* a tap far along the row must not jump it back */
       pal.textContent = '';
       var hl = prefs.tool === 'hl', cur = hl ? prefs.hc : prefs.pc;
       PEN_C.forEach(function(c){
@@ -313,7 +322,13 @@
         if(hl){ dot.style.opacity = '.6'; }
         b.appendChild(dot);
         b.setAttribute('aria-pressed', c === cur && (prefs.tool === 'pen' || hl) ? 'true' : 'false');
+        if(c === cur){ picked = b; }
       });
+      pal.scrollLeft = keep;
+      /* the first time, bring the picked color into view if it sits past the edge */
+      if(first && picked){ requestAnimationFrame(function(){
+        if(picked.offsetLeft + picked.offsetWidth > pal.scrollLeft + pal.clientWidth){ pal.scrollLeft = picked.offsetLeft - 8; }
+      }); }
     }
     function cursor(){ var t = prefs.tool; cv.style.cursor = spaceDown ? 'grab' : t === 'erase' ? 'cell' : t === 'lasso' ? 'default' : 'crosshair'; }
     function fillOpts(){
@@ -366,7 +381,8 @@
     ['Tap with two fingers to undo, three to redo. Hold them down to keep going.',
      'Pinch to zoom. Two fingers move the paper.',
      'Hold still at the end of a line, circle, triangle or box and it snaps clean.',
-     'The lasso circles lines. Drag them, drag the corner dot to resize, or delete or copy them.'].forEach(function(t){ hints.appendChild(el('li', '', t)); });
+     'The lasso circles lines. Drag them, drag the corner dot to resize, or delete or copy them.',
+     'Hold a finger still for a moment to lasso with any tool. Touch anywhere else to let go.'].forEach(function(t){ hints.appendChild(el('li', '', t)); });
     menu.appendChild(hints);
     var savedNote = el('p', 'p-scr-small', 'Saved on this device only.'); menu.appendChild(savedNote);
     function menuState(){
@@ -636,9 +652,16 @@
       if(act.kind === 'drag'){ drag = null; hidden = null; refresh(); }
       cur = null; lasso = null; eraserAt = null; act = null; show();
     }
-    function startAct(e, q, type){
-      var w = toWorld(q), t = prefs.tool;
+    function startAct(e, q, type, force){
+      var w = toWorld(q), t = force || prefs.tool;
       act = { id: e.pointerId, type: type, t0: now(), dist: 0, last: q, kind: t };
+      /* lines picked by a held-finger lasso while another tool is on: drag them from inside, or a touch elsewhere drops
+         them and makes no mark */
+      if(sel && t !== 'lasso'){
+        var sb = selBox(), shr = 22 / z();
+        if(Math.hypot(w[0] - sb[2], w[1] - sb[3]) < shr || (w[0] >= sb[0] && w[0] <= sb[2] && w[1] >= sb[1] && w[1] <= sb[3])){ t = 'lasso'; act.kind = 'lasso'; }
+        else{ sel = null; act.kind = 'none'; show(); return; }
+      }
       if(t === 'pen' || t === 'hl'){
         var pen = t === 'pen', ww = pen ? PEN_W[prefs.ps] : HL_W[prefs.hs];
         var f0 = type === 'pen' ? 0.45 + 1.1 * (e.pressure || 0.5) : 1;
@@ -816,6 +839,28 @@
     }
     function addTouch(e, q){ touches[e.pointerId] = { x: q[0], y: q[1], x0: q[0], y0: q[1] }; }
 
+    /* Hold one finger still for a moment and it becomes the lasso, whatever tool is on, like Concepts (Amil, Dec 14).
+       Moving more than a few pixels, a second finger or lifting first cancels it. */
+    var hold = null, HOLD_MS = 450, HOLD_SLOP = 8;
+    function holdStop(){ if(hold){ clearTimeout(hold.t); hold = null; } }
+    function holdStart(e, q){
+      holdStop();
+      if(prefs.tool === 'lasso'){ return; }
+      var id = e.pointerId;
+      hold = { id: id, x0: q[0], y0: q[1], t: setTimeout(function(){
+        var h = hold; hold = null;
+        var f = touches[id];
+        if(!h || !f || fingers().length !== 1 || gest){ return; }
+        if(act && act.id === id){ cancelAct(); }
+        if(pan1 && pan1.id === id){ pan1 = null; }
+        sel = null;
+        startAct({ pointerId: id, pressure: 0.5, timeStamp: now() }, [f.x, f.y], 'touch', 'lasso');
+        if(act){ act.held = true; }
+        if(navigator.vibrate){ try{ navigator.vibrate(10); }catch(x){} }
+        say('Lasso');
+      }, HOLD_MS) };
+    }
+
     cv.addEventListener('pointerdown', function(e){
       e.preventDefault();
       try{ page.focus({ preventScroll: true }); }catch(x){}
@@ -824,6 +869,7 @@
         /* a palm: a contact far bigger than a fingertip, or anything while the pencil or mouse is drawing */
         if((e.width > 50 && e.height > 50) || (act && act.type !== 'touch')){ ignored[e.pointerId] = true; return; }
         if(gest){ addTouch(e, q); gest.maxN = Math.max(gest.maxN, fingers().length); regroup(); return; }
+        holdStop();
         if(fingers().length >= 1){
           /* a second finger: if the first one only just started, that was the start of a gesture, not a mark */
           if(act && act.type === 'touch' && !young()){ ignored[e.pointerId] = true; return; }
@@ -832,8 +878,16 @@
           addTouch(e, q); beginGesture(was); return;
         }
         addTouch(e, q);
+        if(sel && !fingersDraw()){
+          /* fingers only move the paper, but a finger on the picked lines drags them */
+          var ws = toWorld(q), sb = selBox(), shr = 22 / z();
+          if(Math.hypot(ws[0] - sb[2], ws[1] - sb[3]) < shr || (ws[0] >= sb[0] && ws[0] <= sb[2] && ws[1] >= sb[1] && ws[1] <= sb[3])){
+            startAct(e, q, 'touch', 'lasso'); return;
+          }
+        }
         if(fingersDraw()){ startAct(e, q, 'touch'); }
         else{ pan1 = { id: e.pointerId, x: q[0], y: q[1], moved: false }; }
+        holdStart(e, q);
         return;
       }
       if(e.pointerType === 'pen'){
@@ -856,6 +910,7 @@
       var q = pos(e);
       if(e.pointerType === 'touch' && touches[e.pointerId]){
         touches[e.pointerId].x = q[0]; touches[e.pointerId].y = q[1];
+        if(hold && hold.id === e.pointerId && Math.hypot(q[0] - hold.x0, q[1] - hold.y0) > HOLD_SLOP){ holdStop(); }
         /* both fingers' moves arrive one by one; read them together once a frame, so the gap between two
            events never looks like a pinch */
         if(gest){ if(!gestRaf){ gestRaf = requestAnimationFrame(function(){ gestRaf = 0; if(gest){ moveGesture(); } }); } return; }
@@ -870,6 +925,7 @@
       if(e.pointerType === 'mouse' && prefs.tool === 'erase' && !act){ eraserAt = toWorld(q); show(); }
     });
     function up(e){
+      if(hold && hold.id === e.pointerId){ holdStop(); }
       if(ignored[e.pointerId]){ delete ignored[e.pointerId]; return; }
       var wasTouch = !!touches[e.pointerId];
       delete touches[e.pointerId];
