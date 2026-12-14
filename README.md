@@ -2,7 +2,7 @@
 
 Static site, hosted on GitHub Pages at <https://amil-3d.github.io>
 
-It is a project portfolio: a home page with a rotating featured-project figure and the project index, one page per project, plus About and Contact pages.
+It is a project portfolio: a home page with a featured-project figure and the project index, one page per project, plus About and Contact pages.
 
 ## Adding or editing a project
 
@@ -26,23 +26,23 @@ navigation. Keep photos under ~1 MB each; landscape crops best.
 ## Adding a video
 
 Put the `.mp4` and a poster frame in `video/`, then fill the three video fields in the editor
-(file, poster, label). The video shows up as one more thumbnail on that project's card and plays
-inline. Keep videos web-sized — 1280 px long edge, faststart enabled.
+(file, poster, label). The video is the second slide on that project's page and plays inline. Keep videos web-sized — 1280 px long edge, faststart enabled.
 
 ## Card options
 
-- **Featured** — the project's first photo joins the rotating figure at the top of the home page (it changes every
+- **Featured** — the project's first photo joins the figure at the top of the home page (it cross-fades every
   6 seconds, pauses on hover, and has previous, pause and next buttons). Three to five of these reads well.
 - **Card size: Small** — kept in the data but not used by the current design.
 - Each project's page lives at `project.html?p=<title in lowercase, dashes for spaces>`, so renaming a project changes its address.
 
 ## Files
 
-- `index.html` — home page: intro, rotating featured figure, project index
+- `index.html` — home page: intro, featured figure, project index (cards on desktop, rows on phones)
 - `project.html` — one page per project (photos, video, notes, skills), picked by `?p=`
 - `about.html` — About page (intro and skills)
 - `contact.html` — Contact page (email, phone, LinkedIn, GitHub)
-- `portfolio.css`, `portfolio.js` — styling and scripts for the four portfolio pages above
+- `portfolio.css`, `portfolio.js` — styling (tokens and the six-step type scale at the top) and scripts for the
+  portfolio pages above, plus `privacy.html` and `404.html`
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
 - `privacy.html` — the Assistant's privacy policy, on the same drawing-sheet look as the rest
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
