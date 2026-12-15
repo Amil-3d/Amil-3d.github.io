@@ -396,6 +396,10 @@ body.scratch-open{overflow:hidden}
 @media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:0}}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
+/* phone.html asks for interactive-widget=resizes-content, so the keyboard shortens the window and the workbook with
+   it. iOS's see-through keyboard then showed the Study list under it (Amil, Dec 15). The app behind a workbook is
+   hidden, so only the plain background shows there. The toast sits outside #app and still shows. */
+html.wb-open #app{visibility:hidden}
 .wb-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg);padding:var(--top) 0 var(--bottom) 0}
 /* the bar, the workbook and the scratch tools stay clear of a side strip (island, clock); the scratch paper runs under it */
 .wb-full .wb-bar{padding-left:calc(8px + var(--left));padding-right:calc(8px + var(--right))}
