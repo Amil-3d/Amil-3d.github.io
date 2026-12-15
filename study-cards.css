@@ -1,0 +1,136 @@
+/* A card set's study page (study-cards.js), in the panel and the phone app. Only the panel's color names
+   (--p-*), which phone.css also defines, so it looks the same in both and follows light and dark. */
+.sc{--sc-fs-1:var(--p-fs-1,12px);--sc-fs-3:var(--p-fs-3,14px);--sc-fs-4:var(--p-fs-4,16px);--sc-fs-5:var(--p-fs-5,20px);--sc-fs-6:var(--p-fs-6,26px);
+  --sc-tap:var(--p-tap,44px);--sc-learn:var(--p-pen-yellow,#f2d64b);
+  display:flex;flex-direction:column;gap:14px;width:100%;max-width:960px;margin:0 auto;color:var(--p-ink);font-size:var(--sc-fs-3);grid-column:1 / -1}
+.sc *{box-sizing:border-box}
+.sc-empty{color:var(--p-ink-3);padding:20px 0}
+.sc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sc-mode{font-weight:600;font-size:var(--sc-fs-4)}
+.sc-head{display:flex;flex-direction:column;gap:2px}
+.sc-title{margin:0;font-size:var(--sc-fs-6);line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sc-sub,.sc-note,.sc-hint{margin:0;color:var(--p-ink-2)}
+.sc-hint{font-size:var(--sc-fs-1);color:var(--p-ink-3);text-align:center}
+.sc-label{margin:8px 0 0;font-size:var(--sc-fs-1);text-transform:uppercase;letter-spacing:.06em;color:var(--p-ink-3);font-weight:600}
+.sc-big{margin:0;font-size:var(--sc-fs-5);font-weight:600}
+
+/* buttons */
+.sc-btn{min-height:var(--sc-tap);padding:8px 16px;border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small,6px);background:var(--p-surface);
+  color:var(--p-ink);font:inherit;font-weight:500;cursor:pointer;text-align:center}
+.sc-btn:hover:not(:disabled){border-color:var(--p-ink-3)}
+.sc-btn:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+.sc-btn:disabled{opacity:.45;cursor:default}
+.sc-btn.sc-main{background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent);font-weight:600}
+.sc-btn.quiet{background:transparent;border-color:transparent;color:var(--p-ink-2);text-decoration:underline;text-underline-offset:3px}
+.sc-exit{background:transparent;border-color:transparent;padding-left:0;color:var(--p-ink-2);max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-chip{min-height:36px;padding:4px 12px;border-radius:999px;font-size:var(--sc-fs-3)}
+.sc-chip[aria-pressed="true"]{background:var(--p-accent-soft);border-color:var(--p-accent);color:var(--p-accent-ink,var(--p-accent))}
+.sc-row,.sc-tools,.sc-opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sc-row{justify-content:center}
+.sc-row > .sc-btn{flex:1 1 160px;max-width:320px}
+.sc-btn-learning{border-color:var(--p-bad);color:var(--p-bad)}
+.sc-btn-know{border-color:var(--p-accent);color:var(--p-accent-ink,var(--p-accent))}
+
+/* progress on the set home */
+.sc-progress{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--p-line);gap:2px}
+.sc-seg{flex-basis:0}
+.sc-mastered{background:var(--p-accent)}
+.sc-seg.sc-learning,.sc-dot.sc-learning{background:var(--sc-learn)}
+.sc-new{background:var(--p-line-strong)}
+.sc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--sc-fs-1);color:var(--p-ink-2)}
+.sc-key{display:inline-flex;align-items:center;gap:6px}
+.sc-dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+
+/* the four ways to study */
+.sc-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sc-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;min-height:72px;text-align:left}
+.sc-tile strong{font-size:var(--sc-fs-4)}
+.sc-tile span{color:var(--p-ink-3);font-size:var(--sc-fs-1)}
+.sc-tile:hover:not(:disabled){border-color:var(--p-accent)}
+.sc-due{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px dashed var(--p-accent);border-radius:var(--p-radius,8px);background:var(--p-accent-soft)}
+
+/* the terms */
+.sc-terms{list-style:none;margin:0;padding:0;border:1px solid var(--p-line);border-radius:var(--p-radius,8px);background:var(--p-surface)}
+.sc-term{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:6px 18px;align-items:start;padding:12px 14px;border-top:1px solid var(--p-line)}
+.sc-term:first-child{border-top:0}
+.sc-term-q{font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-term-a{color:var(--p-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-term.sc-ok .sc-mark{color:var(--p-accent)}
+.sc-term.sc-no .sc-mark{color:var(--p-bad)}
+.sc-mark{font-weight:700;font-size:var(--sc-fs-4)}
+@media (max-width:560px){ .sc-term{grid-template-columns:minmax(0,1fr) auto} .sc-term-a{grid-column:1;grid-row:2} }
+.sc-star{min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--p-ink-3);font-size:22px;line-height:1;cursor:pointer;border-radius:50%}
+.sc-star[aria-pressed="true"]{color:var(--p-pen-yellow,#f2d64b)}
+.sc-star:focus-visible{outline:2px solid var(--p-accent)}
+
+/* counters and meters */
+.sc-count{text-align:center;color:var(--p-ink-2);font-size:var(--sc-fs-3);font-variant-numeric:tabular-nums}
+.sc-score{font-size:var(--sc-fs-5);font-weight:600;color:var(--p-ink)}
+.sc-timer{font-family:var(--p-mono,monospace);font-size:var(--sc-fs-6);color:var(--p-ink)}
+.sc-meter{position:relative;height:6px;border-radius:999px;background:var(--p-line);overflow:hidden}
+.sc-meter span{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--p-accent);transition:width .3s var(--p-ease,ease)}
+.sc-meter .sc-half{background:var(--sc-learn);opacity:.7}
+
+/* Flashcards: a card that flips. The 3D turn is only on the card, never on anything around the panel. */
+.sc-scene{perspective:1400px}
+.sc-flip{position:relative;width:100%;min-height:clamp(240px,46vh,420px);cursor:pointer;transform-style:preserve-3d;transition:transform .45s var(--p-ease,ease);outline:none;-webkit-user-select:none;user-select:none}
+.sc-flip.sc-instant{transition:none}
+.sc-flip.flipped{transform:rotateY(180deg)}
+.sc-flip:focus-visible .sc-face{border-color:var(--p-accent)}
+.sc-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px 28px;border:1px solid var(--p-line-strong);
+  border-radius:var(--p-radius,8px);background:var(--p-surface);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:auto}
+.sc-face.sc-back{transform:rotateY(180deg)}
+.sc-face-text{max-width:100%;font-size:clamp(18px,2.6vw,28px);line-height:1.4;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-back .sc-face-text{font-weight:400}
+.sc-front .sc-face-text{font-weight:600}
+.sc-face-star{position:absolute;top:8px;right:8px}
+.sc-end{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.sc-end > .sc-btn{width:100%;max-width:320px}
+
+/* Learn and Test questions */
+.sc-q{display:flex;flex-direction:column;gap:12px}
+.sc-test-q{padding:16px;border:1px solid var(--p-line);border-radius:var(--p-radius,8px);background:var(--p-surface)}
+.sc-qcard{position:relative;padding:18px 48px 18px 18px;border:1px solid var(--p-line-strong);border-radius:var(--p-radius,8px);background:var(--p-surface)}
+.sc-test-q .sc-qcard{border:0;padding:0 40px 0 0;background:transparent}
+.sc-qnum{margin:0;font-size:var(--sc-fs-1);color:var(--p-ink-3)}
+.sc-qkind{margin:0 0 6px;font-size:var(--sc-fs-1);text-transform:uppercase;letter-spacing:.06em;color:var(--p-ink-3);font-weight:600}
+.sc-qtext{font-size:var(--sc-fs-5);font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-tf-shown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--p-line-strong);font-size:var(--sc-fs-4);white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-qstar{position:absolute;top:8px;right:8px}
+.sc-test-q .sc-qstar{top:-6px;right:-6px}
+.sc-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.sc-choices.sc-two{grid-template-columns:1fr 1fr}
+.sc-choice{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:56px}
+.sc-choice .sc-n{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--p-line-strong);display:grid;place-items:center;font-size:var(--sc-fs-1);color:var(--p-ink-3)}
+.sc-choice-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-choice.sc-picked{border-color:var(--p-ink);box-shadow:inset 0 0 0 1px var(--p-ink)}
+.sc-choice.sc-was-right,.sc-choice.sc-was-right:disabled{opacity:1;border-color:var(--p-accent);background:var(--p-accent-soft)}
+.sc-choice.sc-was-wrong,.sc-choice.sc-was-wrong:disabled{opacity:1;border-color:var(--p-bad);background:var(--p-bad-soft,transparent)}
+.sc-input{width:100%;min-height:var(--sc-tap);padding:10px 12px;border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small,6px);background:var(--p-bg);
+  color:var(--p-ink);font:inherit;font-size:var(--sc-fs-4)}
+textarea.sc-input{min-height:110px;resize:vertical}
+.sc-input:focus{outline:2px solid var(--p-accent);outline-offset:1px}
+.sc-narrow{max-width:140px}
+.sc-feedback{padding:12px 14px;border-radius:var(--p-radius-small,6px);border:1px solid var(--p-line-strong);display:flex;flex-direction:column;gap:6px}
+.sc-feedback p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-feedback.sc-ok{border-color:var(--p-accent);background:var(--p-accent-soft)}
+.sc-feedback.sc-no{border-color:var(--p-bad);background:var(--p-bad-soft,transparent)}
+.sc-verdict{font-weight:700}
+.sc-ok .sc-verdict{color:var(--p-accent-ink,var(--p-accent))}
+.sc-no .sc-verdict{color:var(--p-bad)}
+.sc-yours{color:var(--p-ink-2)}
+.sc-feedback .sc-row{justify-content:flex-start}
+.sc-submit{padding:8px 0 24px}
+
+/* Match */
+.sc-match{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sc-tile-m{min-height:110px;padding:10px;display:flex;align-items:center;justify-content:center;transition:opacity .25s,border-color .15s,background .15s}
+.sc-tile-m span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:var(--sc-fs-3)}
+.sc-tile-m.sc-picked{border-color:var(--p-accent);background:var(--p-accent-soft)}
+.sc-tile-m.sc-was-wrong{border-color:var(--p-bad);background:var(--p-bad-soft,transparent)}
+.sc-tile-m.sc-gone{opacity:0;pointer-events:none}
+@media (max-width:560px){ .sc-match{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px} .sc-tile-m{min-height:92px;padding:6px} .sc-tile-m span{font-size:var(--sc-fs-1)} }
+
+@media (prefers-reduced-motion:reduce){
+  .sc-flip,.sc-meter span,.sc-tile-m{transition:none}
+}
