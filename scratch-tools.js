@@ -36,50 +36,78 @@
     b.appendChild(cross()); b.addEventListener('click', fn); return b;
   }
   /* Both tools can be moved (Amil, Dec 15: "Make the periodic table and calculator moveable too"): drag the bar
-     along the top of either one. Each keeps its spot on this device, as a shift from where it opens; a double tap
-     on the bar puts it back. The calculator stays on the paper. The periodic table is as big as the paper, so it
-     may be pushed partly past the paper's edges to show the paper under it; GRAB px of it, bar included, always
-     stay on the paper so it can be dragged back. mover() adds the bar and returns fit(), to call after the tool
-     opens or the paper changes size. */
+     along the top of either one. Both can be made bigger or smaller too (Amil, Dec 15: "Can u make them resizeable
+     too?"): drag the corner at the bottom right. Resizing scales the whole tool, keys, cells and writing alike, so
+     a smaller periodic table still shows every element and a smaller calculator keeps all its keys; its top left
+     stays put. Each keeps its spot and size on this device, as a shift and a scale from where it opens; a double
+     tap on the top bar puts both back. The calculator stays on the paper and only grows while it fits on it. The
+     periodic table is as big as the paper at most, and may be pushed partly past the paper's edges to show the
+     paper under it; GRAB px of it, bar included, always stay on the paper so it can be dragged back. mover() adds
+     the bar and the corner and returns fit(), to call after the tool opens or the paper changes size. */
   var GRAB = 64;
   function mover(box, area, key, spill){
-    var bar = el('div', 'p-st-move');
+    var bar = el('div', 'p-st-move'), corner = el('div', 'p-st-size');
     bar.title = 'Drag to move. Double tap to put it back.';
-    bar.appendChild(el('span', 'p-st-pill'));
+    corner.title = 'Drag to make it bigger or smaller';
+    var pill = el('span', 'p-st-pill');
+    bar.appendChild(pill);
     box.insertBefore(bar, box.firstChild);
-    var kept = load(key, null), at = { x: 0, y: 0 }, drag = null, lastTap = 0;
-    if(kept && isFinite(kept.x) && isFinite(kept.y)){ at = { x: +kept.x, y: +kept.y }; }
+    box.appendChild(corner);
+    var MIN = spill ? 0.4 : 0.55, MAX = spill ? 1 : 1.6;
+    var kept = load(key, null), at = { x: 0, y: 0, s: 1 }, drag = null, lastTap = 0;
+    if(kept && isFinite(kept.x) && isFinite(kept.y)){ at = { x: +kept.x, y: +kept.y, s: isFinite(kept.s) && kept.s > 0 ? +kept.s : 1 }; }
+    function changed(){ return !!(at.x || at.y || at.s !== 1); }
     function fit(){
       if(box.hidden){ return; }
-      box.style.transform = '';                                   /* measure from where it opens */
-      box.classList.toggle('p-st-moved', !!(at.x || at.y));         /* moved, it no longer needs room for the Duo's side strip */
+      box.style.transform = '';                                   /* measure from where it opens, at full size */
+      /* the top bar and the corner stay as easy to grab when the tool is small */
+      var k = 1 / Math.max(MIN, at.s), sizing = drag && drag.what === 'size', top0 = 0;
+      /* a taller bar moves where the calculator opens (it sits at the bottom), so while the corner is dragged keep
+         its top left where it was when the drag began */
+      if(sizing){ bar.style.height = drag.bar; top0 = box.getBoundingClientRect().top; }
+      bar.style.height = at.s < 1 ? Math.round((spill ? 24 : 22) * k) + 'px' : '';
+      if(sizing){ at.y -= box.getBoundingClientRect().top - top0; }
+      pill.style.transform = corner.style.transform = at.s < 1 ? 'scale(' + k.toFixed(3) + ')' : '';
+      box.classList.toggle('p-st-moved', changed());              /* moved, it no longer needs room for the Duo's side strip */
       var b = box.getBoundingClientRect(), a = area.getBoundingClientRect(), h = bar.offsetHeight || 20;
-      if(!a.width || !a.height){ return; }
-      var minX = spill ? a.left + GRAB - b.right : Math.min(0, a.left - b.left), maxX = spill ? a.right - GRAB - b.left : Math.max(0, a.right - b.right);
-      var minY = Math.min(0, a.top - b.top), maxY = spill ? a.bottom - Math.max(h, GRAB) - b.top : a.bottom - b.bottom;
+      if(!a.width || !a.height || !b.width || !b.height){ return; }
+      var most = Math.max(1, Math.min(MAX, a.width / b.width, a.height / b.height));   /* bigger only while it fits */
+      at.s = Math.round(Math.min(Math.max(at.s, MIN), Math.max(MIN, most)) * 100) / 100;
+      var w = b.width * at.s, hh = b.height * at.s;
+      var minX = spill ? a.left + GRAB - (b.left + w) : a.left - b.left, maxX = spill ? a.right - GRAB - b.left : a.right - w - b.left;
+      var minY = Math.min(0, a.top - b.top), maxY = spill ? a.bottom - Math.max(h * at.s, GRAB) - b.top : a.bottom - hh - b.top;
       at.x = Math.round(Math.min(Math.max(at.x, minX), Math.max(minX, maxX)));
       at.y = Math.round(Math.min(Math.max(at.y, minY), Math.max(minY, maxY)));
-      box.classList.toggle('p-st-moved', !!(at.x || at.y));
-      box.style.transform = at.x || at.y ? 'translate(' + at.x + 'px,' + at.y + 'px)' : '';
+      box.classList.toggle('p-st-moved', changed());
+      box.style.transform = changed() ? 'translate(' + at.x + 'px,' + at.y + 'px) scale(' + at.s + ')' : '';
+    }
+    function grab(node, e, what){
+      e.preventDefault(); e.stopPropagation();
+      var r = box.getBoundingClientRect();
+      drag = { id: e.pointerId, what: what, node: node, bar: bar.style.height, sx: e.clientX, sy: e.clientY, x: at.x, y: at.y, s: at.s, w: r.width, h: r.height };
+      try{ node.setPointerCapture(e.pointerId); }catch(x){}
+      box.classList.add('p-st-moving');
     }
     bar.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
       var t = Date.now();
-      if(t - lastTap < 350){ lastTap = 0; drag = null; at = { x: 0, y: 0 }; fit(); store(key, at); return; }
-      lastTap = t;
-      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: at.x, y: at.y };
-      try{ bar.setPointerCapture(e.pointerId); }catch(x){}
-      box.classList.add('p-st-moving');
+      if(t - lastTap < 350){ e.preventDefault(); e.stopPropagation(); lastTap = 0; drag = null; at = { x: 0, y: 0, s: 1 }; fit(); store(key, at); return; }
+      lastTap = t; grab(bar, e, 'move');
     });
-    bar.addEventListener('pointermove', function(e){
+    corner.addEventListener('pointerdown', function(e){ lastTap = 0; grab(corner, e, 'size'); });
+    function follow(e){
       if(!drag || e.pointerId !== drag.id){ return; }
-      at = { x: drag.x + e.clientX - drag.sx, y: drag.y + e.clientY - drag.sy }; fit();
-    });
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if(drag.what === 'move'){ at = { x: drag.x + dx, y: drag.y + dy, s: at.s }; }
+      else{ at = { x: drag.x, y: drag.y, s: drag.s * ((drag.w + dx) / drag.w + (drag.h + dy) / drag.h) / 2 }; }
+      fit();
+    }
     function lift(e){
       if(!drag || e.pointerId !== drag.id){ return; }
       drag = null; box.classList.remove('p-st-moving'); store(key, at);
     }
-    bar.addEventListener('pointerup', lift); bar.addEventListener('pointercancel', lift);
+    [bar, corner].forEach(function(n){
+      n.addEventListener('pointermove', follow); n.addEventListener('pointerup', lift); n.addEventListener('pointercancel', lift);
+    });
     return fit;
   }
 
