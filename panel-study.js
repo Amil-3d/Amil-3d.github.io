@@ -104,20 +104,11 @@
     fetchAll(function(d){
       clear();
       var today = d.tests.filter(function(t){ return t.today && t.on && !t.past; });
-      var due = d.items.reduce(function(n, i){ return n + (i.kind === 'cards' ? i.due : 0); }, 0);
       var c = P.card(body, 'Today');
-      if(!today.length && !due){ line(c, 'p-empty', 'Nothing planned for today.'); }
+      if(!today.length){ line(c, 'p-empty', 'Nothing planned for today.'); }
       else{
         var list = P.rows(c);
         today.forEach(function(t){ P.row(list, t['class'] + ': ' + t.title, t.minutes + ' min', 'Test ' + left(t.days_left) + ', ' + dayText(t.date, true)); });
-        if(due){
-          var li = P.row(list, 'Flashcards due', String(due), '');
-          li.className = 'p-row-with-btn';
-          var wrap = el('div');
-          while(li.firstChild){ wrap.appendChild(li.firstChild); }
-          li.appendChild(wrap);
-          P.button(li, 'Review', 'main', function(){ pick('pinned'); });
-        }
       }
 
       c = P.card(body, 'Tests');
@@ -465,7 +456,7 @@
     var cards = i.kind === 'cards';
     var side = cards ? i.count + ' cards' : (i.total ? i.done + ' of ' + i.total + ' done' : i.mock ? 'mock test' : 'workbook');
     var sub = (wide ? i['class'] + ' · ' : '') + (i.test || 'No test') + (i.test_date ? ' · ' + dayText(i.test_date, true) : '');
-    var meta = cards ? (i.due ? i.due + ' due' : 'none due') + (i.missed ? ' · missed ' + i.missed + (i.missed === 1 ? ' time' : ' times') : '')
+    var meta = cards ? (i.known || 0) + ' of ' + i.count + ' mastered' + (i.missed ? ' · missed ' + i.missed + (i.missed === 1 ? ' time' : ' times') : '')
                      : (i.opened ? 'Last opened ' + P.when(i.opened) : 'Not opened yet');
     var li = P.row(list, i.title, side, sub, meta);
     /* every workbook row says when it is a mock test, and whether it is open, complete or new */
@@ -606,7 +597,6 @@
       clear();
       var pins = d.items.filter(function(i){ return i.pinned; })
         .sort(function(a, b){ return (b.pinned_at || '') < (a.pinned_at || '') ? -1 : 1; });
-      var due = d.items.reduce(function(n, i){ return n + (i.kind === 'cards' ? i.due : 0); }, 0);
       var c = P.card(body, 'Pinned');
       if(!pins.length){
         line(c, 'p-empty', 'Nothing pinned. Tap Pin on a workbook, mock test or card set in the Library to keep it here while you work on it.');
@@ -621,24 +611,22 @@
         });
       }
       c = P.card(body, 'Flashcards');
-      line(c, 'p-note', 'A card you miss comes back today. One you know comes back after 1, 2, 4, 7, then 14 days. Open a set for Flashcards, Learn, Test and Match. You can also text "quiz me".');
-      /* every set with cards due today, so a review is never more than a tap away */
-      var sets = d.items.filter(function(i){ return i.kind === 'cards' && i.due; })
+      line(c, 'p-note', 'Open a set for Flashcards, Learn, Test and Match. You can also text "quiz me".');
+      /* every card set, nearest test first (no due dates: Amil, Dec 15) */
+      var sets = d.items.filter(function(i){ return i.kind === 'cards' && !i.archived; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
-      if(!sets.length){ line(c, 'p-empty', d.items.some(function(i){ return i.kind === 'cards'; }) ? 'No cards due today.' : 'No card sets yet.'); return; }
+      if(!sets.length){ line(c, 'p-empty', 'No card sets yet.'); return; }
       var l = P.rows(c);
       sets.forEach(function(i){
-        var li = P.row(l, i.title, i.due + ' due', i['class'] + (i.test ? ' · ' + i.test : '') + (i.test_date ? ' · ' + dayText(i.test_date, true) : ''));
+        var li = P.row(l, i.title, (i.known || 0) + ' of ' + i.count + ' mastered', i['class'] + (i.test ? ' · ' + i.test : '') + (i.test_date ? ' · ' + dayText(i.test_date, true) : ''));
         var a = el('div', 'p-actions');
-        P.button(a, 'Review due', 'main', function(){ review(i.id, true); });
-        P.button(a, 'Study', '', function(){ review(i.id); });
+        P.button(a, 'Study', 'main', function(){ review(i.id); });
         li.appendChild(a);
       });
     });
   }
-  /* A card set's study page: Flashcards, Learn, Test and Match (study-cards.js, shared with the phone app).
-     due: open straight on the cards due today. */
-  function review(id, due){
+  /* A card set's study page: Flashcards, Learn, Test and Match (study-cards.js, shared with the phone app) */
+  function review(id){
     ++run;
     clear();
     window.StudyCards.open(body, id, {
@@ -647,7 +635,7 @@
       say: function(text, bad){ P.say(text, bad); },
       exit: function(){ pick(view); },
       setLeave: function(fn){ leave = fn; }
-    }, { start: due ? 'due' : '' });
+    });
   }
 
   /* ---------- a workbook, in its sealed frame ---------- */
