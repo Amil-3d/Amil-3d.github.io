@@ -486,7 +486,13 @@ html.p-book-open{overflow:hidden}
   .p-input{font-size:var(--p-fs-4)}   /* 16px, so iOS does not zoom while typing */
   .p-sub{margin:0 -16px;padding:0 16px}
 }
-@media (max-width:480px){ .p-device{display:none} }   /* the device name is under System, so Sign out stays on one line */
+@media (max-width:480px){ .p-device{display:none} }
+/* the closed Duo and other phones: all seven areas in one row, no swiping sideways to reach Settings */
+@media (max-width:699px){
+  .p-tabs{gap:0;justify-content:space-between}
+  .p-tab{padding:0 5px;font-size:var(--p-fs-3)}
+  .p-badge{margin-left:3px;min-width:16px;height:16px;padding:0 4px;line-height:16px}
+}   /* the device name is under System, so Sign out stays on one line */
 
 /* ---------- a desk, and the open Duo (about 890 x 626): the rail on the left, a page header that stays at the top,
    cards in columns. The rail starts at 700px like phone.html's, so the short open Duo keeps its height for the page. ---------- */
