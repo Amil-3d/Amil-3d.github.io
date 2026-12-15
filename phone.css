@@ -240,31 +240,6 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .mail-body.short::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,var(--surface))}
 .link{background:none;border:0;padding:8px 0;color:var(--accent);font-size:var(--fs-sm);min-height:44px}
 
-/* ---------- chat ---------- */
-.chat{display:flex;flex-direction:column;gap:10px;padding:14px var(--pad) 12px;max-width:640px;margin:0 auto}
-.cm{display:flex;flex-direction:column;max-width:84%}
-.cm.you{align-self:flex-end;align-items:flex-end}
-.cm.bot{align-self:flex-start}
-.bubble{padding:9px 13px;font-size:var(--fs-md);line-height:1.4;overflow-wrap:anywhere;border-radius:18px}
-.cm.you .bubble{background:var(--accent);color:var(--on-accent);border-bottom-right-radius:5px;white-space:pre-wrap}
-.cm.bot .bubble{background:var(--surface);border:1px solid var(--hair);border-bottom-left-radius:5px}
-.cm .at{font-family:var(--mono);font-size:var(--fs-xs);color:var(--ink-3);margin:3px 6px 0}
-.typing{align-self:flex-start;display:flex;gap:4px;padding:13px 15px;background:var(--surface);border:1px solid var(--hair);border-radius:18px;border-bottom-left-radius:5px}
-.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);animation:blink 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
-.composer{
-  position:fixed;left:0;right:0;bottom:calc(var(--tabs) + var(--bottom));z-index:15;display:flex;gap:8px;align-items:flex-end;
-  padding:8px var(--pad);background:var(--bg);border-top:1px solid var(--hair);
-}
-.composer textarea{flex:1;max-height:140px;min-height:44px;border-radius:22px;padding:11px 16px;background:var(--surface)}
-.composer .send{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
-.composer .send:disabled{opacity:.35}
-.composer .send svg{width:20px;height:20px}
-.chat-space{height:calc(var(--tabs) + var(--bottom) + 76px)}
-body.typing-now .tabs{display:none}
-body.typing-now .composer{bottom:0;padding-bottom:calc(8px + var(--bottom))}
-
 /* rich text from the bot: built as text, never HTML */
 .rich p{margin:0 0 .55em}.rich p:last-child{margin-bottom:0}
 .rich ul{margin:.2em 0 .55em;padding-left:1.2em}
@@ -295,7 +270,7 @@ body.typing-now .composer{bottom:0;padding-bottom:calc(8px + var(--bottom))}
 
 /* ---------- tabs ---------- */
 .tabs{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
   height:calc(var(--tabs) + var(--bottom));padding-bottom:var(--bottom);background:var(--bg);border-top:1px solid var(--line);
 }
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;
@@ -331,7 +306,6 @@ body.typing-now .composer{bottom:0;padding-bottom:calc(8px + var(--bottom))}
 .toast span{flex:1}
 .toast button{background:none;border:0;color:var(--accent);font-size:var(--fs-sm);font-weight:600;padding:0 4px 0 8px;min-height:44px}
 .toast.bad button{color:#fff;text-decoration:underline}
-body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
 
 /* ---------- sign in ---------- */
 .gate{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--top) + 24px) 24px calc(var(--bottom) + 24px);max-width:440px;margin:0 auto}
@@ -370,7 +344,6 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
   .keys{grid-template-columns:repeat(4,1fr)}
   .dock{max-height:46vh}
   body.docked .page{padding-bottom:calc(var(--tabs) + var(--bottom) + 280px)}
-  .chat{max-width:720px}
   .flash{min-height:36vh}
   .toast{max-width:560px}
 }
@@ -408,11 +381,7 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
   .tab .badge{position:absolute;margin:0;top:6px;left:calc(50% + 6px)}
   .dock{left:var(--rail);bottom:0;padding-bottom:calc(12px + var(--bottom));max-height:58vh}
   body.docked .page{padding-bottom:calc(var(--bottom) + 300px)}
-  .composer{left:var(--rail);bottom:0;padding:8px max(20px,calc((100vw - var(--rail) - 720px) / 2)) calc(8px + var(--bottom))}
-  .chat-space{height:calc(var(--bottom) + 76px)}
   .toast{left:calc(var(--rail) + 20px);right:20px;bottom:calc(var(--bottom) + 16px)}
-  body.chat-open .toast{bottom:calc(var(--bottom) + 84px)}
-  body.typing-now .tabs{display:grid}
   .scrim{left:var(--rail)}
   .sheet{left:calc(var(--rail) + max(0px,(100vw - var(--rail) - 620px) / 2));right:max(0px,(100vw - var(--rail) - 620px) / 2);
     max-height:92vh;max-height:92dvh;border-left:1px solid var(--line);border-right:1px solid var(--line)}
@@ -420,7 +389,6 @@ body.chat-open .toast{bottom:calc(var(--tabs) + var(--bottom) + 80px)}
 
 /* ===== Home extras, Study, Notes and Scratch ===== */
 /* Home: the Now view's recent texts are already in Messages, so the phone leaves them out (the full panel shows them) */
-.home-now .pu-col:last-child > div:last-child{display:none}
 /* Scratch: the paper fills the space between the top bar and the tabs (top is set from the bar's height) */
 .scr-sheet{position:fixed;left:0;right:0;top:64px;bottom:calc(var(--tabs) + var(--bottom));display:flex;flex-direction:column;background:var(--bg);z-index:5}
 .scr-sheet>.p-scr-wrap{flex:1;min-height:0}

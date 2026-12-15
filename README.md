@@ -79,11 +79,12 @@ tabs under a page header that stays at the top. A button's result shows in that 
 Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
-- `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: five tabs and More
-  at the bottom (Home, Day, Study, Notes, Mail, More; Chat, Scratch, Money, the morning report, flashcards, a new idea
-  and the switches are in More), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
+- `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: four tabs and More
+  at the bottom (Home, Day, Study, Notes, More; Mail, Money, the morning report, flashcards, a new idea and the switches
+  are in More, with the drafts count on More; scratch paper is a row in Study). No chat on the phone: texting does the
+  same, so Home has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
   and to-dos under Next due, a row for drafts or cards only when something is waiting, and one money row. Same login,
-  same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Settings, Files,
+  same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat, Settings, Files,
   the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to `--fs-2xl` in
   `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).

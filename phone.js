@@ -23,7 +23,6 @@
   var PATHS = {
     home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
     day: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
-    chat: 'M4 5h16v11H9l-5 4z',
     mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
     more: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     back: 'M15 5l-7 7 7 7',
@@ -255,12 +254,12 @@
   }
 
   /* ---------- the router ---------- */
-  /* Five tabs and More (Dec 14: eight tabs were too many for a thumb). Chat, Scratch, Money, the morning report,
-     flashcards, a new idea and the switches are one tap into More. */
-  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['mail', 'Mail'], ['more', 'More']];
+  /* Four tabs and More (Dec 15). Mail, Money, the morning report, flashcards, a new idea and the switches are one tap
+     into More; scratch paper is in Study. No chat on the phone: texting does the same. */
+  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1 };
-  var FILL = { chat: 1, scratch: 1 };   /* pages that fill the space between the bars themselves */
+  var FILL = { scratch: 1 };   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
@@ -276,11 +275,7 @@
     var p = PAGES[name], mine = ++state.run;
     state.route = name;
     state.shownAt = Date.now();
-    document.body.classList.toggle('chat-open', name === 'chat');
     document.body.classList.toggle('scratch-open', name === 'scratch');
-    document.body.classList.remove('typing-now');
-    var old = document.querySelector('.composer');
-    if(old){ old.remove(); }
     $('title').textContent = typeof p.title === 'function' ? p.title() : p.title;
     $('back').hidden = !p.back;
     $('back').onclick = function(){ go(p.back); };
@@ -291,7 +286,7 @@
     view.textContent = '';
     view.className = 'page' + (FILL[name] ? ' full' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
-    var root = add(view, el('div', name === 'chat' ? '' : 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
+    var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     window.scrollTo(0, 0);
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
@@ -322,7 +317,7 @@
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
-    if(Date.now() - state.shownAt < 60000 || /^(chat|cards|idea|study|notes|scratch)$/.test(state.route)){ return; }
+    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } });
   });
 
@@ -351,7 +346,7 @@
        due, finals, what the assistant is doing and quick actions. Its recent texts are hidden here (phone.css):
        they are in Messages already. */
     var dayBox = el('div', 'stack home-day');
-    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, openChat: function(){ go('chat'); } }); }
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, noChat: true }); }
     else{ root.appendChild(dayBox); }
     /* only what needs him: drafts waiting and cards due show as rows when there are any; money is one row */
     var needs = add(root, el('ul', 'list menu home-needs')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
@@ -391,7 +386,7 @@
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
-      setBadge('mail', n);
+      setBadge('more', n);
       if(n){ need(n === 1 ? 'Draft waiting on your yes' : 'Drafts waiting on your yes', String(n), 'mail'); }
     }).catch(function(){});
 
@@ -598,69 +593,9 @@
   }
 
   /* =====================================================================
-     Chat: the same as texting him
-     ===================================================================== */
-  page('chat', 'Chat', 'more', function(root, alive){
-    var timer = null, shown = -1, list = add(root, el('div', 'chat')).lastChild;
-    list.setAttribute('aria-live', 'polite');
-    list.appendChild(el('p', 'empty center', 'Loading…'));
-    var typing = add(el('div', 'typing'), el('i'), el('i'), el('i'));
-    var spacer = add(root, el('div', 'chat-space')).lastChild;
-    var form = el('form', 'composer'), input = el('textarea', 'input'), go = el('button', 'send');
-    input.rows = 1; input.placeholder = 'Message'; input.setAttribute('aria-label', 'Message to the Assistant'); input.enterKeyHint = 'send';
-    go.type = 'submit'; go.setAttribute('aria-label', 'Send'); go.appendChild(icon('send'));
-    add(form, input, go);
-    document.body.appendChild(form);
-    state.leave = function(){ clearTimeout(timer); };
-    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight + 2) + 'px'; }
-    input.addEventListener('input', grow);
-    input.addEventListener('focus', function(){ document.body.classList.add('typing-now'); setTimeout(bottom, 300); });
-    input.addEventListener('blur', function(){ setTimeout(function(){ document.body.classList.remove('typing-now'); }, 120); });
-    function bottom(){ spacer.scrollIntoView({ block: 'end' }); }
-    function draw(messages, busy){
-      if(messages.length !== shown){
-        list.textContent = '';
-        if(!messages.length){ list.appendChild(el('p', 'empty center', 'Same as texting me. A yes here counts as your yes.')); }
-        messages.forEach(function(m){
-          var you = m.who === 'you', row = el('div', 'cm ' + (you ? 'you' : 'bot')), bubble = el('div', 'bubble');
-          if(you){ bubble.textContent = m.text; } else { bubble.appendChild(rich(m.text, false)); }
-          add(list, add(row, bubble, el('div', 'at', when(m.at))));
-        });
-        shown = messages.length;
-      }
-      if(busy){ list.appendChild(typing); } else if(typing.parentNode){ typing.remove(); }
-      go.disabled = !!busy;
-      bottom();
-      clearTimeout(timer);
-      if(busy){ timer = setTimeout(look, 2500); }
-    }
-    function look(){
-      if(!alive()){ return; }
-      ask('/panel/chat').then(function(r){
-        if(!alive()){ return; }
-        if(r.status !== 200){ toast('The chat could not be read just now.', true); return; }
-        draw(r.body.messages, r.body.busy);
-      }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
-    }
-    function send(){
-      var text = input.value.trim();
-      if(!text || go.disabled){ return; }
-      press('chat_send', { text: text }, go).then(function(r){
-        if(r.status !== 200){ return; }
-        if(r.body.started === false){ toast(r.body.why || 'That did not send.', true); return; }
-        input.value = ''; grow();
-        draw(r.body.messages, true);
-      }).catch(function(){});
-    }
-    form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
-    input.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(hover: hover)').matches){ e.preventDefault(); send(); } });
-    look();
-  }, 'more');
-
-  /* =====================================================================
      Mail: drafts waiting on his yes
      ===================================================================== */
-  page('mail', 'Waiting on you', 'mail', function(root, alive){
+  page('mail', 'Waiting on you', 'more', function(root, alive){
     var timer = null;
     state.leave = function(){ clearTimeout(timer); };
     skeleton(root, 2);
@@ -670,7 +605,7 @@
         root.textContent = '';
         if(r.status !== 200){ unread(root); return; }
         var w = r.body;
-        setBadge('mail', w.waiting.length);
+        setBadge('more', w.waiting.length);
         if(w.paused){ root.appendChild(el('p', 'note', 'Paused: nothing can be sent or redone until you turn it back on under More.')); }
         if(!w.waiting.length){ add(card(root), el('p', 'mid', 'All clear'), el('p', 'note', 'No drafts waiting on your yes.')); }
         w.waiting.forEach(function(d){ draft(root, d, w.paused, show); });
@@ -695,7 +630,7 @@
       }).catch(function(e){ if(alive()){ failed(root, e); } });
     }
     show();
-  });
+  }, 'more');
   function draft(root, d, paused, again){
     var c = card(root, d.where + ' draft');
     add(c, el('div', 'mail-to', 'To ' + d.to + (d.cc ? ' · cc ' + d.cc : '')), el('div', 'mail-subject', d.subject || '(no subject)'));
@@ -766,8 +701,7 @@
       return s;
     }
     m = add(root, el('ul', 'list menu')).lastChild;
-    item('chat', 'Chat', 'The same as texting me', function(){ go('chat'); });
-    item('scratch', 'Scratch paper', 'Kept on this phone', function(){ go('scratch'); });
+    var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     var cards = item('cards', 'Flashcards', 'Review what is due', function(){ go('cards'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     m = add(root, el('ul', 'list menu')).lastChild;
@@ -778,7 +712,7 @@
     m = add(root, el('ul', 'list menu')).lastChild;
     var openPanel = el('a', 'item plain');
     openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, study library, Ideas board, Misc, budgets')), icon('chev', 'chev'))));
+    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Chat, settings, study library, Ideas board, files')), icon('chev', 'chev'))));
     item('theme', 'Light or dark', '', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
       var next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';   /* black unless he picked light */
@@ -793,6 +727,12 @@
       if(!alive() || r.status !== 200){ return; }
       var due = cardsDue(r.body);
       cards.textContent = due ? due + ' due' : '';
+    }).catch(function(){});
+    ask('/panel/waiting').then(function(r){
+      if(!alive() || r.status !== 200){ return; }
+      var n = r.body.waiting.length;
+      mail.textContent = n ? n + ' waiting' : '';
+      setBadge('more', n);
     }).catch(function(){});
   });
 
@@ -905,6 +845,10 @@
       fb.addEventListener('click', function(){ go('cards'); });
       add(fc, add(el('li'), add(fb, icon('cards', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Flashcards'), el('div', 'item-sub', due ? 'Tap to review' : 'Nothing due')),
         due ? el('span', 'count', String(due)) : null, icon('chev', 'chev'))));
+      var sb = el('button', 'item');
+      sb.type = 'button';
+      sb.addEventListener('click', function(){ go('scratch'); });
+      add(fc, add(el('li'), add(sb, icon('scratch', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Scratch paper'), el('div', 'item-sub', 'Kept on this phone')), icon('chev', 'chev'))));
       var books = items.filter(function(i){ return i.kind !== 'cards'; });
       var names = [];
       books.concat(stored).forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
@@ -925,7 +869,7 @@
         mine = mine.filter(function(i){ return studyTest === null || (i.test || '') === studyTest; });
       }
       if(!books.length && !stored.length){
-        card(root, 'Workbooks').appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.'));
+        card(root, 'Workbooks').appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text.'));
         return;
       }
       var gone = stored.filter(function(i){ return !studyClass || i['class'] === studyClass; })
@@ -1078,7 +1022,7 @@
   });
 
   /* ---------- Scratch: scratch paper on its own, kept on this phone ---------- */
-  page('scratch', 'Scratch', 'more', function(root){
+  page('scratch', 'Scratch', 'study', function(root){
     root.className = 'scr-sheet';
     var top = document.querySelector('.top');
     function place(){ if(top && window.innerWidth < 700){ root.style.top = top.getBoundingClientRect().bottom + 'px'; } else { root.style.top = ''; } }
@@ -1088,7 +1032,7 @@
     window.addEventListener('resize', placeSoon);
     window.Scratch.sheet(root, 'phone');
     state.leave = function(){ window.removeEventListener('resize', placeSoon); };
-  }, 'more');
+  }, 'study');
 
   /* ---------- Flashcards ---------- */
   page('cards', 'Flashcards', 'study', function(root, alive){
@@ -1264,8 +1208,6 @@
   function signedOut(message){
     Login.forget();
     closeSheet();
-    var composer = document.querySelector('.composer');
-    if(composer){ composer.remove(); }
     $('app').hidden = true;
     $('gate').hidden = false;
     form.reset();
@@ -1365,7 +1307,7 @@
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
-      ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('mail', r.body.waiting.length); } }).catch(function(){});
+      ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('more', r.body.waiting.length); } }).catch(function(){});
     }).catch(function(e){
       if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
