@@ -20,7 +20,8 @@
      host.say(text, bad)       a short line on the page's toast
      host.exit()               leave the set (back to the list)
      host.setLeave(fn or null) what to run if he leaves the page mid-way (it saves)
-     options.start             'due' opens Flashcards on the cards due today */
+     host.ownBack              true when the page's own top bar has Back, so the set page adds none
+   Cards have no due dates (Amil, Dec 15): he puts study on his own to-do list. */
 (function(){
   'use strict';
 
@@ -175,9 +176,8 @@
   }
 
   /* ---------- the page ---------- */
-  function open(root, setId, host, start){
+  function open(root, setId, host){
     var o = options(), set = null, stars = null, keys = null, live = 0, saver = null;
-    start = start || {};
 
     function stopKeys(){ if(keys){ document.removeEventListener('keydown', keys); keys = null; } }
     function onKeys(fn){
@@ -201,6 +201,7 @@
       root.textContent = '';
       var w = add(root, el('div', 'sc')).lastChild;
       var top = add(w, el('div', 'sc-top')).lastChild;
+      if(!back && host.ownBack){ top.hidden = true; }
       btn(top, back ? '‹ ' + set.title : '‹ Back', 'sc-exit', function(){
         if(saver){ var go = saver; saver = null; go(); }
         if(back){ home(); } else{ stopKeys(); if(stars){ stars.flush(); } host.setLeave(null); host.exit(); }
@@ -253,22 +254,16 @@
       });
 
       /* the ways to study */
-      var due = set.cards.filter(function(c){ return c.due; }).length;
       var modes = add(w, el('div', 'sc-modes')).lastChild;
       function tile(name, sub, run, off){
         var b = btn(modes, '', 'sc-tile', run);
         add(b, el('strong', '', name), el('span', '', sub));
         if(off){ b.disabled = true; b.title = off; }
       }
-      tile('Flashcards', 'Flip and sort', function(){ flashcards(false); });
+      tile('Flashcards', 'Flip and sort', flashcards);
       tile('Learn', 'Until you know each one', learn);
       tile('Test', 'A graded practice test', testSetup);
       tile('Match', set.best_match ? 'Best ' + clock(set.best_match) : 'Race the clock', match, set.cards.length < 2 ? 'Match needs 2 cards' : '');
-      if(due){
-        var dueRow = add(w, el('div', 'sc-due')).lastChild;
-        add(dueRow, el('span', '', plural(due, 'card') + ' due today for spaced review'));
-        btn(dueRow, 'Review due', 'sc-main', function(){ flashcards(true); });
-      }
 
       /* options, kept on this device */
       var opts = add(w, el('div', 'sc-opts')).lastChild;
@@ -293,19 +288,15 @@
           add(li, el('div', 'sc-term-q', c.q), el('div', 'sc-term-a', c.a), starButton(c, stars));
         });
       });
-      if(start.start === 'due' && due){ start = {}; flashcards(true); }
-      start = {};
     }
 
     /* ---------- Flashcards ---------- */
-    function flashcards(dueOnly){
-      var rec = Recorder(set, host, dueOnly ? 'review' : 'flashcards');
-      var deck = dueOnly ? set.cards.filter(function(c){ return c.due; }) : pool();
-      if(dueOnly){ deck.sort(function(a, b){ return b.miss - a.miss || a.i - b.i; }); }
-      else if(o.shuffle){ deck = shuffle(deck); }
-      var track = dueOnly || o.track, at = 0, flipped = false, know = [], learning = [];
+    function flashcards(){
+      var rec = Recorder(set, host, 'flashcards');
+      var deck = o.shuffle ? shuffle(pool()) : pool();
+      var track = o.track, at = 0, flipped = false, know = [], learning = [];
       leaving(function(){ rec.flush(); });
-      var w = frame(dueOnly ? 'Spaced review' : 'Flashcards', true);
+      var w = frame('Flashcards', true);
       var count = add(w, el('div', 'sc-count')).lastChild;
       var meter = add(w, el('div', 'sc-meter')).lastChild;
       var fill = add(meter, el('span')).lastChild;
@@ -321,16 +312,14 @@
       var row = add(w, el('div', 'sc-row')).lastChild;
       var tools = add(w, el('div', 'sc-tools')).lastChild;
       var starBtn = null, starSlot = add(front, el('div', 'sc-face-star')).lastChild, starSlot2 = add(back, el('div', 'sc-face-star')).lastChild;
-      if(!dueOnly){
-        var tr = btn(tools, 'Track progress', 'sc-chip', function(){
+      var tr = btn(tools, 'Track progress', 'sc-chip', function(){
           track = o.track = !o.track; keepOptions(o);
           tr.setAttribute('aria-pressed', track ? 'true' : 'false');
           hint.textContent = hintFor(track);
           buttons();
         });
         tr.setAttribute('aria-pressed', track ? 'true' : 'false');
-        btn(tools, 'Shuffle', 'sc-chip', function(){ deck = deck.slice(0, at).concat(shuffle(deck.slice(at))); show(); });
-      }
+      btn(tools, 'Shuffle', 'sc-chip', function(){ deck = deck.slice(0, at).concat(shuffle(deck.slice(at))); show(); });
       btn(tools, 'Start over', 'sc-chip quiet', function(){ at = 0; know = []; learning = []; show(); });
 
       function setFlip(on){ flipped = on; flip.classList.toggle('flipped', on); flip.setAttribute('aria-label', on ? 'Answer side. Tap to see the question.' : 'Question side. Tap to see the answer.'); }
@@ -389,7 +378,7 @@
         count.textContent = track ? 'Done: you know ' + know.length + ', still learning ' + learning.length + '.' : 'That was every card.';
         var end = add(row, el('div', 'sc-end')).lastChild;
         if(track && learning.length){
-          add(end, el('p', 'sc-note', dueOnly ? 'The ones you are still learning are due again today.' : 'Go again with just the ' + plural(learning.length, 'card') + ' you are still learning.'));
+          add(end, el('p', 'sc-note', 'Go again with just the ' + plural(learning.length, 'card') + ' you are still learning.'));
           btn(end, 'Keep reviewing ' + learning.length, 'sc-main', function(){ deck = o.shuffle ? shuffle(learning) : learning; at = 0; know = []; learning = []; show(); });
         }
         btn(end, 'Learn mode', '', learn);
@@ -492,7 +481,7 @@
         stageBox.textContent = '';
         var missed = deck.filter(function(c){ return missedNow[c.i]; });
         add(stageBox, el('p', 'sc-big', 'You learned the whole set.'));
-        add(stageBox, el('p', 'sc-note', missed.length ? plural(missed.length, 'card') + ' took more than one try; they come back sooner in your spaced review.' : 'Every card right the first time.'));
+        add(stageBox, el('p', 'sc-note', missed.length ? plural(missed.length, 'card') + ' took more than one try.' : 'Every card right the first time.'));
         var row = add(stageBox, el('div', 'sc-row')).lastChild;
         btn(row, 'Learn again', '', learn);
         btn(row, 'Take a test', 'sc-main', testSetup);

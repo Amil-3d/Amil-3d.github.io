@@ -353,7 +353,7 @@
     pinBox.hidden = true;
     if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: under, noChat: true }); }
     else{ root.appendChild(under); }
-    /* only what needs him: drafts waiting and cards due show as rows when there are any; money is one row */
+    /* only what needs him: drafts waiting show as a row when there are any; money is one row */
     var needs = add(root, el('ul', 'list menu home-needs')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
     needs.hidden = true;
     skeleton(dayBox);
@@ -397,8 +397,6 @@
 
     ask('/panel/study').then(function(r){
       if(!alive() || r.status !== 200){ return; }
-      var due = cardsDue(r.body);
-      if(due){ need('Flashcards due', String(due), 'cards'); }
       var pins = pinsOf(r.body);
       if(pins.length){ pinBox.hidden = false; pinnedCard(pinBox, pins); }
     }).catch(function(){});
@@ -423,10 +421,6 @@
     var c = card(parent, 'Pinned · ' + pins.length), l = add(c, el('ul', 'list')).lastChild;
     pins.forEach(function(i){ bookRow(l, i, true); });
     return c.parentNode;
-  }
-  /* cards due across every set that is not archived, as /panel/study counts them */
-  function cardsDue(body){
-    return (body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
   }
   function linkButton(parent, text, onTap){
     var b = el('button', 'link', text);
@@ -720,7 +714,7 @@
     }
     m = add(root, el('ul', 'list menu')).lastChild;
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
-    var cards = item('cards', 'Flashcards', 'Study and review your sets', function(){ go('cards'); });
+    item('cards', 'Flashcards', 'Study your card sets', function(){ go('cards'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('money', 'Money', 'Left now, budget, purchases', function(){ go('money'); });
@@ -755,11 +749,6 @@
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
-    ask('/panel/study').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
-      var due = cardsDue(r.body);
-      cards.textContent = due ? due + ' due' : '';
-    }).catch(function(){});
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
@@ -839,7 +828,7 @@
      in the same sealed frame as the panel's, with scratch paper beside or under it.
      ===================================================================== */
   var studyClass = null;
-  /* Study: today's sessions and the cards due on top, then the workbooks split the way the panel's Library splits them:
+  /* Study: today's sessions and the flashcards row on top, then the workbooks split the way the panel's Library splits them:
      Open, New and Finished (only the ones with something in them), with the class (and, inside a class, the test)
      picked by chips, and the Archive last. Each workbook's ⋯ marks it finished or archives it, with Undo, the same
      buttons the panel uses. */
@@ -864,7 +853,8 @@
       var all = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       /* archived items are put away: only the Archive card shows them */
       var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
-      var due = cardsDue(r.body), pins = pinsOf(r.body);
+      var pins = pinsOf(r.body);
+      var sets = items.filter(function(i){ return i.kind === 'cards'; }).length;
       /* in two columns the tall Pinned card takes the left side, with Study today and the two rows under it on the
          right, each stretched to fill ("beside"), so no hole is left next to it (Amil, Dec 15: "This blank space is
          a little off putting") */
@@ -880,8 +870,8 @@
       var fc = add(root, el('ul', 'list menu' + (pins.length ? ' beside' : ''))).lastChild, fb = el('button', 'item');
       fb.type = 'button';
       fb.addEventListener('click', function(){ go('cards'); });
-      add(fc, add(el('li'), add(fb, icon('cards', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Flashcards'), el('div', 'item-sub', due ? 'Tap to review' : 'Nothing due')),
-        due ? el('span', 'count', String(due)) : null, icon('chev', 'chev'))));
+      add(fc, add(el('li'), add(fb, icon('cards', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Flashcards'), el('div', 'item-sub', sets ? plural(sets, 'set') : 'No sets yet')),
+        icon('chev', 'chev'))));
       var sb = el('button', 'item');
       sb.type = 'button';
       sb.addEventListener('click', function(){ go('scratch'); });
@@ -1080,40 +1070,32 @@
   }, 'study');
 
   /* ---------- Flashcards ---------- */
-  /* Sets due today first (Review due, or tap to study), then every set; a set opens its study page: Flashcards, Learn,
+  /* Every card set, nearest test first (no due dates: Amil, Dec 15); a set opens its study page: Flashcards, Learn,
      Test and Match (study-cards.js, the same page the panel shows). */
   page('cards', 'Flashcards', 'study', function(root, alive){
-    if(state.openSet){ var asked = state.openSet; state.openSet = null; study(root, asked, false); return; }   /* a set tapped on Study */
+    if(state.openSet){ var asked = state.openSet; state.openSet = null; study(root, asked); return; }   /* a set tapped on Study */
     skeleton(root, 2);
     ask('/panel/study').then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
       if(r.status !== 200){ unread(root); return; }
-      var items = (r.body.items || []).filter(function(i){ return !i.archived; });
-      var all = items.filter(function(i){ return i.kind === 'cards'; })
+      var all = (r.body.items || []).filter(function(i){ return i.kind === 'cards' && !i.archived; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
-      var sets = all.filter(function(i){ return i.due; });
       if(!all.length){
         add(card(root), el('p', 'mid', 'No card sets yet'), el('p', 'note', 'Card sets you export to the study library land here.'));
         return;
       }
-      function list(c, these, due){
-        var ul = add(c, el('ul', 'list')).lastChild;
-        these.forEach(function(i){
-          var b = el('button', 'item');
-          b.type = 'button';
-          b.addEventListener('click', function(){ study(root, i.id, due); });
-          var sub = [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' \u00b7 ');
-          var side = due ? String(i.due) : (i.known || 0) + '/' + i.count;
-          add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', side), icon('chev', 'chev'))));
-        });
-      }
-      if(sets.length){ list(card(root, 'Due today'), sets, true); }
-      else{ add(card(root), el('p', 'mid', 'Nothing due'), el('p', 'note', 'No cards are due today. Open a set to study it any way you like, or text "quiz me".')); }
-      list(card(root, 'All sets \u00b7 mastered / cards'), all, false);
+      var ul = add(card(root, 'Your sets \u00b7 mastered / cards'), el('ul', 'list')).lastChild;
+      all.forEach(function(i){
+        var b = el('button', 'item');
+        b.type = 'button';
+        b.addEventListener('click', function(){ study(root, i.id); });
+        var sub = [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' \u00b7 ');
+        add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', (i.known || 0) + '/' + i.count), icon('chev', 'chev'))));
+      });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
-  function study(root, id, due){
+  function study(root, id){
     window.scrollTo(0, 0);
     $('back').onclick = function(){ render(); };   /* back to the sets; leaving saves what was studied */
     window.StudyCards.open(root, id, {
@@ -1121,8 +1103,9 @@
       press: function(name, args){ return press(name, args); },
       say: function(text, bad){ toast(text, bad); },
       exit: function(){ render(); },
-      setLeave: function(fn){ state.leave = fn; }
-    }, { start: due ? 'due' : '' });
+      setLeave: function(fn){ state.leave = fn; },
+      ownBack: true            /* the phone's top bar already has Back, so the set page does not add a second one */
+    });
   }
 
   /* ---------- New idea ---------- */

@@ -47,7 +47,6 @@
 .sc-tile strong{font-size:var(--sc-fs-4)}
 .sc-tile span{color:var(--p-ink-3);font-size:var(--sc-fs-1)}
 .sc-tile:hover:not(:disabled){border-color:var(--p-accent)}
-.sc-due{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px dashed var(--p-accent);border-radius:var(--p-radius,8px);background:var(--p-accent-soft)}
 
 /* the terms */
 .sc-terms{list-style:none;margin:0;padding:0;border:1px solid var(--p-line);border-radius:var(--p-radius,8px);background:var(--p-surface)}
