@@ -106,7 +106,7 @@ window.Pulse = (function(){
   /* ------------------------------------------------------------------
      mount(root, opts): draws the view into root and keeps it live.
      opts.ask(path) and opts.press(name, args, btn) are the page's own (they handle the login).
-     opts.openChat() opens the page's chat; opts.openDay() its day view; opts.wide uses two columns on a desk.
+     opts.openChat() opens the page's chat (opts.noChat: a page with no chat, so no Recent texts and no asking buttons); opts.openDay() its day view; opts.wide uses two columns on a desk.
      opts.compact keeps it short (the phone's Home). opts.after (an element) goes right under Next due, so the
      page's own most-used cards (the phone's tracker and to-dos) come before the longer lists. Returns a stop() function.
      ------------------------------------------------------------------ */
@@ -283,6 +283,7 @@ window.Pulse = (function(){
     /* ---------- recent texts ---------- */
     function texts(list){
       slots.texts.textContent = '';
+      if(opts.noChat){ return; }
       var c = card(slots.texts, 'Recent texts', 5, opts.openChat ? ['Chat', opts.openChat] : null);
       if(!Array.isArray(list)){ add(c, el('p', 'pu-empty', 'Your texts could not be read just now.')); return; }
       if(!list.length){ add(c, el('p', 'pu-empty', 'No texts yet.')); return; }
@@ -310,8 +311,10 @@ window.Pulse = (function(){
           }).catch(function(){ tell('The bot did not answer.', true); });
         };
       }
-      act('What is due tonight?', 'main', askIt('What is due tonight, and what should I do first?'));
-      act('Plan my next 3 hours', '', askIt('Plan my next 3 hours around what is due soonest.'));
+      if(!opts.noChat){
+        act('What is due tonight?', 'main', askIt('What is due tonight, and what should I do first?'));
+        act('Plan my next 3 hours', '', askIt('Plan my next 3 hours around what is due soonest.'));
+      }
       act('Add a to-do', '', function(){ form.hidden = !form.hidden; if(!form.hidden){ input.focus(); } });
       var hb = d && d.heartbeat, snoozed = hb && !hb.error && hb.snoozed_until;
       function snooze(hours){

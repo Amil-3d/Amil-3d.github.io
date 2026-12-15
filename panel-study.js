@@ -7,8 +7,7 @@
    and cannot reach the network. It can only send this page a message with its progress, which this
    page checks and saves through a button. */
 (function(){
-  var P = window.Panel, el = P.el, Login = window.AssistantLogin;
-  var VIEWS = [['plan', 'Schedule'], ['library', 'Library'], ['pinned', 'Pinned'], ['archive', 'Archive']];
+  var P = window.Panel, el = P.el, twice = P.twice, toggle = P.toggle, Login = window.AssistantLogin;
   /* what a library item is: a workbook, a mock or practice test (a workbook the bot marks as one), or a card set */
   var SORTS = [['workbook', 'Workbooks'], ['mock', 'Mock tests'], ['cards', 'Cards']];
   function sortOf(i){ return i.kind === 'cards' ? 'cards' : i.mock ? 'mock' : 'workbook'; }
@@ -48,16 +47,6 @@
     P.say(good || r.body.said || '');
     return true;
   }
-  function twice(parent, text, again, kind, onSure){
-    var armed = 0;
-    var b = P.button(parent, text, kind, function(){
-      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
-      armed = Date.now();
-      b.textContent = again;
-      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
-    });
-    return b;
-  }
   function field(parent, label, type, value){
     parent.appendChild(el('label', 'p-label', label));
     var input = el(type === 'area' ? 'textarea' : 'input', 'p-input' + (type === 'area' ? ' p-area p-area-short' : ''));
@@ -79,17 +68,6 @@
     });
     parent.appendChild(s);
     return s;
-  }
-  function toggle(parent, on, label, onChange){
-    var b = el('button', 'p-switch');
-    b.type = 'button';
-    b.setAttribute('role', 'switch');
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
-    b.setAttribute('aria-label', label);
-    b.appendChild(el('span', 'p-switch-knob'));
-    b.addEventListener('click', function(){ onChange(!on, b); });
-    parent.appendChild(b);
-    return b;
   }
   function range(from, to){ var out = []; for(var i = from; i <= to; i++){ out.push(i); } return out; }
   function clear(){
@@ -146,7 +124,7 @@
       var coming = d.tests.filter(function(t){ return !t.past; });
       if(!coming.length){ line(c, 'p-empty', 'No tests yet. Check Canvas below, or add one.'); }
       else{
-        line(c, 'p-note', 'Study days count back from each test. Change anything; Canvas never overwrites what you changed.');
+        line(c, 'p-note', 'Study days count back from each test. Canvas never overwrites what you change.');
         list = P.rows(c);
         coming.forEach(function(t){ testRow(list, t, d); });
       }
@@ -253,7 +231,7 @@
       line(c, 'p-empty', 'Not set up yet. Once the Claude app task exists and its two settings are on Render, a test gets a "make a workbook" box here. Until then, add files under Library.');
       return;
     }
-    line(c, 'p-note', 'Made in the Claude app on your subscription, not by the bot. Open a test above to ask. Up to ' + d.offload.most + ' a day.');
+    line(c, 'p-note', 'Made in the Claude app. Open a test above to ask; up to ' + d.offload.most + ' a day.');
     if(!d.offload.asks.length){ line(c, 'p-empty', 'Nothing asked yet.'); return; }
     var list = P.rows(c);
     d.offload.asks.forEach(function(k){
@@ -604,7 +582,7 @@
         line(c, 'p-empty', 'Nothing archived. Use Archive in the ⋯ menu on a workbook or card set to put it away here; Restore brings it back.');
         return;
       }
-      line(c, 'p-note', 'Put away out of the Library, Pinned and "quiz me". Progress is kept. Restore puts one back where it was.');
+      line(c, 'p-note', 'Out of the Library, Pinned and "quiz me", with progress kept.');
       var names = [];
       d.archived.forEach(function(i){ if(names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return String(a).toLowerCase() < String(b).toLowerCase() ? -1 : 1; });
@@ -634,8 +612,7 @@
         line(c, 'p-empty', 'Nothing pinned. Tap Pin on a workbook, mock test or card set in the Library to keep it here while you work on it.');
       }
       else{
-        line(c, 'p-note', 'What you are working on now, newest pin first.');
-        SORTS.forEach(function(k){
+          SORTS.forEach(function(k){
           var these = pins.filter(function(i){ return sortOf(i) === k[0]; });
           if(!these.length){ return; }
           c.appendChild(el('p', 'p-label p-book-kind', k[1] + ' · ' + these.length));
@@ -823,32 +800,22 @@
   }
 
   /* ---------- the section ---------- */
-  var SHOW = { plan: showPlan, library: showLibrary, pinned: showPinned, archive: showArchive }, nav = null;
+  var SHOW = { plan: showPlan, library: showLibrary, pinned: showPinned, archive: showArchive };
+  /* Another view is a new address (the shell draws it); the same view is drawn again in place */
   function pick(v){
-    view = v;
-    try{ history.replaceState(null, '', '#study/' + view); }catch(e){}
+    if(v !== view){ location.hash = 'study/' + v; return; }
     P.say('');
-    Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x.dataset.v === view ? 'true' : 'false'); });
     clear();
     line(body, 'p-empty', 'Loading…');
     SHOW[view]();
   }
-  P.section({ id: 'study', title: 'Study', render: function(root){
+  P.section({ id: 'study', render: function(root){
     var asked = (/^#study\/(\w+)/.exec(location.hash) || [])[1];
-    if(asked === 'cards'){ asked = 'pinned'; }   /* old links */
-    if(SHOW[asked]){ view = asked; }
-    nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){ pick(v[0]); });
-      b.dataset.v = v[0];
-      b.setAttribute('role', 'tab');
-    });
-    root.appendChild(nav);
-    if(body){ clear(); }   /* a review or a workbook left open by another tab is saved and let go */
-    body = el('div', 'p-stack');
-    root.appendChild(body);
-    pick(view);
+    if(body){ clear(); }   /* a review or a workbook left open by another view is saved and let go */
+    view = SHOW[asked] ? asked : 'plan';
+    body = root;
+    line(body, 'p-empty', 'Loading…');
+    SHOW[view]();
   }});
   /* Leaving the page or the tab in the middle of a workbook or a review still saves */
   window.addEventListener('pagehide', function(){ if(leave){ var go = leave; leave = null; go(); } });

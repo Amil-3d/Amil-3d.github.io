@@ -4,7 +4,6 @@
    writes each press to the log. Styles come only from panel.css. */
 (function(){
   var P = window.Panel, el = P.el;
-  var VIEWS = [['why', 'Why'], ['spend', 'Spend'], ['logins', 'Logins']];
   var view = 'why', body = null, timer = null, run = 0;
 
   function money(cents){ return (cents < 0 ? '-$' : '$') + (Math.abs(cents) / 100).toFixed(2); }
@@ -120,20 +119,20 @@
         var list = P.rows(c);
         s.today_by_agent.forEach(function(a){ P.row(list, a.agent.replace(/^assistant-/, ''), money(a.cents), '', a.jobs + (a.jobs === 1 ? ' run' : ' runs')); });
       }
-      line(c, 'p-row-meta', 'My own replies to your texts: ' + money(s.replies_today_cents) + ' today. They are not under the daily limit.');
+      line(c, 'p-row-meta', 'Replies to your texts: ' + money(s.replies_today_cents) + ' today, outside the daily limit.');
 
       c = P.card(body, s.month + ' credits');
       line(c, 'p-big', money(s.left_cents) + ' left of ' + money(s.credits_cents));
       meter(c, s.used_cents, s.credits_cents, 'Credits used this month');
       line(c, 'p-row-meta', 'Agents ' + money(s.month_cents) + ' + my replies ' + money(s.replies_month_cents) + ' = ' + money(s.used_cents) + ' used' +
            (s.counting_since ? ', counted since ' + s.counting_since : '') + '.');
-      line(c, 'p-note p-after', 'This is my own count at list prices. The Console\'s billing page is the real number.');
+      line(c, 'p-row-meta p-after', 'My own count at list prices; the Console\'s billing page is the real number.');
       amount(c, 'Credits each month', s.credits_cents, 0, s.most_credits, function(cents, b){
         P.press('cap_set', { name: 'credits_month', cents: cents }, b).then(function(r){ if(told(r, 'Monthly credits set to ' + money(cents) + '.')){ showSpend(); } }).catch(function(){});
       });
 
       c = P.card(body, 'Caps');
-      line(c, 'p-note', 'A run stops when it reaches its cap. I text you every time a cap changes.');
+      line(c, 'p-note', 'A run stops at its cap. Every change texts you.');
       if(s.unsaved){ line(c, 'msg bad', 'The last change is in place but was not saved (' + s.unsaved + '), so a restart would lose it.'); }
       s.caps.forEach(function(k){
         var title = k.label.charAt(0).toUpperCase() + k.label.slice(1);
@@ -144,7 +143,7 @@
           }).catch(function(){});
         });
       });
-      line(c, 'p-row-meta p-after', 'Each heartbeat run is capped at ' + money(s.heartbeat_cap_cents) + '. That one is set on its schedule in the Console, not here.');
+      line(c, 'p-row-meta p-after', 'Heartbeat runs: ' + money(s.heartbeat_cap_cents) + ', set on their Console schedule.');
 
       if(s.days.length){
         c = P.card(body, 'Earlier days');
@@ -256,31 +255,12 @@
 
   /* ---------- the section ---------- */
   var SHOW = { why: showWhy, spend: showSpend, logins: showLogins };
-  P.section({ id: 'inside', title: 'Inside', after: 'assistant', render: function(root){
+  P.section({ id: 'inside', render: function(root){
     clearTimeout(timer);
     var asked = (/^#inside\/(\w+)/.exec(location.hash) || [])[1];
-    if(SHOW[asked]){ view = asked; }
-    try{ history.replaceState(null, '', '#inside/' + view); }catch(e){}
-    var nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){
-        view = v[0];
-        try{ history.replaceState(null, '', '#inside/' + view); }catch(e){}
-        P.say('');
-        clearTimeout(timer);
-        Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-        body.textContent = '';
-        body.appendChild(el('p', 'p-empty', 'Loading…'));
-        SHOW[view]();
-      });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', v[0] === view ? 'true' : 'false');
-    });
-    root.appendChild(nav);
-    body = el('div', 'p-stack');
+    view = SHOW[asked] ? asked : 'why';
+    body = root;
     body.appendChild(el('p', 'p-empty', 'Loading…'));
-    root.appendChild(body);
     SHOW[view]();
   }});
 })();

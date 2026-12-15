@@ -374,6 +374,7 @@
 
   function draw(s){
     s.root.textContent = '';
+    s.root.classList.add('p-two');   /* two columns on a desk: the month and the chart, the budget and the categories */
     if(!s.data.on){
       var off = P.card(s.root, 'Budget');
       off.appendChild(el('p', 'p-empty', 'The budget needs the data repo. Connect it under System first.'));
@@ -386,7 +387,7 @@
     wordsCard(s);
   }
 
-  Panel.section({ id: 'budget', title: 'Budget', after: 'misc', render: function(root){
+  Panel.section({ id: 'budget', render: function(root){
     st = { root: root, data: null, open: {} };
     root.appendChild(el('p', 'p-empty', 'Loading…'));
     load(st, '');

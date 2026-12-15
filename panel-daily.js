@@ -4,12 +4,9 @@
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
 (function(){
-  var P = window.Panel, el = P.el;
+  var P = window.Panel, el = P.el, twice = P.twice, toggle = P.toggle;
   var X = window.PanelExtras;
-  var VIEWS = [['today', 'Today'], ['chat', 'Chat'], ['morning', 'Morning'], ['jobs', 'Jobs'], ['waiting', 'Waiting'], ['switches', 'Switches']];   /* the panel opens on the first */
-  var view = (/^#assistant\/(\w+)/.exec(location.hash) || [])[1];
-  if(!VIEWS.some(function(v){ return v[0] === view; })){ view = VIEWS[0][0]; }
-  var body = null, timer = null, run = 0;
+  var view = 'today', body = null, timer = null, run = 0;
 
   function clock(text){   /* "14:30" becomes "2:30 PM" */
     var h = +text.slice(0, 2);
@@ -24,17 +21,6 @@
     }).catch(function(e){
       if(e.message !== 'signed out' && mine === run){ body.textContent = ''; body.appendChild(el('p', 'p-empty', 'The bot did not answer. Try again in a minute.')); }
     });
-  }
-  /* A button that asks for a second tap before it does something that cannot be taken back */
-  function twice(parent, text, again, kind, onSure){
-    var armed = 0;
-    var b = P.button(parent, text, kind, function(){
-      if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
-      armed = Date.now();
-      b.textContent = again;
-      setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
-    });
-    return b;
   }
   function field(parent, label, value, big){
     parent.appendChild(el('label', 'p-label', label));
@@ -58,7 +44,7 @@
     clearTimeout(timer);
     load('/panel/waiting', function(w){
       body.textContent = '';
-      if(w.paused){ body.appendChild(el('p', 'p-note', 'Everything is paused, so nothing can be sent or redone until you turn it back on.')); }
+      if(w.paused){ body.appendChild(el('p', 'p-note', 'Paused: nothing is sent or redone until you turn it back on.')); }
       if(!w.waiting.length){
         var none = P.card(body, 'Waiting on you');
         none.appendChild(el('p', 'p-empty', 'No drafts are waiting on your yes.'));
@@ -140,6 +126,7 @@
     load('/panel/today' + (day ? '?day=' + day : ''), function(t){
       day = t.day;
       body.textContent = '';
+      body.classList.add('p-day');
       var days = el('div', 'p-chips');
       t.days.forEach(function(d){
         var b = P.button(days, d.name, 'p-chip', function(){ day = d.day; picked = {}; undo = null; showToday(); });
@@ -205,7 +192,7 @@
           });
           bar.appendChild(line);
         } else {
-          bar.appendChild(el('p', 'p-empty', 'Tap slots to pick them, then pick what they were. A tap writes over what is there, and you can undo it.'));
+          bar.appendChild(el('p', 'p-empty', 'Pick slots, then what they were. It writes over what is there; you can undo.'));
         }
         return;
       }
@@ -268,17 +255,6 @@
   }
 
   /* ---------- Switches ---------- */
-  function toggle(parent, on, label, onChange){
-    var b = el('button', 'p-switch');
-    b.type = 'button';
-    b.setAttribute('role', 'switch');
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
-    b.setAttribute('aria-label', label);
-    b.appendChild(el('span', 'p-switch-knob'));
-    b.addEventListener('click', function(){ onChange(!on, b); });
-    parent.appendChild(b);
-    return b;
-  }
   function switchRow(list, title, sub, on, label, onChange){
     var li = el('li', 'p-row-with-btn'), text = el('div');
     text.appendChild(el('div', 'p-row-main', title));
@@ -318,9 +294,8 @@
       P.paused(w.paused);
 
       var c = P.card(body, 'Pause everything');
-      c.appendChild(el('p', 'p-note', w.paused
-        ? 'Paused. No agent runs, no email is sent and no check-ins go out. I still answer your texts, and to-dos, the tracker and reminders still work.'
-        : 'Stops every agent and every email send until you turn it back on. Running jobs are stopped. I still answer your texts, and to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
+        ' Texts, to-dos, the tracker and reminders keep working.'));
       var a = el('div', 'p-actions');
       if(w.paused){
         P.button(a, 'Turn everything back on', 'main', function(b){
@@ -344,7 +319,7 @@
                 : (w.heartbeat === 'live' ? 'Runs every 30 minutes and texts you when it has something.' : 'Off. It does not run and costs nothing.'),
                 w.heartbeat !== 'off', 'Heartbeat', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'The heartbeat is on.' : 'The heartbeat is off.'); });
       var k = w.checkin;
-      picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? '5, and a 6th only if the day needs it' : String(n)]; }),
+      picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? 'No limit' : String(n)]; }),
              k.texts, function(v, s){ setSwitch('checkin_texts', +v, s, 'At most ' + v + ' a day.'); });
       var firsts = times(k.earliest, k.latest).filter(function(x){ return x < k.last; });
       var lasts = times(k.earliest, k.latest).filter(function(x){ return x > k.first; });
@@ -352,12 +327,12 @@
              function(v, s){ setSwitch('checkin_first', v, s, 'No check-ins before ' + clock(v) + '.'); });
       picker(c, 'Quiet hours start, last check-in by', lasts.map(function(x){ return [x, clock(x)]; }), k.last,
              function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.'); });
-      c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + '. Your rule keeps ' + clock(k.latest) + ' to ' + clock(k.earliest) + ' quiet whatever is picked, and check-ins stay 2.5 hours apart.'));
+      c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
       c = P.card(body, 'Inbox watch');
       picker(c, 'The bot\'s hourly inbox watch', [['on', 'On'], ['shadow', 'Silent comparison'], ['off', 'Off']], w.inbox_watch,
              function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + (v === 'shadow' ? 'in silent comparison' : v) + '.'); });
-      c.appendChild(el('p', 'p-row-meta', 'On: it sorts new mail, marks read, drafts replies and texts you. Silent comparison: it only records what it would have done.'));
+      c.appendChild(el('p', 'p-row-meta', 'Silent comparison only records what it would have done.'));
 
       c = P.card(body, 'Recipes');
       if(!w.recipes_on){ c.appendChild(el('p', 'p-empty', 'Recipes are switched off on Render.')); }
@@ -378,30 +353,13 @@
     chat: function(){ run++; var mine = body; X.chat(body, function(){ return view === 'chat' && mine.isConnected; }); },
     morning: function(){ run++; X.morning(body); },
     jobs: function(){ run++; var mine = body; X.jobs(body, function(){ return view === 'jobs' && mine.isConnected; }); } };
-  P.section({ id: 'assistant', title: 'Assistant', render: function(root){
+  /* The shell puts these views in different areas (Today, Inbox, Settings) and picks the view by the address */
+  P.section({ id: 'assistant', render: function(root){
     clearTimeout(timer);
     var asked = (/^#assistant\/(\w+)/.exec(location.hash) || [])[1];
-    if(SHOW[asked]){ view = asked; }
-    try{ history.replaceState(null, '', '#assistant/' + view); }catch(e){}
-    var nav = el('div', 'p-seg');
-    nav.setAttribute('role', 'tablist');
-    VIEWS.forEach(function(v){
-      var b = P.button(nav, v[1], 'p-seg-btn', function(){
-        view = v[0];
-        try{ history.replaceState(null, '', '#assistant/' + view); }catch(e){}
-        P.say('');
-        Array.prototype.forEach.call(nav.children, function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-        body.textContent = '';
-        body.appendChild(el('p', 'p-empty', 'Loading…'));
-        SHOW[view]();
-      });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', v[0] === view ? 'true' : 'false');
-    });
-    root.appendChild(nav);
-    body = el('div', 'p-stack');
+    view = SHOW[asked] ? asked : 'today';
+    body = root;
     body.appendChild(el('p', 'p-empty', 'Loading…'));
-    root.appendChild(body);
     SHOW[view]();
   }});
 })();

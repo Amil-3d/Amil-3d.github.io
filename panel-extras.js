@@ -121,7 +121,7 @@
     }
     body.textContent = '';
     var c = P.card(body, 'Chat');
-    c.appendChild(el('p', 'p-note', 'The same as texting me: same rules, same limits, and a yes here counts as your yes. Jobs I start still report back by text.'));
+    c.appendChild(el('p', 'p-note', 'The same as texting me: a yes here counts, and jobs still report back by text.'));
     list = el('div', 'p-chat');
     list.setAttribute('aria-live', 'polite');
     c.appendChild(list);
@@ -202,7 +202,7 @@
       body.textContent = '';
       if(r.status !== 200){ body.appendChild(el('p', 'p-empty', 'That could not be read just now. Try again in a minute.')); return; }
       var j = r.body, c = P.card(body, 'Long jobs');
-      c.appendChild(el('p', 'p-note', 'Big jobs that need only the web and writing run in the Claude app on your subscription, outside the spending caps. They can take a while, and I text you when one is back. Nothing that needs your email, Canvas, the tracker or Outlook goes there.'));
+      c.appendChild(el('p', 'p-note', 'Web and writing jobs that run in the Claude app on your subscription. I text you when one is back.'));
       if(!j.on || !j.ready){
         c.appendChild(el('p', 'p-empty', j.on ? 'The Claude app task is not set up yet, so long jobs go to the usual worker. The steps are in docs/long-jobs-task-prompt.md in the bot repo.' : (j.why || 'Off.')));
       } else if(j.paused){

@@ -23,7 +23,6 @@
   var PATHS = {
     home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
     day: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
-    chat: 'M4 5h16v11H9l-5 4z',
     mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
     more: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     back: 'M15 5l-7 7 7 7',
@@ -36,7 +35,6 @@
     idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z',
     power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
     open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
-    out: 'M15 4h5v16h-5M10 8l-4 4 4 4M6 12h11',
     theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
     study: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
     notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
@@ -256,10 +254,12 @@
   }
 
   /* ---------- the router ---------- */
-  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['scratch', 'Scratch'], ['chat', 'Chat'], ['mail', 'Mail'], ['more', 'More']];
+  /* Four tabs and More (Dec 15). Mail, Money, the morning report, flashcards, a new idea and the switches are one tap
+     into More; scratch paper is in Study. No chat on the phone: texting does the same. */
+  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1 };
-  var FILL = { chat: 1, scratch: 1 };   /* pages that fill the space between the bars themselves */
+  var FILL = { scratch: 1 };   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
@@ -275,11 +275,7 @@
     var p = PAGES[name], mine = ++state.run;
     state.route = name;
     state.shownAt = Date.now();
-    document.body.classList.toggle('chat-open', name === 'chat');
     document.body.classList.toggle('scratch-open', name === 'scratch');
-    document.body.classList.remove('typing-now');
-    var old = document.querySelector('.composer');
-    if(old){ old.remove(); }
     $('title').textContent = typeof p.title === 'function' ? p.title() : p.title;
     $('back').hidden = !p.back;
     $('back').onclick = function(){ go(p.back); };
@@ -290,7 +286,7 @@
     view.textContent = '';
     view.className = 'page' + (FILL[name] ? ' full' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
-    var root = add(view, el('div', name === 'chat' ? '' : 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
+    var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     window.scrollTo(0, 0);
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
@@ -321,7 +317,7 @@
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
-    if(Date.now() - state.shownAt < 60000 || /^(chat|cards|idea|study|notes|scratch)$/.test(state.route)){ return; }
+    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } });
   });
 
@@ -341,30 +337,28 @@
   /* =====================================================================
      Home: the day at a glance
      ===================================================================== */
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  function greeting(){
-    var h = new Date().getHours();
-    return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  }
   page('home', 'Assistant', 'home', function(root, alive){
-    var now = new Date();
-    add(root, add(el('div', 'hello'), el('p', 'label accent', DAYS[now.getDay()] + ', ' + MONTHS[now.getMonth()] + ' ' + now.getDate()), el('h2', '', greeting())));
     if(state.paused){
       var p = tapCard(root, function(){ go('switches'); }, 'alert');
-      add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, no email is sent and no check-ins go out. Tap to turn it back on.'));
+      add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, emails or check-ins. Tap to turn it back on.'));
     }
-    /* Now: the next deadline counting down, then the tracker and to-dos (what he checks most), then what is due,
-       finals, what the assistant is doing, quick actions and the last texts */
+    /* The Now view (pulse.js): the next deadline, then the tracker and to-dos (what he checks most), then what is
+       due, finals, what the assistant is doing and quick actions. Its recent texts are hidden here (phone.css):
+       they are in Messages already. */
     var dayBox = el('div', 'stack home-day');
-    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, openChat: function(){ go('chat'); } }); }
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, noChat: true }); }
     else{ root.appendChild(dayBox); }
-    var tiles = add(root, el('div', 'tiles')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
+    /* only what needs him: drafts waiting and cards due show as rows when there are any; money is one row */
+    var needs = add(root, el('ul', 'list menu home-needs')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
+    needs.hidden = true;
     skeleton(dayBox);
-    var mailTile = tile(tiles, 'Waiting on you', '…', function(){ go('mail'); });
-    var cardTile = tile(tiles, 'Cards due', '…', function(){ go('cards'); });
-    tile(tiles, 'New idea', '+', function(){ go('idea'); });
-    tile(tiles, 'Morning report', 'Read', function(){ go('morning'); });
-    skeleton(moneyBox);
+    function need(text, side, where){
+      needs.hidden = false;
+      var b = el('button', 'item');
+      b.type = 'button';
+      b.addEventListener('click', function(){ go(where); });
+      add(needs, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', text)), el('span', 'count', side), icon('chev', 'chev'))));
+    }
 
     ask('/panel/today').then(function(r){
       if(!alive()){ return; }
@@ -373,60 +367,67 @@
       var t = r.body;
       if(t.can_fill && Array.isArray(t.slots) && t.now_slot >= 0 && t.slots[t.now_slot]){
         var s = t.slots[t.now_slot], next = t.slots[t.now_slot + 1];
-        var b = card(dayBox, 'Tracker right now', 'Open', function(){ go('day'); });
-        var line = add(b, el('div', 'split')).lastChild;
+        var b = card(dayBox, 'Tracker now', 'Open', function(){ go('day'); });
+        var line = add(b, el('div', 'row')).lastChild;
         add(line, add(el('div'), el('div', 'mid', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty'), el('div', 'meta', s.time + (next ? ' · next ' + next.time + (next.value ? ' ' + next.value : '') : ''))));
         var empty = t.slots.slice(0, t.now_slot).filter(function(x){ return !x.value; }).length;
-        if(empty){ add(line, el('span', 'pill bad', plural(empty, 'gap') + ' today')); }
+        if(empty){ add(line, el('span', 'pill bad', plural(empty, 'gap'))); }
       }
       if(Array.isArray(t.todos)){
         var open = t.todos.filter(function(i){ return i.open; });
         var c = card(dayBox, 'To-dos · ' + (open.length ? open.length + ' open' : 'all done'), 'All', function(){ go('day'); });
-        if(!t.todos.length){ c.appendChild(el('p', 'empty', 'Nothing on the list today.')); }
-        else if(!open.length){ c.appendChild(el('p', 'empty', 'Everything on today\'s list is done.')); }
+        if(!open.length){ c.appendChild(el('p', 'empty', t.todos.length ? 'All done.' : 'Nothing on the list.')); }
         var list = add(c, el('ul', 'list')).lastChild;
         open.slice(0, 5).forEach(function(item){ todoRow(list, t, item, function(){ go('home'); }); });
-        if(open.length > 5){ var more = el('button', 'link', '+ ' + (open.length - 5) + ' more'); more.type = 'button'; more.addEventListener('click', function(){ go('day'); }); c.appendChild(more); }
+        if(open.length > 5){ linkButton(c, '+ ' + (open.length - 5) + ' more', function(){ go('day'); }); }
       }
     }).catch(function(e){ if(alive()){ failed(dayBox, e); } });
 
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
-      setBadge('mail', n);
-      mailTile.value.textContent = n ? String(n) : 'None';
-      mailTile.value.className = n ? 'bad' : 'ok';
-      mailTile.label.textContent = n === 1 ? 'Draft waiting' : 'Drafts waiting';
+      setBadge('more', n);
+      if(n){ need(n === 1 ? 'Draft waiting on your yes' : 'Drafts waiting on your yes', String(n), 'mail'); }
     }).catch(function(){});
 
     ask('/panel/study').then(function(r){
-      if(!alive() || r.status !== 200){ cardTile.value.textContent = '–'; return; }
-      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
-      cardTile.value.textContent = due ? String(due) : 'None';
-      cardTile.value.className = due ? '' : 'ok';
-    }).catch(function(){ cardTile.value.textContent = '–'; });
+      if(!alive() || r.status !== 200){ return; }
+      var due = cardsDue(r.body);
+      if(due){ need('Flashcards due', String(due), 'cards'); }
+    }).catch(function(){});
 
     ask('/panel/budget').then(function(r){
       if(!alive()){ return; }
-      moneyBox.textContent = '';
       if(r.status !== 200 || !r.body.on){ return; }
       var d = r.body, b = tapCard(moneyBox, function(){ go('money'); });
-      add(b, el('p', 'label', 'Money · ' + monthName(d.month)));
-      var row = add(b, el('div', 'split')).lastChild;
-      add(row, add(el('div'), el('div', 'big' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–'), el('div', 'meta', d.now ? 'left now' : 'no balance from PNC yet')));
-      add(row, add(el('div'), el('div', 'mid', money(d.spent)), el('div', 'meta', d.total ? 'of ' + money(d.total, true) + ' spent' : 'spent')));
+      var row = add(b, el('div', 'row')).lastChild;
+      add(row, add(el('div'), el('p', 'label', 'Money · left now'), el('div', 'mid' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–')));
+      add(row, add(el('div', 'right'), el('p', 'label', 'Spent'), el('div', 'mid', money(d.spent) + (d.total ? ' / ' + money(d.total, true) : ''))));
       if(d.total){ meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null); }
-      if(d.orders){ b.appendChild(el('p', 'meta', 'About ' + money(d.estimate) + ' after ' + money(d.orders) + ' in orders not charged yet (an estimate).')); }
-    }).catch(function(){ if(alive()){ moneyBox.textContent = ''; } });
+    }).catch(function(){});
   });
-  function tile(parent, label, value, onTap){
-    var b = el('button', 'tile');
+  /* cards due across every set that is not archived, as /panel/study counts them */
+  function cardsDue(body){
+    return (body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
+  }
+  function linkButton(parent, text, onTap){
+    var b = el('button', 'link', text);
     b.type = 'button';
     b.addEventListener('click', onTap);
-    var l = el('span', 'label', label), v = el('strong', '', value);
-    add(parent, add(b, l, v));
-    return { label: l, value: v };
+    parent.appendChild(b);
+    return b;
   }
+  /* a row of chips, one pressed; each tap calls onPick with its value */
+  function chips(parent, options, pressed, onPick, cls){
+    var row = add(parent, el('div', 'chips' + (cls ? ' ' + cls : ''))).lastChild;
+    options.forEach(function(o){
+      var b = button(row, o[1], 'chip', function(){ onPick(o[0], b, row); });
+      b.setAttribute('aria-pressed', o[0] === pressed ? 'true' : 'false');
+    });
+    return row;
+  }
+  function press1(row, b){ Array.prototype.forEach.call(row.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
+  function unread(root){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); }
   function meter(parent, part, whole, pace){
     var m = el('div', 'meter' + (part > whole ? ' over' : '')), fill = el('i');
     fill.style.width = Math.min(100, whole ? part / whole * 100 : 0) + '%';
@@ -465,19 +466,12 @@
     ask('/panel/today' + (dayState.day ? '?day=' + dayState.day : '')).then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); dayState.day = ''; return; }
+      if(r.status !== 200){ unread(root); dayState.day = ''; return; }
       var t = r.body;
       if(t.day !== dayState.day){ dayState.picked = {}; }
       dayState.day = t.day;
       $('title').textContent = t.name;
-      var chips = add(root, el('div', 'chips')).lastChild;
-      t.days.forEach(function(d){
-        var c = el('button', 'chip', d.name);
-        c.type = 'button';
-        c.setAttribute('aria-pressed', d.day === t.day ? 'true' : 'false');
-        c.addEventListener('click', function(){ dayState.day = d.day; dayState.picked = {}; render(); });
-        chips.appendChild(c);
-      });
+      if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v){ dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
       todos(root, t);
       if(t.can_fill){ tracker(root, t, alive); }
     }).catch(function(e){ if(alive()){ failed(root, e); } });
@@ -489,17 +483,17 @@
     var list = add(c, el('ul', 'list')).lastChild;
     t.todos.filter(function(i){ return i.open; }).concat(t.todos.filter(function(i){ return !i.open; }))
       .forEach(function(item){ todoRow(list, t, item, render); });
-    var form = add(c, el('form', 'inline-add')).lastChild, input = el('input', 'input'), go = el('button', 'btn main', 'Add');
+    var form = add(c, el('form', 'inline-add')).lastChild, input = el('input', 'input'), addBtn = el('button', 'btn main', 'Add');
     input.type = 'text'; input.placeholder = 'Add a to-do'; input.maxLength = 120; input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Add a to-do');
-    go.type = 'submit';
-    add(form, input, go);
+    addBtn.type = 'submit';
+    add(form, input, addBtn);
     form.addEventListener('submit', function(e){
       e.preventDefault();
       var text = input.value.trim();
       if(!text){ input.focus(); return; }
       if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
-      press('todo_add', { day: t.day, item: text }, go).then(function(r){
+      press('todo_add', { day: t.day, item: text }, addBtn).then(function(r){
         if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
         if(r.status === 200){ input.value = ''; render(); }
       }).catch(function(){});
@@ -507,12 +501,11 @@
   }
   function tracker(root, t, alive){
     var c = el('section', 'card');
-    add(c, add(el('div', 'card-head'), el('h3', '', 'Tracker'), el('span', 'meta', 'Tap slots to fill them')));
+    add(c, add(el('div', 'card-head'), el('h3', '', 'Tracker')));
     root.appendChild(c);
     if(!Array.isArray(t.slots)){ add(c, add(el('div', 'card-body'), el('p', 'empty', 'The tracker row could not be read just now.'))); return; }
     var list = add(c, el('ul', 'slots')).lastChild;
     var buttons = [];
-    add(c, el('div')).lastChild.style.height = '6px';
     t.slots.forEach(function(s, n){
       var b = el('button', 'slot' + (n === t.now_slot ? ' now' : '') + (/:00/.test(s.time) ? ' hour' : ''));
       b.type = 'button';
@@ -547,7 +540,7 @@
       box.setAttribute('role', 'region');
       box.setAttribute('aria-label', 'Fill the picked slots');
       dock = { el: box, day: t.day };
-      var head = add(box, el('div', 'split')).lastChild;
+      var head = add(box, el('div', 'row')).lastChild;
       dock.title = add(head, el('strong', 'dock-title')).lastChild;
       var cancel = el('button', 'link', 'Cancel');
       cancel.type = 'button';
@@ -557,7 +550,7 @@
         closeDock();
       });
       head.appendChild(cancel);
-      dock.notes = add(box, el('p', 'meta')).lastChild;
+      dock.notes = add(box, el('p', 'meta')).lastChild;   /* the picked slots' notes, if any */
       var keys = add(box, el('div', 'keys')).lastChild;
       (Array.isArray(t.key) ? t.key : []).forEach(function(k){
         var b = el('button', 'key');
@@ -576,8 +569,8 @@
     }
     var s = chosen();
     dock.title.textContent = plural(s.length, 'slot') + ' · ' + t.slots[s[0]].time + (s.length > 1 ? ' to ' + t.slots[s[s.length - 1]].time : '');
-    dock.notes.textContent = s.filter(function(n){ return t.slots[n].note; }).map(function(n){ return t.slots[n].time + ': ' + t.slots[n].note; }).join(' · ') ||
-      'A tap writes over what is there. You can undo it.';
+    dock.notes.textContent = s.filter(function(n){ return t.slots[n].note; }).map(function(n){ return t.slots[n].time + ': ' + t.slots[n].note; }).join(' · ');
+    dock.notes.hidden = !dock.notes.textContent;
     function set(code, btn){
       press('slot_set', { day: t.day, slots: chosen(), code: code }, btn).then(function(r){
         if(r.status !== 200){ return; }
@@ -600,69 +593,9 @@
   }
 
   /* =====================================================================
-     Chat: the same as texting him
-     ===================================================================== */
-  page('chat', 'Chat', 'chat', function(root, alive){
-    var timer = null, shown = -1, list = add(root, el('div', 'chat')).lastChild;
-    list.setAttribute('aria-live', 'polite');
-    list.appendChild(el('p', 'empty center', 'Loading…'));
-    var typing = add(el('div', 'typing'), el('i'), el('i'), el('i'));
-    var spacer = add(root, el('div', 'chat-space')).lastChild;
-    var form = el('form', 'composer'), input = el('textarea', 'input'), go = el('button', 'send');
-    input.rows = 1; input.placeholder = 'Message'; input.setAttribute('aria-label', 'Message to the Assistant'); input.enterKeyHint = 'send';
-    go.type = 'submit'; go.setAttribute('aria-label', 'Send'); go.appendChild(icon('send'));
-    add(form, input, go);
-    document.body.appendChild(form);
-    state.leave = function(){ clearTimeout(timer); };
-    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight + 2) + 'px'; }
-    input.addEventListener('input', grow);
-    input.addEventListener('focus', function(){ document.body.classList.add('typing-now'); setTimeout(bottom, 300); });
-    input.addEventListener('blur', function(){ setTimeout(function(){ document.body.classList.remove('typing-now'); }, 120); });
-    function bottom(){ spacer.scrollIntoView({ block: 'end' }); }
-    function draw(messages, busy){
-      if(messages.length !== shown){
-        list.textContent = '';
-        if(!messages.length){ list.appendChild(el('p', 'empty center', 'Ask me anything you would text me. Same rules and limits, and a yes here counts as your yes.')); }
-        messages.forEach(function(m){
-          var you = m.who === 'you', row = el('div', 'cm ' + (you ? 'you' : 'bot')), bubble = el('div', 'bubble');
-          if(you){ bubble.textContent = m.text; } else { bubble.appendChild(rich(m.text, false)); }
-          add(list, add(row, bubble, el('div', 'at', when(m.at))));
-        });
-        shown = messages.length;
-      }
-      if(busy){ list.appendChild(typing); } else if(typing.parentNode){ typing.remove(); }
-      go.disabled = !!busy;
-      bottom();
-      clearTimeout(timer);
-      if(busy){ timer = setTimeout(look, 2500); }
-    }
-    function look(){
-      if(!alive()){ return; }
-      ask('/panel/chat').then(function(r){
-        if(!alive()){ return; }
-        if(r.status !== 200){ toast('The chat could not be read just now.', true); return; }
-        draw(r.body.messages, r.body.busy);
-      }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
-    }
-    function send(){
-      var text = input.value.trim();
-      if(!text || go.disabled){ return; }
-      press('chat_send', { text: text }, go).then(function(r){
-        if(r.status !== 200){ return; }
-        if(r.body.started === false){ toast(r.body.why || 'That did not send.', true); return; }
-        input.value = ''; grow();
-        draw(r.body.messages, true);
-      }).catch(function(){});
-    }
-    form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
-    input.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(hover: hover)').matches){ e.preventDefault(); send(); } });
-    look();
-  });
-
-  /* =====================================================================
      Mail: drafts waiting on his yes
      ===================================================================== */
-  page('mail', 'Waiting on you', 'mail', function(root, alive){
+  page('mail', 'Waiting on you', 'more', function(root, alive){
     var timer = null;
     state.leave = function(){ clearTimeout(timer); };
     skeleton(root, 2);
@@ -670,14 +603,11 @@
       ask('/panel/waiting').then(function(r){
         if(!alive()){ return; }
         root.textContent = '';
-        if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
+        if(r.status !== 200){ unread(root); return; }
         var w = r.body;
-        setBadge('mail', w.waiting.length);
-        if(w.paused){ root.appendChild(el('p', 'note', 'Everything is paused, so nothing can be sent or redone until you turn it back on under More.')); }
-        if(!w.waiting.length){
-          var none = card(root);
-          add(none, el('p', 'mid', 'All clear'), el('p', 'note', 'No drafts are waiting on your yes.'));
-        }
+        setBadge('more', w.waiting.length);
+        if(w.paused){ root.appendChild(el('p', 'note', 'Paused: nothing can be sent or redone until you turn it back on under More.')); }
+        if(!w.waiting.length){ add(card(root), el('p', 'mid', 'All clear'), el('p', 'note', 'No drafts waiting on your yes.')); }
         w.waiting.forEach(function(d){ draft(root, d, w.paused, show); });
         if((w.old_watch || []).length){
           var o = card(root, 'From the hourly inbox watch');
@@ -700,7 +630,7 @@
       }).catch(function(e){ if(alive()){ failed(root, e); } });
     }
     show();
-  });
+  }, 'more');
   function draft(root, d, paused, again){
     var c = card(root, d.where + ' draft');
     add(c, el('div', 'mail-to', 'To ' + d.to + (d.cc ? ' · cc ' + d.cc : '')), el('div', 'mail-subject', d.subject || '(no subject)'));
@@ -718,8 +648,7 @@
       c.appendChild(el('p', 'note', d.where === 'Outlook' ? 'Working in Outlook. This takes about a minute.' : 'Working on it…'));
       return;
     }
-    var slow = d.where === 'Outlook', a = add(c, el('div', 'btns two')).lastChild;
-    a.style.marginTop = '12px';
+    var slow = d.where === 'Outlook', a = add(c, el('div', 'btns two gap')).lastChild;
     function after(r, good){ if(told(r, good)){ again(); } }
     if(!paused){
       twice(a, 'Send', 'Tap again to send', 'main', function(b){
@@ -762,45 +691,48 @@
      More, and the pages under it
      ===================================================================== */
   page('more', 'More', 'more', function(root, alive){
-    var m = add(root, el('ul', 'list menu')).lastChild;
-    var counts = {};
+    var m;
     function item(iconName, title, sub, onTap, side){
       var b = el('button', 'item');
       b.type = 'button';
       b.addEventListener('click', onTap);
-      var main = add(el('div', 'item-main'), el('div', 'item-title', title), sub ? el('div', 'item-sub', sub) : null);
       var s = el('span', 'item-side', side || '');
-      add(m, add(el('li'), add(b, icon(iconName, 'icon'), main, s, icon('chev', 'chev'))));
+      add(m, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), sub ? el('div', 'item-sub', sub) : null), s, icon('chev', 'chev'))));
       return s;
     }
-    item('money', 'Money', 'Left now, the budget, every purchase', function(){ go('money'); });
-    item('sun', 'Morning report', 'Today\'s and the last two weeks\'', function(){ go('morning'); });
-    counts.cards = item('cards', 'Flashcards', 'Review what is due', function(){ go('cards'); });
-    item('idea', 'New idea', 'A sticky note on the Ideas board', function(){ go('idea'); });
-    item('power', 'Pause and switches', 'Pause Everything, check-ins, inbox watch', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+    m = add(root, el('ul', 'list menu')).lastChild;
+    var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
+    var cards = item('cards', 'Flashcards', 'Review what is due', function(){ go('cards'); });
+    item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
+    m = add(root, el('ul', 'list menu')).lastChild;
+    item('money', 'Money', 'Left now, budget, purchases', function(){ go('money'); });
+    item('sun', 'Morning report', 'The last two weeks', function(){ go('morning'); });
+    item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
-    var m2 = add(root, el('ul', 'list menu')).lastChild;
-    m = m2;
-    var openPanel = el('a', 'item');
+    m = add(root, el('ul', 'list menu')).lastChild;
+    var openPanel = el('a', 'item plain');
     openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Brain, Inside, Study plan and library, Ideas board, Misc, Budget editing')), icon('chev', 'chev'))));
-    openPanel.style.color = 'inherit'; openPanel.style.textDecoration = 'none';
-    item('theme', 'Light or dark', 'Dark unless you pick light', function(e){
+    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Chat, settings, study library, Ideas board, files')), icon('chev', 'chev'))));
+    item('theme', 'Light or dark', '', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
-      var now = document.documentElement.getAttribute('data-theme') || 'dark';   /* black unless he picked light */
-      var next = now === 'dark' ? 'light' : 'dark';
+      var next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';   /* black unless he picked light */
       document.documentElement.setAttribute('data-theme', next);
       try{ localStorage.setItem('theme', next); }catch(e2){}
       setThemeColor();
     });
-    var outRow = add(root, el('div', 'btns')).lastChild;
-    twice(outRow, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
-    root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '. Every tap here is in the panel\'s log, like the full panel.'));
+    twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
+    root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
     ask('/panel/study').then(function(r){
       if(!alive() || r.status !== 200){ return; }
-      var due = (r.body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
-      counts.cards.textContent = due ? due + ' due' : '';
+      var due = cardsDue(r.body);
+      cards.textContent = due ? due + ' due' : '';
+    }).catch(function(){});
+    ask('/panel/waiting').then(function(r){
+      if(!alive() || r.status !== 200){ return; }
+      var n = r.body.waiting.length;
+      mail.textContent = n ? n + ' waiting' : '';
+      setBadge('more', n);
     }).catch(function(){});
   });
 
@@ -811,36 +743,23 @@
     ask('/panel/budget' + (moneyMonth ? '?month=' + moneyMonth : '')).then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
+      if(r.status !== 200){ unread(root); return; }
       var d = r.body;
       if(!d.on){ root.appendChild(el('p', 'empty center', 'The money watch needs the data repo, and it is not set up.')); return; }
       moneyMonth = d.month;
-      if(d.months.length > 1){
-        var chips = add(root, el('div', 'chips')).lastChild;
-        d.months.forEach(function(m){
-          var c = el('button', 'chip', monthName(m));
-          c.type = 'button';
-          c.setAttribute('aria-pressed', m === d.month ? 'true' : 'false');
-          c.addEventListener('click', function(){ moneyMonth = m; render(); });
-          chips.appendChild(c);
-        });
-      }
+      if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m){ moneyMonth = m; render(); }); }
       var top = card(root, d.label);
       add(top, el('div', 'big' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–'),
         el('p', 'meta', d.now ? (d.this_month ? 'Left now, ' : 'Ended the month with, ') + d.now.words + '.' : 'PNC has not given a balance yet.'));
-      if(d.orders){ top.appendChild(el('p', 'note', 'Orders not charged yet: ' + money(d.orders) + '. Left minus those is about ' + money(d.estimate) + ' (an estimate).')); }
-      var tiles = add(root, el('div', 'tiles')).lastChild;
-      function t(label, value, cls){ add(tiles, add(el('div', 'tile'), el('span', 'label', label), el('strong', cls || '', value))); }
-      t('Spent', money(d.spent));
-      t('Purchases', String(d.count));
-      t('Came in', money(d['in'] || 0), d['in'] ? 'ok' : '');
-      t('Started with', d.start ? money(d.start.cents) : '–');
+      if(d.orders){ top.appendChild(el('p', 'note', 'About ' + money(d.estimate) + ' after ' + money(d.orders) + ' in orders not charged yet (an estimate).')); }
+      top.appendChild(el('p', 'meta', [money(d.spent) + ' spent', plural(d.count, 'purchase'), money(d['in'] || 0) + ' came in',
+        'started with ' + (d.start ? money(d.start.cents) : '–')].join(' · ')));
       if(d.total){
         var b = card(root, 'Budget');
         var left = d.total - d.spent;
-        add(b, add(el('div', 'split'), el('div', 'mid', money(d.spent) + ' of ' + money(d.total, true)), el('span', 'pill ' + (left < 0 ? 'bad' : 'ok'), left < 0 ? money(-left) + ' over' : money(left) + ' left')));
+        add(b, add(el('div', 'row'), el('div', 'mid', money(d.spent) + ' of ' + money(d.total, true)), el('span', 'pill ' + (left < 0 ? 'bad' : 'ok'), left < 0 ? money(-left) + ' over' : money(left) + ' left')));
         meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null);
-        if(d.this_month){ b.appendChild(el('p', 'meta', 'The line marks an even pace for day ' + d.today + ' of ' + d.days_in + '.')); }
+        if(d.this_month){ b.appendChild(el('p', 'meta', 'The line is an even pace for day ' + d.today + ' of ' + d.days_in + '.')); }
       }
       if(d.saved){ root.appendChild(el('p', 'meta', money(d.saved) + ' went to Robinhood this month (savings, not spending).')); }
       var cats = card(root, 'Where it went');
@@ -860,7 +779,7 @@
         b.addEventListener('click', function(){ items.hidden = !items.hidden; b.setAttribute('aria-expanded', items.hidden ? 'false' : 'true'); });
         add(li, b, c.items.length ? items : null);
       });
-      root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Change budgets in the full panel or by text.'));
+      root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Budgets change in the full panel or by text.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
@@ -871,19 +790,12 @@
     ask('/panel/morning' + (morningDay ? '?day=' + encodeURIComponent(morningDay) : '')).then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
+      if(r.status !== 200){ unread(root); return; }
       var m = r.body;
       if(!m.on){ root.appendChild(el('p', 'note', 'The morning report is switched off.')); }
       if(!m.today && m.status){ root.appendChild(el('p', 'meta', 'Today: ' + m.status + '.')); }
-      if(!m.days.length){ root.appendChild(el('p', 'empty center', 'No report has been kept yet. The next one shows here as soon as it is texted.')); return; }
-      var chips = add(root, el('div', 'chips')).lastChild;
-      m.days.forEach(function(d){
-        var c = el('button', 'chip', d.name);
-        c.type = 'button';
-        c.setAttribute('aria-pressed', d.day === m.day ? 'true' : 'false');
-        c.addEventListener('click', function(){ morningDay = d.day; render(); });
-        chips.appendChild(c);
-      });
+      if(!m.days.length){ root.appendChild(el('p', 'empty center', 'No report yet. The next one shows here once it is texted.')); return; }
+      if(m.days.length > 1){ chips(root, m.days.map(function(d){ return [d.day, d.name]; }), m.day, function(v){ morningDay = v; render(); }); }
       var c = card(root, m.name === 'Today' ? 'This morning' : m.name);
       c.appendChild(rich(m.text.replace(/^Morning report[^\n]*\n?/, ''), true));
       c.appendChild(el('p', 'meta', 'Texted ' + when(m.at) + '.'));
@@ -896,10 +808,11 @@
      ===================================================================== */
   var studyClass = null;
   /* Study: today's sessions and the cards due on top, then the workbooks split the way the panel's Library splits them:
-     Open, New and Finished, each its own card, with the class (and, inside a class, the test) picked by chips, and the
-     Archive last. Each workbook's ⋯ marks it finished or archives it, with Undo, the same buttons the panel uses. */
+     Open, New and Finished (only the ones with something in them), with the class (and, inside a class, the test)
+     picked by chips, and the Archive last. Each workbook's ⋯ marks it finished or archives it, with Undo, the same
+     buttons the panel uses. */
   var studyTest = null;
-  var STUDY_SPLITS = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['done', 'Finished', 'Marked finished, or every question done']];
+  var STAGES = [['open', 'Open'], ['new', 'New'], ['done', 'Finished']];
   function stageOf(i){ return finished(i) ? 'done' : i.opened || i.done ? 'open' : 'new'; }
   function newestFirst(a, b){
     var ao = a.opened || '', bo = b.opened || '';
@@ -913,13 +826,13 @@
     ask('/panel/study').then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'Study could not be read just now.')); return; }
+      if(r.status !== 200){ unread(root); return; }
       if(r.body.on === false){ root.appendChild(el('p', 'empty center', r.body.why || 'The study library is off.')); return; }
       /* the bot's "today" is the date; today's study sessions are the tests marked today, as in the panel */
       var all = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       /* archived items are put away: only the Archive card shows them */
       var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
-      var due = items.reduce(function(n, i){ return n + (i.kind === 'cards' ? (i.due || 0) : 0); }, 0);
+      var due = cardsDue(r.body);
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
         today.forEach(function(x){
@@ -927,20 +840,22 @@
             el('div', 'item-sub', (x.minutes ? x.minutes + ' min · ' : '') + 'test ' + dayText(x.date))))));
         });
       }
-      var fc = tapCard(root, function(){ go('cards'); });
-      add(fc, el('p', 'label', 'Flashcards'), el('p', 'mid', due ? due + (due === 1 ? ' card due' : ' cards due') : 'Nothing due'),
-          el('p', 'note', due ? 'Tap to review. A card you miss comes back today.' : 'You are caught up.'));
+      var fc = add(root, el('ul', 'list menu')).lastChild, fb = el('button', 'item');
+      fb.type = 'button';
+      fb.addEventListener('click', function(){ go('cards'); });
+      add(fc, add(el('li'), add(fb, icon('cards', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Flashcards'), el('div', 'item-sub', due ? 'Tap to review' : 'Nothing due')),
+        due ? el('span', 'count', String(due)) : null, icon('chev', 'chev'))));
+      var sb = el('button', 'item');
+      sb.type = 'button';
+      sb.addEventListener('click', function(){ go('scratch'); });
+      add(fc, add(el('li'), add(sb, icon('scratch', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Scratch paper'), el('div', 'item-sub', 'Kept on this phone')), icon('chev', 'chev'))));
       var books = items.filter(function(i){ return i.kind !== 'cards'; });
       var names = [];
       books.concat(stored).forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
       if(studyClass && names.indexOf(studyClass) < 0){ studyClass = null; studyTest = null; }
       if(names.length > 1){
-        var chips = add(root, el('div', 'chips')).lastChild;
-        [null].concat(names).forEach(function(n){
-          var b = button(chips, n || 'All', 'chip', function(){ studyClass = n; studyTest = null; render(); });
-          b.setAttribute('aria-pressed', studyClass === n ? 'true' : 'false');
-        });
+        chips(root, [[null, 'All']].concat(names.map(function(n){ return [n, n]; })), studyClass, function(n){ studyClass = n; studyTest = null; render(); });
       }
       var mine = books.filter(function(i){ return !studyClass || i['class'] === studyClass; });
       /* inside one class, a second row splits it by test, like the panel's sections across the top */
@@ -949,36 +864,24 @@
         mine.forEach(function(i){ var x = i.test || ''; if(tests.indexOf(x) < 0){ tests.push(x); } });
         if(studyTest !== null && tests.indexOf(studyTest) < 0){ studyTest = null; }
         if(tests.length > 1){
-          var tc = add(root, el('div', 'chips chips-sub')).lastChild;
-          [null].concat(tests).forEach(function(x){
-            var b = button(tc, x === null ? 'Every test' : x || 'No test', 'chip', function(){ studyTest = x; render(); });
-            b.setAttribute('aria-pressed', studyTest === x ? 'true' : 'false');
-          });
+          chips(root, [[null, 'Every test']].concat(tests.map(function(x){ return [x, x || 'No test']; })), studyTest, function(x){ studyTest = x; render(); });
         }
         mine = mine.filter(function(i){ return studyTest === null || (i.test || '') === studyTest; });
       }
       if(!books.length && !stored.length){
-        card(root, 'Workbooks').appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text or in the chat.'));
+        card(root, 'Workbooks').appendChild(el('p', 'note', 'No workbooks yet. Ask for one by text.'));
         return;
       }
-      STUDY_SPLITS.forEach(function(k){
-        var these = mine.filter(function(i){ return stageOf(i) === k[0]; }).sort(newestFirst);
+      var gone = stored.filter(function(i){ return !studyClass || i['class'] === studyClass; })
+        .sort(function(a, b){ return (b.archived_at || '') < (a.archived_at || '') ? -1 : 1; });
+      STAGES.concat([['archive', 'Archive']]).forEach(function(k){
+        var these = k[0] === 'archive' ? gone : mine.filter(function(i){ return stageOf(i) === k[0]; }).sort(newestFirst);
+        if(!these.length){ return; }
         var c = card(root, k[1] + ' · ' + these.length);
-        c.parentNode.classList.add('split', 'split-' + k[0]);
-        if(!these.length){
-          c.appendChild(el('p', 'note', k[0] === 'open' ? 'Nothing in progress.' : k[0] === 'new' ? 'Nothing new.' : 'None finished yet. Use ⋯ on a workbook to mark it finished.'));
-          return;
-        }
+        c.parentNode.classList.add('stage', 'stage-' + k[0]);
         var l = add(c, el('ul', 'list')).lastChild;
         these.forEach(function(i){ bookRow(l, i); });
       });
-      var gone = stored.filter(function(i){ return !studyClass || i['class'] === studyClass; })
-        .sort(function(a, b){ return (b.archived_at || '') < (a.archived_at || '') ? -1 : 1; });
-      var ac = card(root, 'Archive · ' + gone.length);
-      ac.parentNode.classList.add('split', 'split-archive');
-      if(!gone.length){ ac.appendChild(el('p', 'note', 'Nothing archived. Use ⋯ on a workbook to put it away here.')); return; }
-      var al = add(ac, el('ul', 'list')).lastChild;
-      gone.forEach(function(i){ bookRow(al, i); });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   });
   function bookRow(list, i){
@@ -1119,7 +1022,7 @@
   });
 
   /* ---------- Scratch: scratch paper on its own, kept on this phone ---------- */
-  page('scratch', 'Scratch', 'scratch', function(root){
+  page('scratch', 'Scratch', 'study', function(root){
     root.className = 'scr-sheet';
     var top = document.querySelector('.top');
     function place(){ if(top && window.innerWidth < 700){ root.style.top = top.getBoundingClientRect().bottom + 'px'; } else { root.style.top = ''; } }
@@ -1129,7 +1032,7 @@
     window.addEventListener('resize', placeSoon);
     window.Scratch.sheet(root, 'phone');
     state.leave = function(){ window.removeEventListener('resize', placeSoon); };
-  });
+  }, 'study');
 
   /* ---------- Flashcards ---------- */
   page('cards', 'Flashcards', 'study', function(root, alive){
@@ -1137,7 +1040,7 @@
     ask('/panel/study').then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
+      if(r.status !== 200){ unread(root); return; }
       var items = (r.body.items || []).filter(function(i){ return !i.archived; });
       var sets = items.filter(function(i){ return i.kind === 'cards' && i.due; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
@@ -1153,7 +1056,6 @@
         b.addEventListener('click', function(){ review(root, alive, i.id); });
         add(list, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))), el('span', 'count', String(i.due)), icon('chev', 'chev'))));
       });
-      root.appendChild(el('p', 'meta', 'A card you miss comes back today. One you know comes back after 1, 2, 4, 7, then 14 days.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
   function review(root, alive, id){
@@ -1190,12 +1092,14 @@
         face.hidden = true; stop.hidden = true; acts.textContent = '';
         count.textContent = 'Done';
         root.insertBefore(add(el('div', 'card'), add(el('div', 'card-body'), el('p', 'mid', right.length + ' right, ' + missed.length + ' missed'), el('p', 'note', missed.length ? 'The missed ones are due again today.' : 'Nice.'))), acts);
-        save(function(){ button(acts, 'Back to the sets', 'main', function(){ render(); }); acts.style.gridTemplateColumns = '1fr'; });
+        acts.className = 'btns';
+        save(function(){ button(acts, 'Back to the sets', 'main wide', function(){ render(); }); });
       }
       function reveal(){
         if(!a.hidden){ return; }
         a.hidden = false; hint.hidden = true;
         acts.textContent = '';
+        acts.className = 'btns two';
         var card = queue[0];
         button(acts, 'Missed it', 'danger', function(){
           queue.shift();
@@ -1212,9 +1116,8 @@
         q.textContent = card.q; a.textContent = card.a;
         a.hidden = true; hint.hidden = false;
         acts.textContent = '';
-        button(acts, 'Show answer', 'main', reveal);
-        acts.style.gridTemplateColumns = '1fr';
-        setTimeout(function(){ acts.style.gridTemplateColumns = ''; }, 0);
+        acts.className = 'btns';
+        button(acts, 'Show answer', 'main wide', reveal);
       }
       next();
     }).catch(function(e){ if(alive()){ failed(root, e); } });
@@ -1227,15 +1130,8 @@
     var input = el('textarea', 'input');
     input.rows = 5; input.maxLength = 600; input.placeholder = 'What is the idea?'; input.setAttribute('aria-label', 'The idea');
     c.appendChild(input);
-    var color = 'yellow', chips = add(c, el('div', 'chips')).lastChild;
-    chips.style.margin = '12px 0 0'; chips.style.padding = '0';
-    COLORS.forEach(function(k){
-      var b = el('button', 'chip', k);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', k === color ? 'true' : 'false');
-      b.addEventListener('click', function(){ color = k; Array.prototype.forEach.call(chips.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
-      chips.appendChild(b);
-    });
+    var color = 'yellow';
+    chips(c, COLORS.map(function(k){ return [k, k]; }), color, function(k, b, row){ color = k; press1(row, b); }, 'inset');
     var a = add(root, el('div', 'btns')).lastChild;
     button(a, 'Save to Ideas', 'main wide', function(b){
       var text = input.value.trim();
@@ -1244,7 +1140,7 @@
         if(told(r, 'Saved to your Ideas board.')){ input.value = ''; }
       }).catch(function(){});
     });
-    root.appendChild(el('p', 'meta', 'You can also text it to me. Move and arrange notes on the board in the full panel.'));
+    root.appendChild(el('p', 'meta', 'Arrange the board in the full panel.'));
     setTimeout(function(){ input.focus(); }, 250);
   }, 'more');
 
@@ -1257,15 +1153,13 @@
     ask('/panel/switches').then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); return; }
+      if(r.status !== 200){ unread(root); return; }
       var w = r.body;
       setPaused(w.paused);
       var c = card(root, 'Pause everything');
-      c.appendChild(el('p', 'note', w.paused
-        ? 'Paused. No agent runs, no email is sent and no check-ins go out. I still answer your texts, and to-dos, the tracker and reminders still work.'
-        : 'Stops every agent and every email send until you turn it back on. I still answer your texts, and to-dos, the tracker and reminders keep working.'));
-      var a = add(c, el('div', 'btns')).lastChild;
-      a.style.marginTop = '12px';
+      c.appendChild(el('p', 'note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent run, email send and check-in.') +
+        ' Texts, to-dos, the tracker and reminders keep working.'));
+      var a = add(c, el('div', 'btns gap')).lastChild;
       if(w.paused){
         button(a, 'Turn everything back on', 'go wide', function(b){ press('resume_all', {}, b).then(function(r){ told(r, 'Everything is back on.'); render(); }).catch(function(){}); });
       } else {
@@ -1288,20 +1182,13 @@
         s.addEventListener('click', function(){ onFlip(!on, s); });
         box.appendChild(s);
       }
-      row('Check-ins', w.heartbeat === 'shadow' ? 'Shadow mode: runs and records, texts nothing.' : w.heartbeat === 'live' ? 'Texts you when it has something.' : 'Off.',
+      row('Check-ins', w.heartbeat === 'shadow' ? 'Shadow mode: runs, texts nothing.' : w.heartbeat === 'live' ? 'Texts you when it has something.' : 'Off.',
           w.heartbeat !== 'off', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'Check-ins are on.' : 'Check-ins are off.'); });
-      var li = add(list, el('li')).lastChild;
-      li.style.padding = '12px 0';
-      add(li, el('div', 'item-title', 'Inbox watch'), el('div', 'item-sub', 'Hourly: sorts new mail, drafts replies and texts you.'));
-      var chips = add(li, el('div', 'chips')).lastChild;
-      chips.style.margin = '10px 0 0'; chips.style.padding = '0';
-      [['on', 'On'], ['shadow', 'Silent'], ['off', 'Off']].forEach(function(o){
-        var b = el('button', 'chip', o[1]);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', w.inbox_watch === o[0] ? 'true' : 'false');
-        b.addEventListener('click', function(){ if(w.inbox_watch !== o[0]){ setSwitch('inbox_watch', o[0], b, 'The inbox watch is ' + (o[0] === 'shadow' ? 'silent' : o[0]) + '.'); } });
-        chips.appendChild(b);
-      });
+      var li = add(list, el('li', 'padded')).lastChild;
+      add(li, el('div', 'item-title', 'Inbox watch'), el('div', 'item-sub', 'Hourly: sorts new mail, drafts replies, texts you.'));
+      chips(li, [['on', 'On'], ['shadow', 'Silent'], ['off', 'Off']], w.inbox_watch, function(v, b){
+        if(w.inbox_watch !== v){ setSwitch('inbox_watch', v, b, 'The inbox watch is ' + (v === 'shadow' ? 'silent' : v) + '.'); }
+      }, 'inset');
       if(w.recipes_on && w.recipes.length){
         c = card(root, 'Recipes');
         list = add(c, el('ul', 'list')).lastChild;
@@ -1311,7 +1198,7 @@
           });
         });
       }
-      root.appendChild(el('p', 'meta', 'Check-in hours, texts per day and the spending caps are in the full panel.'));
+      root.appendChild(el('p', 'meta', 'Texts per day and spending caps are in the full panel.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
@@ -1321,8 +1208,6 @@
   function signedOut(message){
     Login.forget();
     closeSheet();
-    var composer = document.querySelector('.composer');
-    if(composer){ composer.remove(); }
     $('app').hidden = true;
     $('gate').hidden = false;
     form.reset();
@@ -1342,13 +1227,10 @@
     $('gate').classList.toggle('waking', !!on);
     $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
   }
-  /* The screen's safe edges (notch, island, home bar, the open Duo's status strip), measured in pixels.
-     iOS Safari keeps the first value of env(safe-area-inset-*) once it is held in a CSS variable, so after turning to
-     portrait and back the portrait top edge stayed and left a band at the top (Amil, Dec 13). A probe that uses env()
-     directly reads the right numbers, and they go on the page as --top, --bottom, --left and --right.
-     A probe that stays on the page can keep an old value too: the band came back after a tab change on the unfolded
-     Duo (Dec 13), with the top edge set to what the right edge should have been. So every measure uses a new probe,
-     and the edges are measured again on every tab change, workbook open, return to the app, fold, turn and resize. */
+  /* The screen's safe edges (notch, island, home bar, the open Duo's status strip), measured in pixels and set as
+     --top, --bottom, --left and --right. iOS keeps a stale env(safe-area-inset-*) in a CSS variable after a turn or
+     fold (Amil, Dec 13), so each measure uses a fresh probe, again on every tab change, workbook open, return, fold,
+     turn and resize. */
   function edges(){
     var probe = el('div');
     probe.setAttribute('aria-hidden', 'true');
@@ -1360,12 +1242,9 @@
       got[e[0]] = parseFloat(cs[e[1]]) || 0;
     });
     probe.remove();
-    /* Turned sideways with the island and clock in a strip on one side (the unfolded Duo), nothing sits at the top,
-       so the top edge is 0 even if iOS reports one. The raw number is kept for the hold-reload readout.
-       The black band above every page on the Duo was not this edge: his readout said top 0 with the app 587 tall on
-       a screen about 670 tall (Amil, Dec 13). iOS kept a status bar's height empty above the app, because phone.html
-       asked for the "default" status bar. It now asks for "black-translucent", so the app runs to the top of the
-       screen and these edges keep everything clear of the island, clock and home bar. */
+    /* Sideways with the island in a side strip (the unfolded Duo), nothing sits at the top, so the top edge is 0
+       even if iOS reports one. The raw number is kept for the hold-reload readout. (phone.html asks for the
+       "black-translucent" status bar, so the app runs to the top of the screen.) */
     got.rawTop = got.top;
     if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
     ['top', 'bottom', 'left', 'right'].forEach(function(k){
@@ -1428,7 +1307,7 @@
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
-      ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('mail', r.body.waiting.length); } }).catch(function(){});
+      ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('more', r.body.waiting.length); } }).catch(function(){});
     }).catch(function(e){
       if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
