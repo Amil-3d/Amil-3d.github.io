@@ -892,7 +892,7 @@
     b.addEventListener('click', function(){ if(i.kind === 'cards'){ go('cards'); } else{ openWorkbook(i.id); } });
     var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
-      el('div', 'item-sub', [studyClass ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
+      el('div', 'item-sub', [i.pinned && !i.archived ? 'Pinned' : '', studyClass ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
       side ? el('span', 'count', side) : null, icon('chev', 'chev')));
     var m = el('button', 'row-more', '⋯'); m.type = 'button';
     m.setAttribute('aria-label', 'More for ' + i.title);
@@ -907,6 +907,13 @@
         button(acts, 'Restore from Archive', 'main', function(b){ me.close(); bookSet(i, { archived: false }, b); });
       }
       else{
+        /* Pin as on the full panel's Library menu (the phone menu never had it; Amil asked, Dec 15) */
+        button(acts, i.pinned ? 'Unpin' : 'Pin', '', function(b){
+          me.close();
+          press('study_pin', { id: i.id, pinned: !i.pinned }, b).then(function(r){
+            if(told(r)){ render(); toast(i.pinned ? 'Unpinned.' : 'Pinned.'); }   /* drawing the page clears the toast, so draw first */
+          }).catch(function(){});
+        });
         if(i.kind !== 'cards' && (i.finished || stageOf(i) !== 'done')){
           button(acts, i.finished ? 'Not finished' : 'Mark finished', 'main', function(b){ me.close(); bookSet(i, { finished: !i.finished }, b); });
         }
