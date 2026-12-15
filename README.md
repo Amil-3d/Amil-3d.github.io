@@ -124,12 +124,18 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   key per workbook), never sent to the bot.
 - `scratch-tools.js` is two tools for scratch paper, on the phone app only (phone.html loads it and asks for them; the
   full panel's scratch paper has neither). A scientific calculator, on scratch paper on its own and beside a workbook:
-  it sits at the bottom of the scratch pane, five keys across on a narrow phone and nine from 430px, and works the sum
-  out itself from the keys (no eval): + − × ÷, powers and roots, brackets, sin cos tan and their inverses in degrees or
-  radians, ln, log, e^x, 10^x, n!, 1/x, π, e, EE and Ans, with a 2nd key for the second set. The answer shows as you
-  type. A periodic table, on scratch paper on its own only: the study kit's table (same masses and electronegativities),
-  atomic number, symbol and molar mass in each cell, tap one for the rest. The table's button can be switched off on the
-  phone's More tab. The angle unit, Ans and that switch are kept on the device only. Styles are at the end of `scratch.css`.
+  it sits at the bottom of the scratch pane, five keys across on a narrow phone and ten from 430px. It works like the
+  TI-30XS he uses in class, in the site's own look: the sums so far stay on the screen with their answers on the right
+  (tap one to bring it back), fractions typed with n/d stay exact and are drawn stacked, f↔d switches the last answer
+  between a decimal, a fraction and a mixed number, ◀ ▶ move a cursor to fix the middle of a sum, mode sets degrees,
+  radians or grads, normal, scientific or engineering answers and 0 to 9 decimal places, sto→ keeps an answer in one of
+  seven variables, prb gives nPr, nCr and n!, and 2nd shows the second set (inverse trig, e^x, 10^x, roots, mixed
+  numbers, %, e, ans). It works each sum out itself from the keys (no eval), and the answer shows dimmed as you type.
+  Not in it: the table, the data and statistics lists, and the hyperbolic and angle-conversion menus. A periodic table,
+  on scratch paper on its own only: the study kit's table (same masses and electronegativities), atomic number, symbol
+  and molar mass in each cell, tap one for the rest. The table's button can be switched off on the phone's More tab.
+  The calculator's settings, variables and last 12 sums, and that switch, are kept on the device only. Styles are at
+  the end of `scratch.css`.
 - `panel-zoom.js` keeps the whole page from zooming on a phone: no zoom when typing in a box, no page pinch while the
   page is at normal size, and a "Back to normal size" button whenever it is zoomed in anyway.
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
@@ -169,5 +175,6 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   frame as the panel's, with its Scratch button. Scratch (a row in Study) is one sheet of scratch paper kept on the phone.
   What he pinned (Pin in a Study item's ⋯ menu) is one Pinned card, newest pin first: first on Study, and on Home
   under the tracker and to-dos. It only shows when something is pinned. A pinned workbook opened from Home goes back to Home.
+  On the wide layout Pinned takes the left side of Study, and Study today and the flashcards and scratch rows fill the right.
 
 Never put a key, a phone number, an email address or a private link in this repo.

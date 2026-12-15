@@ -82,33 +82,58 @@
 
 /* ---------- Scratch tools (scratch-tools.js; the phone app only): the calculator and the periodic table ---------- */
 /* The calculator sits at the bottom of the scratch pane, over the paper. Beside a workbook the pane can be short, so
-   it may grow up past the pane's top (scratch-tools.js stops it at the workbook's bar). Five keys across; nine from
+   it may grow up past the pane's top (scratch-tools.js stops it at the workbook's bar). Five keys across; ten from
    430px, which is half as tall. Under the More menu, over everything else on the paper. */
 .p-st-calc{position:absolute;right:0;bottom:0;z-index:2;width:min(100%,520px);overflow:auto;display:flex;flex-direction:column;gap:6px;
   padding:8px calc(8px + var(--right,0px)) 8px 8px;background:var(--p-surface);border-top:1px solid var(--p-line-strong);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .p-st-calc.p-st-float{border-left:1px solid var(--p-line-strong);border-top-left-radius:var(--p-radius)}
 .p-st-disp{display:flex;align-items:stretch;gap:6px}
-.p-st-x{align-self:center;border-color:var(--p-line-strong)}
-.p-st-lines{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;text-align:right;
-  background:var(--p-bg);border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small)}
-.p-st-expr{min-height:18px;font:500 13px/18px var(--p-mono);color:var(--p-ink-2);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
-.p-st-expr::-webkit-scrollbar{display:none}
-.p-st-out{min-height:28px;font:600 22px/28px var(--p-mono);color:var(--p-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-st-out.p-st-dim{color:var(--p-ink-3)}
-.p-st-out.p-st-bad{font:600 14px/28px var(--p-sans);color:var(--p-bad)}
+.p-st-x{align-self:flex-start;border-color:var(--p-line-strong)}
+/* the screen: a line of settings, then the sums so far (the sum on the left, its answer on the right), then the one
+   being typed. It scrolls; the newest is at the bottom. A tap on an old sum or answer brings it back. */
+.p-st-screen{flex:1;min-width:0;height:108px;display:flex;flex-direction:column;background:var(--p-bg);
+  border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);font:500 15px/1.5 var(--p-mono);color:var(--p-ink-2)}
+.p-st-status{flex:0 0 auto;padding:3px 10px 0;font:500 11px/1.4 var(--p-sans);color:var(--p-ink-3)}
+.p-st-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 10px 3px;overscroll-behavior:contain}
+.p-st-list::-webkit-scrollbar{display:none}
+.p-st-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:14px;min-height:26px}
+.p-st-in,.p-st-ans{min-width:0;margin:0;padding:1px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;-webkit-user-select:none;user-select:none}
+button.p-st-in,button.p-st-ans{cursor:pointer;touch-action:manipulation}
+button.p-st-in:active,button.p-st-ans:active{color:var(--p-accent-ink)}
+.p-st-ans{margin-left:auto;text-align:right;font-weight:600;color:var(--p-ink)}
+.p-st-now{min-height:30px;font-size:17px;color:var(--p-ink)}
+.p-st-now .p-st-in{overflow-x:auto;scrollbar-width:none}
+.p-st-ans.p-st-dim{font-weight:500;color:var(--p-ink-3)}
+.p-st-ans.p-st-bad{font:600 13px/1.5 var(--p-sans);color:var(--p-bad);white-space:normal}
+.p-st-screen i{font-style:italic;padding:0 1px}
+.p-st-sup{font-size:.72em;line-height:0;vertical-align:super}
+.p-st-frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;margin:1px 3px;font-size:.8em;line-height:1.2;text-align:center}
+.p-st-top{padding:0 3px;border-bottom:1.5px solid currentColor}
+.p-st-bot{padding:0 3px}
+.p-st-top,.p-st-bot{min-width:.9em;min-height:1.2em}
+.p-st-box{display:inline-block;width:.6em;height:.85em;border:1px dotted var(--p-ink-3);vertical-align:-.08em}
+.p-st-caret{display:inline-block;width:2px;height:1.05em;margin:0 -1px;background:var(--p-accent);vertical-align:text-bottom}
 .p-st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .p-st-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.p-st-wide .p-st-keys{grid-template-columns:repeat(9,minmax(0,1fr))}
-.p-st-key{min-width:0;min-height:40px;padding:0;font:600 15px var(--p-sans)}
+.p-st-wide .p-st-keys{grid-template-columns:repeat(10,minmax(0,1fr))}
+.p-st-key{min-width:0;min-height:40px;padding:0;font:600 14px var(--p-sans);white-space:nowrap}
 .p-st-num{background:var(--p-bg);font:500 17px var(--p-mono)}
-.p-st-fn{font-size:14px;color:var(--p-ink-2)}
+.p-st-fn{color:var(--p-ink-2)}
 .p-st-op{font-size:19px}
+.p-st-ctl{font-size:13px}
 .p-st-alt{color:var(--p-accent-ink)}
-.p-st-eq,.p-st-eq:hover:not(:disabled){background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent,#03140a);font-size:19px}
+.p-st-eq,.p-st-eq:hover:not(:disabled){background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent,#03140a)}
 .p-st-key:active:not(:disabled){background:var(--p-accent-soft);border-color:var(--p-accent)}
 .p-st-eq:active:not(:disabled){background:var(--p-accent);opacity:.8}
-.p-st-wide .p-st-k-del{grid-column:span 2}
+.p-st-wide .p-st-key{font-size:13px}
+.p-st-wide .p-st-num{font-size:17px}
+.p-st-wide .p-st-op{font-size:19px}
+/* mode: the settings, where the keys were */
+.p-st-modes h3{margin:0 0 4px;font:600 12px var(--p-sans);color:var(--p-ink-3)}
+.p-st-modes .p-scr-row{margin-bottom:8px}
+.p-st-modes .p-scr-btn{min-height:36px}
+.p-st-mem{margin:0 0 8px;font:500 13px/1.4 var(--p-mono);color:var(--p-ink-2);white-space:pre-wrap}
 /* The periodic table covers the paper (scratch paper on its own only); the tool bar above it stays, so its button
    closes it again. Cells never get narrower than 40px: on an upright phone the table scrolls sideways, and from
    about 780px (the Duo open) all 18 columns fit. No colors by family: outlines and a fill, like the study kit's. */

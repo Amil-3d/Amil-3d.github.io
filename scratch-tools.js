@@ -3,16 +3,22 @@
    their buttons to its tool bar when the page asks (the last argument of Scratch.mount), so the full panel's scratch
    paper is as it was.
      Calculator: on scratch paper on its own and beside a workbook. It sits at the bottom of the scratch pane, five
-     keys across on a narrow phone and nine across from 430px (the Duo closed), so the paper above stays in reach.
-     It works the sum out itself from the keys pressed (no eval, the page's rules forbid it anyway): + − × ÷, powers
-     and roots, brackets, sin cos tan and their inverses in degrees or radians, ln, log, e^x, 10^x, n!, 1/x, π, e,
-     EE and Ans. 2nd shows the second set. A number next to a bracket, π or a function multiplies (2π, 3(4)).
-     Brackets left open are closed for you. The answer shows as you type; = keeps it as Ans.
+     keys across on a narrow phone and ten from 430px (the Duo closed), so the paper above stays in reach.
+     It works like the TI-30XS he uses in class (Amil, Dec 15: "make the calculator based off the TI-30XS"), in
+     the site's own look: the sums so far stay on the screen with their answers on the right, and a tap brings a
+     sum or an answer back; fractions are typed with n/d and stay exact (1/3 + 1/6 is 1/2), with f↔d to switch
+     the last answer between a decimal, a fraction and a mixed number; a cursor to fix the middle of a sum; mode
+     for degrees, radians or grads, normal, scientific or engineering answers and 0 to 9 decimal places; seven
+     variables with sto→; nPr, nCr and n!; %, ×10ⁿ, ans. It works each sum out itself from the keys pressed (no
+     eval, the page's rules forbid it anyway). A number next to a bracket, π or a function multiplies (2π, 3(4)).
+     Brackets left open are closed for you. The answer also shows, dimmed, as you type. Not in it: the table,
+     the data and statistics lists, and the hyperbolic and angle-conversion menus.
      Periodic table: on scratch paper on its own only. The same table as the study kit's (ptable.js in the data repo):
      atomic number, symbol and molar mass in each cell; tap one for its name, kind, electronegativity, group, valence
      electrons and period. EN: the CHEM 1035 slide table (Ch 10 slide 33) where it lists the element, Pauling
      values otherwise. It can be switched off on the phone's More tab (kept on the phone under "scratch-table").
-   Nothing here is sent anywhere. The angle unit and Ans are kept on the device (localStorage, "scratch-calc"). */
+   Nothing here is sent anywhere. The calculator's settings, variables, last answer and last 12 sums are kept on
+   the device (localStorage, "scratch-calc"). */
 (function(){
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', CALC = 'scratch-calc', TABLE = 'scratch-table';
@@ -31,15 +37,61 @@
   }
 
   /* =====================================================================
-     The sums. A sum is a list of keys pressed ("tokens"): digits, '.', 'E', + - * / ^, root, brackets, the
-     functions (each with its bracket: 'sin('), pi, e, ans, and the ones that follow a value: ! sq cube inv.
+     The sums. A sum is a list of keys pressed ("tokens"): digits, '.', 'E' (times ten to the), + - * / ^, root,
+     brackets, the functions (each with its bracket: 'sin('), pi, e, ans, the variables (vx vy vz vt va vb vc),
+     frac (the bar of a fraction), U (between the whole part and the fraction of a mixed number), nPr, nCr,
+     sto (store in a variable), and the ones that follow a value: ! sq cube inv %.
      ===================================================================== */
   var WHY = { syntax: 'Check what you typed', zero: 'Can’t divide by 0', nan: 'Not a real number', big: 'Too big to show',
-              undef: 'Undefined', fact: 'n! needs a whole number from 0 to 170' };
+              undef: 'Undefined', fact: 'n! needs a whole number from 0 to 170', count: 'nPr and nCr need whole numbers, n at least r' };
   function fail(why){ var e = new Error(why); e.calc = why; throw e; }
+  var VARS = ['vx', 'vy', 'vz', 'vt', 'va', 'vb', 'vc'], PRB = ['nPr', 'nCr', '!'];
+  function isVar(t){ return VARS.indexOf(t) >= 0; }
+  function isDigit(t){ return t !== undefined && t.length === 1 && t >= '0' && t <= '9'; }
+  function isNumTok(t){ return isDigit(t) || t === '.'; }
+
+  /* ---------- exact fractions ----------
+     A value is a plain number, or { n, d }: a whole number over a whole number above 0, in lowest terms. Whole
+     numbers and fractions stay exact through + − × ÷ and whole powers, so 1/3 + 1/6 is 1/2; anything else (a
+     decimal point, a root, a log) is a plain number from then on. Too big to be exact becomes a plain number too. */
+  function safe(x){ return Number.isSafeInteger(x); }
+  function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while(b){ var t = a % b; a = b; b = t; } return a; }
+  function Q(n, d){
+    if(d === 0){ fail('zero'); }
+    if(!safe(n) || !safe(d)){ return n / d; }
+    if(d < 0){ n = -n; d = -d; }
+    var g = gcd(n, d) || 1;
+    return { n: n / g || 0, d: d / g };
+  }
+  function isQ(v){ return typeof v === 'object' && v !== null; }
+  function num(v){ return isQ(v) ? v.n / v.d : v; }
+  function add2(a, b){
+    if(isQ(a) && isQ(b)){ var x = a.n * b.d, y = b.n * a.d, d = a.d * b.d; if(safe(x) && safe(y) && safe(d)){ return Q(x + y, d); } }
+    return num(a) + num(b);
+  }
+  function neg(a){ return isQ(a) ? { n: -a.n || 0, d: a.d } : -a; }
+  function mul2(a, b){
+    if(isQ(a) && isQ(b)){ var n = a.n * b.n, d = a.d * b.d; if(safe(n) && safe(d)){ return Q(n, d); } }
+    return num(a) * num(b);
+  }
+  function div2(a, b){
+    if(num(b) === 0){ fail('zero'); }
+    if(isQ(a) && isQ(b)){ var n = a.n * b.d, d = a.d * b.n; if(safe(n) && safe(d)){ return Q(n, d); } }
+    return num(a) / num(b);
+  }
+  function pow2(a, b){
+    if(num(a) === 0 && num(b) < 0){ fail('zero'); }
+    if(isQ(a) && isQ(b) && b.d === 1 && Math.abs(b.n) <= 64){
+      var k = Math.abs(b.n), n = Math.pow(a.n, k), d = Math.pow(a.d, k);
+      if(safe(n) && safe(d)){ return b.n < 0 ? Q(d, n) : Q(n, d); }
+    }
+    return Math.pow(num(a), num(b));
+  }
+  function whole(v){ return isQ(v) ? v : (safe(v) ? { n: v, d: 1 } : v); }
+
   function tiny(v){ return Math.abs(v) < 1e-15 ? 0 : v; }
-  function rad(x, env){ return env.deg ? x * Math.PI / 180 : x; }
-  function ang(x, env){ return env.deg ? x * 180 / Math.PI : x; }
+  function rad(x, env){ return env.angle === 'deg' ? x * Math.PI / 180 : env.angle === 'grad' ? x * Math.PI / 200 : x; }
+  function ang(x, env){ return env.angle === 'deg' ? x * 180 / Math.PI : env.angle === 'grad' ? x * 200 / Math.PI : x; }
   var FUNCS = {
     'sin(': function(x, env){ return tiny(Math.sin(rad(x, env))); },
     'cos(': function(x, env){ return tiny(Math.cos(rad(x, env))); },
@@ -49,29 +101,42 @@
     'atan(': function(x, env){ return ang(Math.atan(x), env); },
     'ln(': function(x){ if(x === 0){ fail('undef'); } return Math.log(x); },
     'log(': function(x){ if(x === 0){ fail('undef'); } return Math.log10(x); },
-    'sqrt(': function(x){ return Math.sqrt(x); },
-    'cbrt(': function(x){ return Math.cbrt(x); }
+    'sqrt(': function(x){ var r = Math.sqrt(x); return Math.round(r) * Math.round(r) === x ? whole(Math.round(r)) : r; },
+    'cbrt(': function(x){ var r = Math.cbrt(x), w = Math.round(r); return w * w * w === x ? whole(w) : r; }
   };
-  function fact(n){
+  function isFunc(t){ return t !== undefined && FUNCS.hasOwnProperty(t); }
+  function fact(v){
+    var n = num(v);
     if(n < 0 || n > 170 || Math.round(n) !== n){ fail('fact'); }
-    var out = 1; for(var k = 2; k <= n; k++){ out *= k; } return out;
+    var out = 1; for(var k = 2; k <= n; k++){ out *= k; } return whole(out);
+  }
+  /* nPr: ways to line up r of n. nCr: ways to pick r of n. */
+  function count(n, r, pick){
+    n = num(n); r = num(r);
+    if(Math.round(n) !== n || Math.round(r) !== r || r < 0 || n < r || n > 1e6){ fail('count'); }
+    var out = 1, k;
+    if(pick){ r = Math.min(r, n - r); for(k = 1; k <= r; k++){ out = out * (n - r + k) / k; } out = Math.round(out); }
+    else { for(k = 0; k < r; k++){ out *= n - k; } }
+    return whole(out);
   }
   /* the n-th root of x: a negative number has a real odd root */
   function root(n, x){
     if(n === 0){ fail('undef'); }
-    if(x < 0 && Math.round(n) === n && Math.abs(n) % 2 === 1){ return -Math.pow(-x, 1 / n); }
-    return Math.pow(x, 1 / n);
+    var r = x < 0 && Math.round(n) === n && Math.abs(n) % 2 === 1 ? -Math.pow(-x, 1 / n) : Math.pow(x, 1 / n);
+    return Math.abs(r - Math.round(r)) < 1e-12 && Math.pow(Math.round(r), n) === x ? whole(Math.round(r)) : r;
   }
-  function isDigit(t){ return t !== undefined && t.length === 1 && t >= '0' && t <= '9'; }
-  function startsValue(t){ return isDigit(t) || t === '.' || t === '(' || t === 'pi' || t === 'e' || t === 'ans' || (t !== undefined && FUNCS.hasOwnProperty(t)); }
-  /* Works a sum out, in the usual order: brackets and functions, then ! and powers (2^3^2 is 2^9, and −3² is −9),
-     then × and ÷ (a value straight after another multiplies), then + and −. Throws with .calc set to a key of WHY. */
-  function evaluate(tokens, env){
-    var i = 0;
+  function startsValue(t){ return isNumTok(t) || t === '(' || t === 'pi' || t === 'e' || t === 'ans' || isVar(t) || isFunc(t); }
+  /* Works a sum out, in the usual order: brackets and functions; then what follows a value (! x² x⁻¹ % and the bar
+     of a fraction); then powers and roots (2^3^2 is 2^9, and −3² is −9), nPr and nCr; then × and ÷ (a value straight
+     after another multiplies); then + and −. "sum sto x" at the very end also keeps the answer in x, only when
+     keeping is true (not for the answer shown while typing). Throws with .calc set to a key of WHY. */
+  function evaluate(all, env, keeping){
+    var tokens = all, into = null, n0 = all.length, i = 0;
+    if(n0 >= 2 && all[n0 - 2] === 'sto' && isVar(all[n0 - 1])){ into = all[n0 - 1]; tokens = all.slice(0, n0 - 2); }
     function peek(){ return tokens[i]; }
     function number(){
       var s = '';
-      while(isDigit(peek()) || peek() === '.'){ s += tokens[i++]; }
+      while(isNumTok(peek())){ s += tokens[i++]; }
       if(peek() === 'E'){
         i++; s += 'e';
         if(peek() === '-'){ i++; s += '-'; } else if(peek() === '+'){ i++; }
@@ -81,39 +146,59 @@
         s += d;
       }
       if(!/^(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(s)){ fail('syntax'); }
-      return Number(s);
+      return /^\d{1,15}$/.test(s) ? { n: Number(s), d: 1 } : Number(s);
     }
     function primary(){
-      var t = peek();
-      if(isDigit(t) || t === '.'){ return number(); }
+      var t = peek(), v;
+      if(isNumTok(t)){
+        v = number();
+        if(peek() === 'U'){                      /* a mixed number: 2 U 3 frac 4 is 2 and 3/4 */
+          i++;
+          var a = primary();
+          if(peek() !== 'frac'){ fail('syntax'); }
+          i++;
+          v = add2(v, div2(a, primary()));
+        }
+        return v;
+      }
       i++;
       if(t === 'pi'){ return Math.PI; }
       if(t === 'e'){ return Math.E; }
       if(t === 'ans'){ return env.ans; }
-      if(t === '(' || (t !== undefined && FUNCS.hasOwnProperty(t))){
-        var v = expr();
+      if(isVar(t)){ return env.vars[t] === undefined ? { n: 0, d: 1 } : env.vars[t]; }
+      if(t === '(' || isFunc(t)){
+        v = expr();
         if(peek() === ')'){ i++; } else if(peek() !== undefined){ fail('syntax'); }   /* a bracket left open at the end closes itself */
-        return t === '(' ? v : FUNCS[t](v, env);
+        return t === '(' ? v : FUNCS[t](num(v), env);
       }
       return fail('syntax');
     }
     function postfix(){
       var v = primary(), t;
-      while((t = peek()) === '!' || t === 'sq' || t === 'cube' || t === 'inv'){
-        i++;
-        if(t === 'inv' && v === 0){ fail('zero'); }
-        v = t === '!' ? fact(v) : t === 'sq' ? v * v : t === 'cube' ? v * v * v : 1 / v;
+      for(;;){
+        t = peek();
+        if(t === '!'){ i++; v = fact(v); }
+        else if(t === 'sq'){ i++; v = mul2(v, v); }
+        else if(t === 'cube'){ i++; v = mul2(mul2(v, v), v); }
+        else if(t === 'inv'){ i++; v = div2({ n: 1, d: 1 }, v); }
+        else if(t === '%'){ i++; v = div2(v, { n: 100, d: 1 }); }
+        else if(t === 'frac'){ i++; v = div2(v, primary()); }
+        else { return v; }
       }
+    }
+    function power0(){
+      var v = postfix();
+      if(peek() === '^'){ i++; return pow2(v, unary()); }
+      if(peek() === 'root'){ i++; return root(num(v), num(unary())); }
       return v;
     }
     function power(){
-      var v = postfix();
-      if(peek() === '^'){ i++; return Math.pow(v, unary()); }
-      if(peek() === 'root'){ i++; return root(v, unary()); }
+      var v = power0(), t;
+      while((t = peek()) === 'nPr' || t === 'nCr'){ i++; v = count(v, power0(), t === 'nCr'); }
       return v;
     }
     function unary(){
-      if(peek() === '-'){ i++; return -unary(); }
+      if(peek() === '-'){ i++; return neg(unary()); }
       if(peek() === '+'){ i++; return unary(); }
       return power();
     }
@@ -121,105 +206,252 @@
       var v = unary(), t;
       for(;;){
         t = peek();
-        if(t === '*'){ i++; v *= unary(); }
-        else if(t === '/'){ i++; var d = unary(); if(d === 0){ fail('zero'); } v /= d; }
-        else if(startsValue(t)){ v *= power(); }
+        if(t === '*'){ i++; v = mul2(v, unary()); }
+        else if(t === '/'){ i++; v = div2(v, unary()); }
+        else if(startsValue(t)){ v = mul2(v, power()); }
         else { return v; }
       }
     }
     function expr(){
       var v = term(), t;
-      while((t = peek()) === '+' || t === '-'){ i++; v = t === '+' ? v + term() : v - term(); }
+      while((t = peek()) === '+' || t === '-'){ i++; v = t === '+' ? add2(v, term()) : add2(v, neg(term())); }
       return v;
     }
     if(!tokens.length){ fail('syntax'); }
     var out = expr();
     if(i < tokens.length){ fail('syntax'); }
-    if(isNaN(out)){ fail('nan'); }
-    if(!isFinite(out)){ fail('big'); }
+    if(isNaN(num(out))){ fail('nan'); }
+    if(!isFinite(num(out))){ fail('big'); }
+    if(isQ(out) && out.d === 1 && !safe(out.n)){ out = out.n; }
+    if(into && keeping){ env.vars[into] = out; }
     return out;
   }
-  /* A number as the display shows it: ten significant figures, so 0.1 + 0.2 reads 0.3; E notation from 1E10 up and
-     below 1E-6; a real minus sign. */
-  function show(v){
-    if(v === 0){ return '0'; }
-    var a = Math.abs(v), s;
-    if(a >= 1e10 || a < 1e-6){
-      var p = v.toExponential(9).split('e');
-      s = String(Number(p[0])) + 'E' + String(Number(p[1]));
-    } else {
-      s = String(Number(v.toPrecision(10)));
-    }
-    return s.replace(/-/g, '−');
-  }
-  var SHOW = { '*': '×', '/': '÷', '-': '−', pi: 'π', ans: 'Ans', sq: '²', cube: '³', inv: '⁻¹', root: 'ˣ√',
-               'asin(': 'sin⁻¹(', 'acos(': 'cos⁻¹(', 'atan(': 'tan⁻¹(', 'sqrt(': '√(', 'cbrt(': '∛(' };
-  function written(tokens){ return tokens.map(function(t){ return SHOW[t] || t; }).join(''); }
 
-  /* The keys: [id, label, tokens it adds, kind, spoken name, 2nd label, 2nd tokens, 2nd spoken name] */
+  /* ---------- how an answer is shown ----------
+     fmt: { num: 'norm' | 'sci' | 'eng', fix: -1 (as many places as it needs) or 0 to 9 places }.
+     A decimal comes back as { mant, exp }: the digits, and the power of ten when there is one. Ten figures at most,
+     so 0.1 + 0.2 reads 0.3. Without Sci or Eng, a power of ten only shows from 1E10 up and below 1E-6. */
+  function minus(s){ return String(s).replace(/-/g, '−'); }
+  function trimmed(x, digits){ return String(Number(x.toPrecision(digits))); }
+  function decParts(x, fmt){
+    var fix = fmt.fix, a = Math.abs(x);
+    if(x === 0){ return { mant: fix >= 0 ? (0).toFixed(fix) : '0', exp: null }; }
+    var kind = fmt.num;
+    if(kind === 'norm'){
+      if(fix >= 0 && a < 1e10){ return { mant: minus(x.toFixed(fix)), exp: null }; }
+      if(a < 1e10 && a >= 1e-6){ return { mant: minus(trimmed(x, 10)), exp: null }; }
+      kind = 'sci';
+    }
+    var p = x.toExponential(fix >= 0 ? fix : 9).split('e'), e = Number(p[1]), m = fix >= 0 ? p[0] : String(Number(p[0]));
+    if(kind === 'eng'){
+      var e3 = 3 * Math.floor(e / 3), v = x / Math.pow(10, e3);
+      m = fix >= 0 ? v.toFixed(fix) : trimmed(v, 10);
+      if(Math.abs(Number(m)) >= 1000){ e3 += 3; v = x / Math.pow(10, e3); m = fix >= 0 ? v.toFixed(fix) : trimmed(v, 10); }
+      e = e3;
+    }
+    return { mant: minus(m), exp: minus(e) };
+  }
+  /* A decimal as a fraction when it is one with a small bottom (0.25 is 1/4, 0.333333333333 is not) */
+  function nearQ(x){
+    if(!isFinite(x) || Math.abs(x) > 1e9 || x === Math.round(x)){ return null; }
+    var s = x < 0 ? -1 : 1, a = Math.abs(x), h0 = 0, h1 = 1, k0 = 1, k1 = 0, f = a;
+    for(var j = 0; j < 24; j++){
+      var w = Math.floor(f), h = w * h1 + h0, k = w * k1 + k0;
+      if(k > 10000){ break; }
+      h0 = h1; h1 = h; k0 = k1; k1 = k;
+      if(Math.abs(a - h1 / k1) <= 1e-13 * Math.max(1, a)){ return k1 > 1 ? { n: s * h1, d: k1 } : null; }
+      if(f - w < 1e-13){ break; }
+      f = 1 / (f - w);
+    }
+    return null;
+  }
+  function asQ(v){ return isQ(v) ? (v.d === 1 ? null : v) : nearQ(v); }
+  /* the ways an answer can be shown, in the order the fraction key steps through them */
+  function forms(v){
+    var q = asQ(v), out = ['dec'];
+    if(q){ out.push('frac'); if(Math.abs(q.n) > q.d){ out.push('mixed'); } }
+    return out;
+  }
+  /* A fraction answer shows as a fraction only when the sum had a fraction in it, as a mixed number when it had one */
+  function firstForm(v, tokens){
+    if(!isQ(v) || v.d === 1 || tokens.indexOf('frac') < 0){ return 'dec'; }
+    return tokens.indexOf('U') >= 0 && Math.abs(v.n) > v.d ? 'mixed' : 'frac';
+  }
+  function parts(v, fmt, form){
+    var q = form === 'dec' ? null : asQ(v);
+    if(!q){ var d = decParts(num(v), fmt); return { kind: 'dec', mant: d.mant, exp: d.exp }; }
+    var a = Math.abs(q.n);
+    if(form === 'mixed' && a > q.d){ return { kind: 'mixed', neg: q.n < 0, w: Math.floor(a / q.d), n: a % q.d, d: q.d }; }
+    return { kind: 'frac', neg: q.n < 0, n: a, d: q.d };
+  }
+  function plain(v, fmt, form){
+    var p = parts(v, fmt, form);
+    if(p.kind === 'dec'){ return p.mant + (p.exp !== null ? '×10^' + p.exp : ''); }
+    return (p.neg ? '−' : '') + (p.kind === 'mixed' ? p.w + ' ' : '') + p.n + '/' + p.d;
+  }
+  /* an old answer as keys, to put it back into a sum */
+  function valueTokens(v){
+    if(isQ(v) && v.d !== 1){ return (v.n < 0 ? ['-'] : []).concat(String(Math.abs(v.n)).split(''), ['frac'], String(v.d).split('')); }
+    var s = String(num(v)).replace('e+', 'E').replace('e', 'E');
+    return s.split('').filter(function(c){ return c !== '+'; });
+  }
+  var SHOW = { '*': '×', '/': '÷', '-': '−', pi: 'π', ans: 'ans', root: 'ˣ√', sto: '→', frac: '⁄', U: ' ',
+               nPr: ' nPr ', nCr: ' nCr ', E: '×10^', sq: '²', cube: '³', inv: '⁻¹',
+               'asin(': 'sin⁻¹(', 'acos(': 'cos⁻¹(', 'atan(': 'tan⁻¹(', 'sqrt(': '√(', 'cbrt(': '∛(' };
+  function shown(t){ return isVar(t) ? t.charAt(1) : (SHOW[t] || t); }
+  function written(tokens){ return tokens.map(shown).join(''); }
+
+  /* ---------- a sum drawn the way it is written by hand ----------
+     Fractions are stacked (the digits before the bar over the digits after it), a power of plain digits sits raised,
+     and so does the power in "times ten to the". caret is where the next key goes (-1: no caret). A power followed by
+     ! or another ^ stays on the line as 2^3!, because that is 2^(3!), and raised it would read as (2^3)!. */
+  var NO_SUP = { '!': 1, sq: 1, cube: 1, inv: 1, '%': 1, '^': 1, root: 1, frac: 1, E: 1, U: 1 };
+  function typeset(parent, tokens, caret){
+    var groups = {}, k, a, b, i = 0, put = false;
+    for(k = 0; k < tokens.length; k++){
+      if(tokens[k] !== 'frac'){ continue; }
+      a = k; while(a > 0 && isNumTok(tokens[a - 1])){ a--; }
+      b = k + 1; while(b < tokens.length && isNumTok(tokens[b])){ b++; }
+      if(a < k && tokens[a - 1] !== 'E' && !(tokens[a - 1] === '-' && tokens[a - 2] === 'E')){ groups[a] = { bar: k, end: b }; }
+    }
+    function caretAt(into, idx){ if(idx === caret && !put){ put = true; into.appendChild(el('span', 'p-st-caret')); } }
+    function node(t){
+      if(isVar(t)){ return el('i', '', t.charAt(1)); }
+      if(t === 'sq' || t === 'cube' || t === 'inv'){ return el('sup', 'p-st-sup', t === 'sq' ? '2' : t === 'cube' ? '3' : '−1'); }
+      return document.createTextNode(shown(t));
+    }
+    function run(into, from, to){ for(var j = from; j < to; j++){ caretAt(into, j); into.appendChild(node(tokens[j])); } }
+    while(i < tokens.length){
+      var g = groups[i], t = tokens[i];
+      if(g){
+        var f = el('span', 'p-st-frac'), top = el('span', 'p-st-top'), bot = el('span', 'p-st-bot');
+        run(top, i, g.bar); caretAt(top, g.bar);
+        run(bot, g.bar + 1, g.end); caretAt(bot, g.end);     /* the caret after the bottom's last digit stays under the bar */
+        if(!bot.childNodes.length){ bot.appendChild(el('span', 'p-st-box')); }
+        f.appendChild(top); f.appendChild(bot); parent.appendChild(f);
+        i = g.end; continue;
+      }
+      if(t === '^' || t === 'E'){
+        var s = i + 1, e = s;
+        if(tokens[e] === '-'){ e++; }
+        var d0 = e;
+        while(e < tokens.length && (isDigit(tokens[e]) || (t === '^' && tokens[e] === '.')) && !groups[e]){ e++; }
+        var raised = t === 'E' || ((e > d0 || e === tokens.length) && !NO_SUP[tokens[e]] && !groups[e]);
+        if(raised){
+          caretAt(parent, i);
+          if(t === 'E'){ parent.appendChild(document.createTextNode('×10')); }
+          var sup = el('sup', 'p-st-sup');
+          run(sup, s, e); caretAt(sup, e);
+          if(!sup.childNodes.length){ sup.appendChild(el('span', 'p-st-box')); }
+          parent.appendChild(sup);
+          i = e; continue;
+        }
+      }
+      caretAt(parent, i); parent.appendChild(node(t)); i++;
+    }
+    caretAt(parent, tokens.length);
+    return parent;
+  }
+  function valueNode(v, fmt, form){
+    var p = parts(v, fmt, form), box = el('span', 'p-st-val');
+    if(p.kind === 'dec'){
+      box.appendChild(document.createTextNode(p.mant));
+      if(p.exp !== null){ box.appendChild(document.createTextNode('×10')); box.appendChild(el('sup', 'p-st-sup', p.exp)); }
+      return box;
+    }
+    if(p.neg){ box.appendChild(document.createTextNode('−')); }
+    if(p.kind === 'mixed'){ box.appendChild(document.createTextNode(String(p.w))); }
+    var f = el('span', 'p-st-frac');
+    f.appendChild(el('span', 'p-st-top', p.n)); f.appendChild(el('span', 'p-st-bot', p.d));
+    box.appendChild(f);
+    return box;
+  }
+
+  /* The keys: [id, label, tokens it adds, kind, spoken name, 2nd label, 2nd tokens, 2nd spoken name].
+     Listed five across, top row first: 20 function keys, then the number pad. */
   var KEYS = [
     ['2nd', '2nd', null, 'fn', 'Second set of functions'],
+    ['mode', 'mode', null, 'fn', 'Mode: angle unit, number format, decimal places, clear memory'],
+    ['left', '◀', null, 'fn', 'Move the cursor left'],
+    ['right', '▶', null, 'fn', 'Move the cursor right'],
+    ['del', 'delete', null, 'ctl', 'Delete the key before the cursor'],
     ['sin', 'sin', ['sin('], 'fn', 'Sine', 'sin⁻¹', ['asin('], 'Inverse sine'],
     ['cos', 'cos', ['cos('], 'fn', 'Cosine', 'cos⁻¹', ['acos('], 'Inverse cosine'],
     ['tan', 'tan', ['tan('], 'fn', 'Tangent', 'tan⁻¹', ['atan('], 'Inverse tangent'],
-    ['deg', 'Deg', null, 'fn', ''],
-    ['sq', 'x²', ['sq'], 'fn', 'Squared', 'x³', ['cube'], 'Cubed'],
-    ['pow', 'xʸ', ['^'], 'fn', 'To the power of', 'ˣ√', ['root'], 'Root: the number before it is which root'],
-    ['sqrt', '√', ['sqrt('], 'fn', 'Square root', '∛', ['cbrt('], 'Cube root'],
     ['ln', 'ln', ['ln('], 'fn', 'Natural log', 'eˣ', ['e', '^', '('], 'e to the power of'],
     ['log', 'log', ['log('], 'fn', 'Log base 10', '10ˣ', ['1', '0', '^', '('], '10 to the power of'],
-    ['pi', 'π', ['pi'], 'fn', 'Pi'],
-    ['e', 'e', ['e'], 'fn', 'e'],
-    ['(', '(', ['('], 'fn', 'Open bracket'],
+    ['sq', 'x²', ['sq'], 'fn', 'Squared', '√', ['sqrt('], 'Square root'],
+    ['pow', '^', ['^'], 'fn', 'To the power of', 'ˣ√', ['root'], 'Root: the number before it is which root'],
+    ['inv', 'x⁻¹', ['inv'], 'fn', 'One over x', '∛', ['cbrt('], 'Cube root'],
+    ['frac', 'n/d', ['frac'], 'fn', 'Fraction: the number before it goes on top', 'U n/d', ['U'], 'Mixed number: the whole number goes before it'],
+    ['pi', 'π', ['pi'], 'fn', 'Pi', 'e', ['e'], 'e'],
+    ['(', '(', ['('], 'fn', 'Open bracket', '%', ['%'], 'Percent'],
     [')', ')', [')'], 'fn', 'Close bracket'],
-    ['fact', 'n!', ['!'], 'fn', 'Factorial', 'x⁻¹', ['inv'], 'One over x'],
+    ['xyz', 'x y z', null, 'fn', 'Variable. Tap again for y, z, t, a, b, c'],
+    ['sto', 'sto→', ['sto'], 'fn', 'Store the answer in a variable: then pick the variable and press enter'],
+    ['prb', 'prb', null, 'fn', 'Probability: nPr. Tap again for nCr, then factorial'],
     ['7', '7', ['7'], 'num'], ['8', '8', ['8'], 'num'], ['9', '9', ['9'], 'num'],
     ['/', '÷', ['/'], 'op', 'Divide'],
-    ['del', '⌫', null, 'ctl', 'Delete the last key'],
+    ['clear', 'clear', null, 'ctl', 'Clear what you are typing'],
     ['4', '4', ['4'], 'num'], ['5', '5', ['5'], 'num'], ['6', '6', ['6'], 'num'],
     ['*', '×', ['*'], 'op', 'Times'],
-    ['ac', 'AC', null, 'ctl', 'Clear'],
+    ['fd', 'f↔d', null, 'ctl', 'Switch the last answer between a decimal, a fraction and a mixed number'],
     ['1', '1', ['1'], 'num'], ['2', '2', ['2'], 'num'], ['3', '3', ['3'], 'num'],
     ['-', '−', ['-'], 'op', 'Minus'],
-    ['ans', 'Ans', ['ans'], 'ctl', 'The last answer'],
+    ['ee', '×10ⁿ', ['E'], 'ctl', 'Times ten to the power of'],
     ['0', '0', ['0'], 'num'], ['.', '.', ['.'], 'num', 'Point'],
-    ['ee', 'EE', ['E'], 'ctl', 'Times ten to the power of'],
+    ['neg', '(−)', ['-'], 'num', 'Negative', 'ans', ['ans'], 'The last answer'],
     ['+', '+', ['+'], 'op', 'Plus'],
-    ['=', '=', null, 'eq', 'Equals']
+    ['enter', 'enter', null, 'eq', 'Enter: work it out']
   ];
-  /* five across as listed; nine across puts the number pad on the right, like a calculator on its side */
-  var WIDE = ['2nd', 'sin', 'cos', 'tan', 'deg', '7', '8', '9', '/',
-              'sq', 'pow', 'sqrt', 'ln', 'log', '4', '5', '6', '*',
-              'pi', 'e', '(', ')', 'fact', '1', '2', '3', '-',
-              'ans', 'ee', 'del', 'ac', '0', '.', '=', '+'];
-  var JOINS = { '+': 1, '*': 1, '/': 1, '^': 1, root: 1, '!': 1, sq: 1, cube: 1, inv: 1 };   /* these need a value in front */
+  /* these need a value in front: pressed first, they start from the last answer */
+  var JOINS = { '+': 1, '*': 1, '/': 1, '^': 1, root: 1, '!': 1, sq: 1, cube: 1, inv: 1, '%': 1, frac: 1, nPr: 1, nCr: 1, sto: 1 };
+  var KEPT_LINES = 12;
+  function goodValue(v){
+    if(typeof v === 'number'){ return isFinite(v); }
+    return isQ(v) && safe(v.n) && safe(v.d) && v.d > 0;
+  }
 
   /* calc(pane, wrap, onShut): the calculator, made once and kept; { toggle(), on() }. pane is the scratch pane it
      sits at the bottom of; it may grow up past the pane's top when the pane is short, but never past wrap. */
   function calc(pane, wrap, onShut){
     var kept = load(CALC, null) || {};
-    var env = { deg: kept.deg !== false, ans: typeof kept.ans === 'number' && isFinite(kept.ans) ? kept.ans : 0 };
-    var tokens = [], done = false, second = false, error = '', open = false;
-    var box = el('div', 'p-st-calc'), disp = el('div', 'p-st-disp'), lines = el('div', 'p-st-lines');
-    var exprEl = el('div', 'p-st-expr'), outEl = el('div', 'p-st-out'), said = el('div', 'p-st-sr'), keys = el('div', 'p-st-keys');
+    var env = { angle: ['deg', 'rad', 'grad'].indexOf(kept.angle) >= 0 ? kept.angle : (kept.deg === false ? 'rad' : 'deg'),
+                ans: goodValue(kept.ans) ? kept.ans : { n: 0, d: 1 }, vars: {} };
+    var fmt = { num: ['norm', 'sci', 'eng'].indexOf(kept.num) >= 0 ? kept.num : 'norm',
+                fix: Number.isInteger(kept.fix) && kept.fix >= 0 && kept.fix <= 9 ? kept.fix : -1 };
+    VARS.forEach(function(v){ if(kept.vars && goodValue(kept.vars[v])){ env.vars[v] = kept.vars[v]; } });
+    var lines = [];
+    (Array.isArray(kept.lines) ? kept.lines : []).slice(-KEPT_LINES).forEach(function(l){
+      if(l && Array.isArray(l.t) && l.t.length <= 200 && l.t.every(function(t){ return typeof t === 'string' && t.length < 8; }) && goodValue(l.v)){
+        lines.push({ t: l.t, v: l.v, f: forms(l.v).indexOf(l.f) >= 0 ? l.f : 'dec' });
+      }
+    });
+    var tokens = [], caret = 0, second = false, error = '', open = false, lastKey = '';
+    var box = el('div', 'p-st-calc'), disp = el('div', 'p-st-disp'), screen = el('div', 'p-st-screen');
+    var status = el('div', 'p-st-status'), list = el('div', 'p-st-list');
+    screen.appendChild(status); screen.appendChild(list);
+    var said = el('div', 'p-st-sr'), keys = el('div', 'p-st-keys'), modes = el('div', 'p-st-modes');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Calculator');
-    box.hidden = true;
+    box.hidden = true; modes.hidden = true;
     said.setAttribute('role', 'status');
     disp.appendChild(closeBtn('Close the calculator', function(){ toggle(); }));
-    lines.appendChild(exprEl); lines.appendChild(outEl); disp.appendChild(lines);
-    box.appendChild(disp); box.appendChild(keys); box.appendChild(said);
+    disp.appendChild(screen);
+    box.appendChild(disp); box.appendChild(keys); box.appendChild(modes); box.appendChild(said);
     pane.appendChild(box);
 
-    var btns = {}, byId = {};
+    var btns = {};
     KEYS.forEach(function(k){
-      byId[k[0]] = k;
       var b = el('button', 'p-scr-btn p-st-key p-st-' + k[3] + ' p-st-k-' + (/^[a-z0-9]+$/.test(k[0]) ? k[0] : k[3]));
       b.type = 'button';
       b.addEventListener('click', function(){ press(k); });
       btns[k[0]] = b;
     });
+    /* five across as listed; ten across puts each row of the number pad beside a row of functions */
     function order(wide){
-      (wide ? WIDE : KEYS.map(function(k){ return k[0]; })).forEach(function(id){ keys.appendChild(btns[id]); });
+      var ids = KEYS.map(function(k){ return k[0]; }), out = [];
+      if(wide){ for(var r = 0; r < 4; r++){ out = out.concat(ids.slice(r * 5, r * 5 + 5), ids.slice(20 + r * 5, 25 + r * 5)); } }
+      (wide ? out : ids).forEach(function(id){ keys.appendChild(btns[id]); });
     }
     function labels(){
       KEYS.forEach(function(k){
@@ -230,49 +462,110 @@
         b.classList.toggle('p-st-alt', !!alt);
       });
       btns['2nd'].setAttribute('aria-pressed', second ? 'true' : 'false');
-      btns.deg.textContent = env.deg ? 'Deg' : 'Rad';
-      btns.deg.setAttribute('aria-label', env.deg ? 'Angles are in degrees. Tap for radians' : 'Angles are in radians. Tap for degrees');
     }
-    function keep(){ store(CALC, { deg: env.deg, ans: env.ans }); }
+    function keep(){ store(CALC, { angle: env.angle, num: fmt.num, fix: fmt.fix, ans: env.ans, vars: env.vars, lines: lines.slice(-KEPT_LINES) }); }
+
+    /* the screen: a line of settings, the sums so far with their answers on the right, and the one being typed */
+    var NAMES = { deg: 'Deg', rad: 'Rad', grad: 'Grad', norm: 'Norm', sci: 'Sci', eng: 'Eng' };
+    function rowBtn(cls, label, fn){
+      var b = el('button', cls); b.type = 'button'; b.setAttribute('aria-label', label);
+      b.addEventListener('click', fn); return b;
+    }
     function draw(){
-      exprEl.textContent = written(tokens) + (done ? ' =' : '');
-      exprEl.scrollLeft = exprEl.scrollWidth;
-      var text = '', cls = 'p-st-out';
-      if(done){ text = show(env.ans); }
-      else if(error){ text = WHY[error] || WHY.syntax; cls += ' p-st-bad'; }
-      else if(!tokens.length){ text = '0'; cls += ' p-st-dim'; }
-      else { try{ text = show(evaluate(tokens, env)); cls += ' p-st-dim'; }catch(e){ text = ''; } }
-      outEl.textContent = text; outEl.className = cls;
+      status.textContent = NAMES[env.angle] + ' · ' + NAMES[fmt.num] + ' · ' + (fmt.fix < 0 ? 'Float' : 'Fix ' + fmt.fix) + (second ? ' · 2nd' : '');
+      list.textContent = '';
+      lines.forEach(function(l){
+        var row = el('div', 'p-st-row');
+        var a = rowBtn('p-st-in', 'Bring back ' + written(l.t), function(){ tokens = l.t.slice(); caret = tokens.length; error = ''; lastKey = ''; draw(); });
+        typeset(a, l.t, -1);
+        var b = rowBtn('p-st-ans', 'Use the answer ' + plain(l.v, fmt, l.f), function(){ error = ''; lastKey = ''; insert(valueTokens(l.v), true); draw(); });
+        b.appendChild(valueNode(l.v, fmt, l.f));
+        row.appendChild(a); row.appendChild(b); list.appendChild(row);
+      });
+      var now = el('div', 'p-st-row p-st-now'), typing = typeset(el('div', 'p-st-in'), tokens, caret), side = el('div', 'p-st-ans p-st-dim');
+      if(error){ side.textContent = WHY[error] || WHY.syntax; side.className = 'p-st-ans p-st-bad'; }
+      else if(tokens.length){ try{ var v = evaluate(tokens, env, false); side.appendChild(valueNode(v, fmt, firstForm(v, tokens))); }catch(e){} }
+      now.appendChild(typing); now.appendChild(side); list.appendChild(now);
+      list.scrollTop = list.scrollHeight;
+    }
+    function insert(ins, asValue){
+      if(!ins){ return; }
+      /* pressed first, + × ÷ and the like carry on from the last answer */
+      if(!tokens.length && !asValue && JOINS[ins[0]]){ tokens = ['ans']; caret = 1; }
+      if(tokens.length + ins.length > 200){ return; }
+      tokens = tokens.slice(0, caret).concat(ins, tokens.slice(caret));
+      caret += ins.length;
+    }
+    /* one key, several meanings: tapping it again swaps what it just put in for the next one */
+    function cycle(id, list){
+      var at = list.indexOf(tokens[caret - 1]);
+      if(lastKey === id && at >= 0){ tokens[caret - 1] = list[(at + 1) % list.length]; } else { insert([list[0]]); }
     }
     function press(k){
-      var id = k[0], last = tokens[tokens.length - 1];
-      if(id === '2nd'){ second = !second; labels(); return; }
+      var id = k[0], last = tokens[caret - 1];
+      if(id === '2nd'){ second = !second; labels(); draw(); return; }
+      var ins = second && k[6] ? k[6] : k[2];
+      if(second){ second = false; labels(); }
       error = '';
-      if(id === 'deg'){ env.deg = !env.deg; keep(); labels(); if(done){ done = false; } draw(); return; }
-      if(id === 'ac'){ tokens = []; done = false; }
-      else if(id === 'del'){ if(done){ done = false; } else { tokens.pop(); } }   /* after =, Delete goes back to the sum to change it */
-      else if(id === '='){
-        if(!tokens.length || done){ return; }
+      if(id === 'mode'){ showModes(modes.hidden); lastKey = id; return; }
+      if(id === 'left'){ caret = Math.max(0, caret - 1); }
+      else if(id === 'right'){ caret = Math.min(tokens.length, caret + 1); }
+      else if(id === 'del'){ if(caret > 0){ tokens.splice(caret - 1, 1); caret--; } }
+      else if(id === 'clear'){ tokens = []; caret = 0; }
+      else if(id === 'fd'){
+        var l = lines[lines.length - 1];
+        if(l){ var fs = forms(l.v); l.f = fs[(fs.indexOf(l.f) + 1) % fs.length]; keep(); said.textContent = plain(l.v, fmt, l.f); }
+      }
+      else if(id === 'enter'){
+        if(!tokens.length){ return; }
         try{
-          var v = evaluate(tokens, env);
-          env.ans = v; done = true; keep();
-          said.textContent = written(tokens) + ' equals ' + show(v);
+          var v = evaluate(tokens, env, true);
+          env.ans = v;
+          lines.push({ t: tokens, v: v, f: firstForm(v, tokens) });
+          if(lines.length > KEPT_LINES){ lines.shift(); }
+          said.textContent = written(tokens) + ' equals ' + plain(v, fmt, lines[lines.length - 1].f);
+          tokens = []; caret = 0; keep();
         }catch(e){ error = e.calc || 'syntax'; said.textContent = WHY[error]; }
       }
-      else {
-        var ins = second && k[6] ? k[6] : k[2];
-        if(id === 'ee' && (done || !(isDigit(last) || last === '.'))){ ins = null; }   /* EE only follows a number */
-        if(ins){
-          /* after =, a new number starts a new sum; + − × ÷ and the like carry on from the answer */
-          if(done){ tokens = JOINS[ins[0]] || ins[0] === '-' ? ['ans'] : []; done = false; }
-          else if(!tokens.length && JOINS[ins[0]]){ tokens = ['ans']; }
-          if(tokens.length + ins.length <= 200){ tokens = tokens.concat(ins); }
-        }
-        if(second){ second = false; labels(); }
-      }
+      else if(id === 'xyz'){ cycle(id, VARS); }
+      else if(id === 'prb'){ cycle(id, PRB); }
+      else if(id === 'ee' && !isNumTok(last)){ ins = null; }   /* "times ten to the" only follows a number */
+      else { insert(ins); }
+      lastKey = id;
       draw();
     }
-    /* nine keys across from 430px; never taller than the space under the workbook's bar */
+
+    /* mode: the settings, in place of the keys until Done */
+    function chips(title, list, current, onPick){
+      modes.appendChild(el('h3', '', title));
+      var row = el('div', 'p-scr-row'); modes.appendChild(row);
+      list.forEach(function(o){
+        var b = el('button', 'p-scr-btn', o[1]); b.type = 'button';
+        b.setAttribute('aria-pressed', o[0] === current ? 'true' : 'false');
+        b.addEventListener('click', function(){ onPick(o[0]); keep(); showModes(true); draw(); });
+        row.appendChild(b);
+      });
+      return row;
+    }
+    function showModes(on){
+      modes.hidden = !on; keys.hidden = on;
+      btns.mode.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if(!on){ return; }
+      modes.textContent = '';
+      chips('Angles', [['deg', 'Degrees'], ['rad', 'Radians'], ['grad', 'Grads']], env.angle, function(v){ env.angle = v; });
+      chips('Answers', [['norm', 'Normal'], ['sci', 'Scientific'], ['eng', 'Engineering']], fmt.num, function(v){ fmt.num = v; });
+      chips('Decimal places', [[-1, 'Float']].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function(n){ return [n, String(n)]; })), fmt.fix, function(v){ fmt.fix = v; });
+      var have = VARS.filter(function(v){ return env.vars[v] !== undefined; });
+      modes.appendChild(el('h3', '', 'Memory'));
+      modes.appendChild(el('p', 'p-st-mem', have.length ? have.map(function(v){ return v.charAt(1) + ' = ' + plain(env.vars[v], { num: 'norm', fix: -1 }, 'frac'); }).join('   ') : 'No variables stored. Type a number, then sto→, x y z, enter.'));
+      var row = el('div', 'p-scr-row'); modes.appendChild(row);
+      function act(text, fn){ var b = el('button', 'p-scr-btn', text); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); return b; }
+      act('Clear variables', function(){ env.vars = {}; keep(); showModes(true); });
+      act('Clear the screen', function(){ lines = []; tokens = []; caret = 0; error = ''; keep(); draw(); showModes(false); });
+      act('Done', function(){ showModes(false); }).classList.add('p-st-eq');
+    }
+
+    /* ten keys across from 430px; never taller than the space under the workbook's bar */
     function fit(){
       if(!open){ return; }
       var wide = pane.clientWidth >= 430;
@@ -384,6 +677,6 @@
     /* the periodic table tool can be switched off on the phone's More tab */
     tableOn: function(){ return load(TABLE, 'on') !== 'off'; },
     setTableOn: function(on){ return store(TABLE, on ? 'on' : 'off'); },
-    _test: { evaluate: evaluate, show: show, written: written, EL: EL, pos: pos }
+    _test: { evaluate: evaluate, plain: plain, forms: forms, firstForm: firstForm, written: written, valueTokens: valueTokens, EL: EL, pos: pos }
   };
 })();
