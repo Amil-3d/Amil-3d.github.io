@@ -45,10 +45,16 @@ window.Pulse = (function(){
   }
   function pad(n){ return n < 10 ? '0' + n : String(n); }
 
-  /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" */
+  /* away from Eastern, a school time also shows its Eastern clock: " (10:05 AM ET)"; at home, nothing */
+  function etToo(date){
+    if(TZ === SCHOOL){ return ''; }
+    return ' (' + date.toLocaleString('en-US', { timeZone: SCHOOL, hour: 'numeric', minute: '2-digit' }) + ' ET)';
+  }
+  /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" (Canvas deadlines, so " (… ET)" when away) */
   function dueWords(due, now){
     var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(now))) / DAY);
     var t = clock(due), late = due.getTime() > 0 && +fmt(due, { hour: 'numeric', hour12: false }) >= 17;
+    t += etToo(due);
     if(gap === 0){ return (late ? 'Tonight ' : 'Today ') + t; }
     if(gap === 1){ return 'Tomorrow ' + t; }
     if(gap > 1 && gap < 7){ return weekday(due) + ' ' + t; }
@@ -190,7 +196,7 @@ window.Pulse = (function(){
         var row = add(list, el('li', 'pu-row')).lastChild;
         add(row, el('span', 'pu-chip', item.course || 'VT'));
         var t = add(row, el('div', 'pu-title', item.title)).lastChild;
-        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + (item.lockdown ? ' · LockDown Browser' : '') +
+        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + etToo(due) + (item.lockdown ? ' · LockDown Browser' : '') +
           (item.done === true ? ' · checked off' : '')));
         var l = add(row, el('div', 'pu-left')).lastChild, lastTone = '';
         function paint(nn){
@@ -224,7 +230,7 @@ window.Pulse = (function(){
         add(tile, el('span', 'pu-chip', t.class));
         var big = add(tile, el('b')).lastChild;
         add(tile, el('span', '', t.title));
-        add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) : '')));
+        add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) + etToo(at) : '')));
         var lastTone = '';
         function paint(n){
           var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 3 days */
