@@ -124,6 +124,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   key per workbook), never sent to the bot.
 - `panel-zoom.js` keeps the whole page from zooming on a phone: no zoom when typing in a box, no page pinch while the
   page is at normal size, and a "Back to normal size" button whenever it is zoomed in anyway.
+- `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
+  notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
+  The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
 - `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
