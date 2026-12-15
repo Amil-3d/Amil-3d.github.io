@@ -720,7 +720,7 @@
     }
     m = add(root, el('ul', 'list menu')).lastChild;
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
-    var cards = item('cards', 'Flashcards', 'Review what is due', function(){ go('cards'); });
+    var cards = item('cards', 'Flashcards', 'Study and review your sets', function(){ go('cards'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('money', 'Money', 'Left now, budget, purchases', function(){ go('money'); });
@@ -925,7 +925,7 @@
   function bookRow(list, i, inPins){
     var li = add(list, el('li', 'with-more')).lastChild;
     var b = el('button', 'item'); b.type = 'button';
-    b.addEventListener('click', function(){ if(i.kind === 'cards'){ go('cards'); } else{ openWorkbook(i.id); } });
+    b.addEventListener('click', function(){ if(i.kind === 'cards'){ state.openSet = i.id; go('cards'); } else{ openWorkbook(i.id); } });
     var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
@@ -1080,92 +1080,49 @@
   }, 'study');
 
   /* ---------- Flashcards ---------- */
+  /* Sets due today first (Review due, or tap to study), then every set; a set opens its study page: Flashcards, Learn,
+     Test and Match (study-cards.js, the same page the panel shows). */
   page('cards', 'Flashcards', 'study', function(root, alive){
+    if(state.openSet){ var asked = state.openSet; state.openSet = null; study(root, asked, false); return; }   /* a set tapped on Study */
     skeleton(root, 2);
     ask('/panel/study').then(function(r){
       if(!alive()){ return; }
       root.textContent = '';
       if(r.status !== 200){ unread(root); return; }
       var items = (r.body.items || []).filter(function(i){ return !i.archived; });
-      var sets = items.filter(function(i){ return i.kind === 'cards' && i.due; })
+      var all = items.filter(function(i){ return i.kind === 'cards'; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
-      if(!sets.length){
-        var none = card(root);
-        add(none, el('p', 'mid', 'Nothing due'), el('p', 'note', items.some(function(i){ return i.kind === 'cards'; }) ? 'No cards are due today. You can also text "quiz me".' : 'No card sets yet.'));
+      var sets = all.filter(function(i){ return i.due; });
+      if(!all.length){
+        add(card(root), el('p', 'mid', 'No card sets yet'), el('p', 'note', 'Card sets you export to the study library land here.'));
+        return;
       }
-      var c = sets.length ? card(root, 'Due today') : null;
-      var list = c ? add(c, el('ul', 'list')).lastChild : null;
-      sets.forEach(function(i){
-        var b = el('button', 'item');
-        b.type = 'button';
-        b.addEventListener('click', function(){ review(root, alive, i.id); });
-        add(list, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))), el('span', 'count', String(i.due)), icon('chev', 'chev'))));
-      });
+      function list(c, these, due){
+        var ul = add(c, el('ul', 'list')).lastChild;
+        these.forEach(function(i){
+          var b = el('button', 'item');
+          b.type = 'button';
+          b.addEventListener('click', function(){ study(root, i.id, due); });
+          var sub = [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' \u00b7 ');
+          var side = due ? String(i.due) : (i.known || 0) + '/' + i.count;
+          add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', side), icon('chev', 'chev'))));
+        });
+      }
+      if(sets.length){ list(card(root, 'Due today'), sets, true); }
+      else{ add(card(root), el('p', 'mid', 'Nothing due'), el('p', 'note', 'No cards are due today. Open a set to study it any way you like, or text "quiz me".')); }
+      list(card(root, 'All sets \u00b7 mastered / cards'), all, false);
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
-  function review(root, alive, id){
-    root.textContent = '';
-    skeleton(root);
-    ask('/panel/study/cards?set=' + encodeURIComponent(id)).then(function(r){
-      if(!alive()){ return; }
-      root.textContent = '';
-      if(r.status !== 200){ root.appendChild(el('p', 'empty center', 'That set could not be read just now.')); return; }
-      var set = r.body, queue = set.cards.filter(function(c){ return c.due; });
-      if(!queue.length){ queue = set.cards.slice(); }
-      queue.sort(function(a, b){ return b.miss - a.miss || a.i - b.i; });
-      var right = [], missed = [], again = {}, total = queue.length, saved = false;
-      $('title').textContent = set.title;
-      $('back').onclick = function(){ render(); };   /* back to the sets; leaving saves what was reviewed */
-      var count = add(root, el('p', 'label accent')).lastChild;
-      var face = el('button', 'flash'), q = el('div', 'q'), a = el('div', 'a'), hint = el('div', 'hint', 'Tap to see the answer');
-      face.type = 'button';
-      add(root, add(face, q, a, hint));
-      var acts = add(root, el('div', 'btns two')).lastChild;
-      var stop = el('button', 'link', 'Stop and save');
-      stop.type = 'button';
-      add(root, stop);
-      stop.addEventListener('click', function(){ queue = []; done(); });
-      function save(then){
-        if(saved || !(right.length || missed.length)){ if(then){ then(); } return; }
-        saved = true;
-        press('cards_review', { set: set.id, right: right, missed: missed }).then(function(x){ told(x, 'Saved: ' + right.length + ' right, ' + missed.length + ' missed.'); if(then){ then(); } })
-          .catch(function(){ saved = false; });
-      }
-      state.leave = function(){ save(); };
-      function done(){
-        state.leave = null;
-        face.hidden = true; stop.hidden = true; acts.textContent = '';
-        count.textContent = 'Done';
-        root.insertBefore(add(el('div', 'card'), add(el('div', 'card-body'), el('p', 'mid', right.length + ' right, ' + missed.length + ' missed'), el('p', 'note', missed.length ? 'The missed ones are due again today.' : 'Nice.'))), acts);
-        acts.className = 'btns';
-        save(function(){ button(acts, 'Back to the sets', 'main wide', function(){ render(); }); });
-      }
-      function reveal(){
-        if(!a.hidden){ return; }
-        a.hidden = false; hint.hidden = true;
-        acts.textContent = '';
-        acts.className = 'btns two';
-        var card = queue[0];
-        button(acts, 'Missed it', 'danger', function(){
-          queue.shift();
-          if(!again[card.i]){ missed.push(card.i); again[card.i] = true; queue.push(card); total++; }
-          next();
-        });
-        button(acts, 'Got it', 'go', function(){ queue.shift(); if(!again[card.i]){ right.push(card.i); } next(); });
-      }
-      face.addEventListener('click', reveal);
-      function next(){
-        if(!queue.length){ done(); return; }
-        var card = queue[0];
-        count.textContent = (total - queue.length + 1) + ' of ' + total + (again[card.i] ? ' · again' : '');
-        q.textContent = card.q; a.textContent = card.a;
-        a.hidden = true; hint.hidden = false;
-        acts.textContent = '';
-        acts.className = 'btns';
-        button(acts, 'Show answer', 'main wide', reveal);
-      }
-      next();
-    }).catch(function(e){ if(alive()){ failed(root, e); } });
+  function study(root, id, due){
+    window.scrollTo(0, 0);
+    $('back').onclick = function(){ render(); };   /* back to the sets; leaving saves what was studied */
+    window.StudyCards.open(root, id, {
+      ask: ask,
+      press: function(name, args){ return press(name, args); },
+      say: function(text, bad){ toast(text, bad); },
+      exit: function(){ render(); },
+      setLeave: function(fn){ state.leave = fn; }
+    }, { start: due ? 'due' : '' });
   }
 
   /* ---------- New idea ---------- */

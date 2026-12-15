@@ -474,7 +474,7 @@
     if(i.archived){ P.pill(li.querySelector('.p-row-top'), 'archived', ''); }
     var a = el('div', 'p-actions');
     if(i.archived){ P.button(a, 'Restore', 'main', function(b){ archive(i, false, b); }); }
-    P.button(a, cards ? 'Review' : 'Open', i.archived ? '' : 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
+    P.button(a, cards ? 'Study' : 'Open', i.archived ? '' : 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
     if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
     more(a, i);
     li.appendChild(a);
@@ -621,7 +621,7 @@
         });
       }
       c = P.card(body, 'Flashcards');
-      line(c, 'p-note', 'A card you miss comes back today. One you know comes back after 1, 2, 4, 7, then 14 days. You can also text "quiz me".');
+      line(c, 'p-note', 'A card you miss comes back today. One you know comes back after 1, 2, 4, 7, then 14 days. Open a set for Flashcards, Learn, Test and Match. You can also text "quiz me".');
       /* every set with cards due today, so a review is never more than a tap away */
       var sets = d.items.filter(function(i){ return i.kind === 'cards' && i.due; })
         .sort(function(a, b){ return (a.test_date || '9999') < (b.test_date || '9999') ? -1 : 1; });
@@ -630,68 +630,24 @@
       sets.forEach(function(i){
         var li = P.row(l, i.title, i.due + ' due', i['class'] + (i.test ? ' · ' + i.test : '') + (i.test_date ? ' · ' + dayText(i.test_date, true) : ''));
         var a = el('div', 'p-actions');
-        P.button(a, 'Review due cards', 'main', function(){ review(i.id, false); });
+        P.button(a, 'Review due', 'main', function(){ review(i.id, true); });
+        P.button(a, 'Study', '', function(){ review(i.id); });
         li.appendChild(a);
       });
     });
   }
-  function review(id, all){
-    var mine = ++run;
+  /* A card set's study page: Flashcards, Learn, Test and Match (study-cards.js, shared with the phone app).
+     due: open straight on the cards due today. */
+  function review(id, due){
+    ++run;
     clear();
-    line(body, 'p-empty', 'Loading…');
-    P.ask('/panel/study/cards?set=' + encodeURIComponent(id)).then(function(r){
-      if(mine !== run){ return; }
-      clear();
-      if(r.status !== 200){ line(body, 'p-empty', 'That set could not be read just now.'); return; }
-      var set = r.body, queue = set.cards.filter(function(c){ return all || c.due; });
-      if(!queue.length){ queue = set.cards.slice(); }
-      queue.sort(function(a, b){ return b.miss - a.miss || a.i - b.i; });
-      var right = [], missed = [], again = {}, total = queue.length, saved = false;
-      var c = P.card(body, set.title);
-      var count = line(c, 'p-row-meta', '');
-      var face = el('div', 'p-flash');
-      var q = el('div', 'p-flash-q'), ans = el('div', 'p-flash-a');
-      face.appendChild(q);
-      face.appendChild(ans);
-      c.appendChild(face);
-      var a = el('div', 'p-actions');
-      c.appendChild(a);
-      function save(then){
-        if(saved || !(right.length || missed.length)){ if(then){ then(); } return; }
-        saved = true;
-        P.press('cards_review', { set: set.id, right: right, missed: missed }).then(function(x){ told(x, 'Saved: ' + right.length + ' right, ' + missed.length + ' missed.'); if(then){ then(); } })
-          .catch(function(){ saved = false; });
-      }
-      leave = function(){ save(); };
-      function done(){
-        face.hidden = true;
-        a.textContent = '';
-        count.textContent = 'Done. ' + right.length + ' right, ' + missed.length + ' missed' + (missed.length ? '. The missed ones are due again today.' : '.');
-        leave = null;
-        save(function(){ P.button(a, 'Back', 'main', function(){ pick(view); }); });
-      }
-      function next(){
-        if(!queue.length){ done(); return; }
-        var card = queue[0];
-        count.textContent = (total - queue.length + 1) + ' of ' + total + (again[card.i] ? ' · again' : '');
-        q.textContent = card.q;
-        ans.textContent = card.a;
-        ans.hidden = true;
-        a.textContent = '';
-        P.button(a, 'Show answer', 'main', function(){
-          ans.hidden = false;
-          a.textContent = '';
-          P.button(a, 'Got it', 'main', function(){ queue.shift(); if(!again[card.i]){ right.push(card.i); } next(); });
-          P.button(a, 'Missed it', '', function(){
-            queue.shift();
-            if(!again[card.i]){ missed.push(card.i); again[card.i] = true; queue.push(card); total++; }
-            next();
-          });
-          P.button(a, 'Stop and save', 'quiet p-link', function(){ queue = []; done(); });
-        });
-      }
-      next();
-    }).catch(function(e){ if(e.message !== 'signed out' && mine === run){ clear(); line(body, 'p-empty', 'The bot did not answer.'); } });
+    window.StudyCards.open(body, id, {
+      ask: P.ask,
+      press: function(name, args){ return P.press(name, args); },
+      say: function(text, bad){ P.say(text, bad); },
+      exit: function(){ pick(view); },
+      setLeave: function(fn){ leave = fn; }
+    }, { start: due ? 'due' : '' });
   }
 
   /* ---------- a workbook, in its sealed frame ---------- */
