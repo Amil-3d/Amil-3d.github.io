@@ -8,7 +8,16 @@
      page comes back into view. Motion stops under reduced motion and Save-Data. */
 window.Pulse = (function(){
   'use strict';
-  var TZ = 'America/New_York';
+  /* His zone comes from the bot (/panel/pulse "zone", set in the panel's switches, Dec 2026: Japan). School times
+     with no zone (a test's date and time) are Eastern, then shown in his zone. */
+  var TZ = 'America/New_York', SCHOOL = 'America/New_York';
+  function realZone(z){ try{ new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; }catch(e){ return false; } }
+  /* "+09:00" for a zone at a moment */
+  function offsetIn(zone, date){
+    var o = date.toLocaleString('en-US', { timeZone: zone, timeZoneName: 'shortOffset' }).split('GMT')[1] || '';
+    var sign = o[0] === '+' ? '+' : '-', hh = o.replace(/^[+-]/, '').split(':');
+    return sign + pad(+hh[0] || 0) + ':' + (hh[1] || '00');
+  }
   var REFRESH = 60000;
   var HOUR = 3600000, DAY = 24 * HOUR;
   var calm = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
@@ -27,7 +36,7 @@ window.Pulse = (function(){
   function dayKey(date){ return fmt(date, { year: 'numeric', month: '2-digit', day: '2-digit' }); }
   function weekday(date){ return fmt(date, { weekday: 'short' }); }
   function monthDay(date){ return fmt(date, { month: 'short', day: 'numeric' }); }
-  /* "YYYY-MM-DD HH:MM" from the bot (already Eastern) as "5:33 PM", like every other time on the page */
+  /* "YYYY-MM-DD HH:MM" from the bot (already in his zone) as "5:33 PM", like every other time on the page */
   function hhmm(s){
     var m = /(\d{1,2}):(\d{2})/.exec(String(s || '').slice(11));
     if(!m){ return String(s || '').slice(11); }
@@ -36,10 +45,16 @@ window.Pulse = (function(){
   }
   function pad(n){ return n < 10 ? '0' + n : String(n); }
 
-  /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" */
+  /* away from Eastern, a school time also shows its Eastern clock: " (10:05 AM ET)"; at home, nothing */
+  function etToo(date){
+    if(TZ === SCHOOL){ return ''; }
+    return ' (' + date.toLocaleString('en-US', { timeZone: SCHOOL, hour: 'numeric', minute: '2-digit' }) + ' ET)';
+  }
+  /* "Tonight 11:59 PM", "Tomorrow 9:00 AM", "Sat 11:59 PM", "Dec 22 11:59 PM" (Canvas deadlines, so " (… ET)" when away) */
   function dueWords(due, now){
     var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(now))) / DAY);
     var t = clock(due), late = due.getTime() > 0 && +fmt(due, { hour: 'numeric', hour12: false }) >= 17;
+    t += etToo(due);
     if(gap === 0){ return (late ? 'Tonight ' : 'Today ') + t; }
     if(gap === 1){ return 'Tomorrow ' + t; }
     if(gap > 1 && gap < 7){ return weekday(due) + ' ' + t; }
@@ -181,7 +196,7 @@ window.Pulse = (function(){
         var row = add(list, el('li', 'pu-row')).lastChild;
         add(row, el('span', 'pu-chip', item.course || 'VT'));
         var t = add(row, el('div', 'pu-title', item.title)).lastChild;
-        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + (item.lockdown ? ' · LockDown Browser' : '') +
+        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + etToo(due) + (item.lockdown ? ' · LockDown Browser' : '') +
           (item.done === true ? ' · checked off' : '')));
         var l = add(row, el('div', 'pu-left')).lastChild, lastTone = '';
         function paint(nn){
@@ -209,14 +224,13 @@ window.Pulse = (function(){
       var tiles = add(c, el('div', 'pu-tiles')).lastChild;
       show.forEach(function(t){
         /* a test with no time counts down to the start of its day */
-        var at = new Date(t.date + 'T' + (t.time || '00:00') + ':00'), offset = fmt(at, { timeZoneName: 'shortOffset' }).split('GMT')[1] || '-5';
-        var sign = offset[0] === '+' ? '+' : '-', hh = offset.replace(/^[+-]/, '').split(':');
-        at = new Date(t.date + 'T' + (t.time || '00:00') + ':00' + sign + pad(+hh[0] || 0) + ':' + (hh[1] || '00'));
+        var at = new Date(t.date + 'T' + (t.time || '00:00') + ':00');   /* a school time: read in Eastern */
+        at = new Date(t.date + 'T' + (t.time || '00:00') + ':00' + offsetIn(SCHOOL, at));
         var tile = add(tiles, el('div', 'pu-tile')).lastChild;
         add(tile, el('span', 'pu-chip', t.class));
         var big = add(tile, el('b')).lastChild;
         add(tile, el('span', '', t.title));
-        add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) : '')));
+        add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) + etToo(at) : '')));
         var lastTone = '';
         function paint(n){
           var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 3 days */
@@ -391,6 +405,8 @@ window.Pulse = (function(){
 
     /* ---------- loading ---------- */
     function draw(body){
+      if(body.zone && realZone(body.zone)){ TZ = body.zone; }
+      if(body.school_zone && realZone(body.school_zone)){ SCHOOL = body.school_zone; }
       state.ticking = [];
       state.data = body;
       var items = body.deadlines && Array.isArray(body.deadlines.items) ? body.deadlines.items : [];

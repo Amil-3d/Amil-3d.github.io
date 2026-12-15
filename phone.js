@@ -94,7 +94,7 @@
     return (cents < 0 ? '−' : '') + '$' + n.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 });
   }
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  /* "2026-11-16 14:05" becomes "Nov 16, 2:05 PM". Times are the bot's, Eastern. */
+  /* "2026-11-16 14:05" becomes "Nov 16, 2:05 PM". Times are the bot's, in his zone (Eastern unless he set another). */
   function when(stamp){
     var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(stamp || '');
     if(!m){ return stamp || ''; }
@@ -102,6 +102,8 @@
     if(m[4] != null){ var h = +m[4]; out += ', ' + (h % 12 || 12) + ':' + m[5] + (h < 12 ? ' AM' : ' PM'); }
     return out;
   }
+  /* "14:05" becomes "2:05 PM" */
+  function hm(t){ var h = +t.slice(0, 2); return (h % 12 || 12) + ':' + t.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); }
   function dayText(iso){
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) : (iso || '');
@@ -1189,6 +1191,17 @@
       chips(li, [['on', 'On'], ['shadow', 'Silent'], ['off', 'Off']], w.inbox_watch, function(v, b){
         if(w.inbox_watch !== v){ setSwitch('inbox_watch', v, b, 'The inbox watch is ' + (v === 'shadow' ? 'silent' : v) + '.'); }
       }, 'inset');
+      if(w.zone){
+        var z = w.zone;
+        c = card(root, 'Time zone');
+        c.appendChild(el('p', 'note', 'Now ' + z.label + ', ' + hm(z.now.slice(11)) + ' there' +
+          (z.away ? '. Class times stay Eastern and show in this zone (' + hm(z.school_now.slice(11)) + ' at school).' : '.')));
+        var zones = (z.choices || []).map(function(o){ return [o.zone, o.label]; });
+        if(!zones.some(function(o){ return o[0] === z.zone; })){ zones.unshift([z.zone, z.label]); }
+        chips(c, zones, z.zone, function(v, b, row){
+          if(z.zone !== v){ press1(row, b); setSwitch('time_zone', v === 'America/New_York' ? '' : v, b, 'Times now follow ' + b.textContent + '.'); }
+        }, 'inset');
+      }
       if(w.recipes_on && w.recipes.length){
         c = card(root, 'Recipes');
         list = add(c, el('ul', 'list')).lastChild;

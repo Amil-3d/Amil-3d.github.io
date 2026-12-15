@@ -329,6 +329,18 @@
              function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.'); });
       c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
+      if(w.zone){
+        var z = w.zone, zones = (z.choices || []).map(function(o){ return [o.zone, o.label]; });
+        if(!zones.some(function(o){ return o[0] === z.zone; })){ zones.unshift([z.zone, z.label]); }
+        c = P.card(body, 'Time zone');
+        picker(c, 'Your time zone', zones, z.zone, function(v, s){
+          setSwitch('time_zone', v === 'America/New_York' ? '' : v, s, 'Times now follow ' + s.options[s.selectedIndex].text + '.');
+        });
+        c.appendChild(el('p', 'p-row-meta', 'It is ' + clock(z.now.slice(11)) + ' there (UTC' + z.offset + ').' +
+          (z.away ? ' Canvas and class times stay Eastern underneath and show in this zone. It is ' + clock(z.school_now.slice(11)) + ' at school.' : '')));
+        c.appendChild(el('p', 'p-row-meta', 'Texting the bot "switch to Tokyo time" does the same. Repeating reminders keep their clock time in the new zone.'));
+      }
+
       c = P.card(body, 'Inbox watch');
       picker(c, 'The bot\'s hourly inbox watch', [['on', 'On'], ['shadow', 'Silent comparison'], ['off', 'Off']], w.inbox_watch,
              function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + (v === 'shadow' ? 'in silent comparison' : v) + '.'); });
