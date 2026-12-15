@@ -35,6 +35,53 @@
     b.setAttribute('aria-label', label); b.title = label;
     b.appendChild(cross()); b.addEventListener('click', fn); return b;
   }
+  /* Both tools can be moved (Amil, Dec 15: "Make the periodic table and calculator moveable too"): drag the bar
+     along the top of either one. Each keeps its spot on this device, as a shift from where it opens; a double tap
+     on the bar puts it back. The calculator stays on the paper. The periodic table is as big as the paper, so it
+     may be pushed partly past the paper's edges to show the paper under it; GRAB px of it, bar included, always
+     stay on the paper so it can be dragged back. mover() adds the bar and returns fit(), to call after the tool
+     opens or the paper changes size. */
+  var GRAB = 64;
+  function mover(box, area, key, spill){
+    var bar = el('div', 'p-st-move');
+    bar.title = 'Drag to move. Double tap to put it back.';
+    bar.appendChild(el('span', 'p-st-pill'));
+    box.insertBefore(bar, box.firstChild);
+    var kept = load(key, null), at = { x: 0, y: 0 }, drag = null, lastTap = 0;
+    if(kept && isFinite(kept.x) && isFinite(kept.y)){ at = { x: +kept.x, y: +kept.y }; }
+    function fit(){
+      if(box.hidden){ return; }
+      box.style.transform = '';                                   /* measure from where it opens */
+      box.classList.toggle('p-st-moved', !!(at.x || at.y));         /* moved, it no longer needs room for the Duo's side strip */
+      var b = box.getBoundingClientRect(), a = area.getBoundingClientRect(), h = bar.offsetHeight || 20;
+      if(!a.width || !a.height){ return; }
+      var minX = spill ? a.left + GRAB - b.right : Math.min(0, a.left - b.left), maxX = spill ? a.right - GRAB - b.left : Math.max(0, a.right - b.right);
+      var minY = Math.min(0, a.top - b.top), maxY = spill ? a.bottom - Math.max(h, GRAB) - b.top : a.bottom - b.bottom;
+      at.x = Math.round(Math.min(Math.max(at.x, minX), Math.max(minX, maxX)));
+      at.y = Math.round(Math.min(Math.max(at.y, minY), Math.max(minY, maxY)));
+      box.classList.toggle('p-st-moved', !!(at.x || at.y));
+      box.style.transform = at.x || at.y ? 'translate(' + at.x + 'px,' + at.y + 'px)' : '';
+    }
+    bar.addEventListener('pointerdown', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var t = Date.now();
+      if(t - lastTap < 350){ lastTap = 0; drag = null; at = { x: 0, y: 0 }; fit(); store(key, at); return; }
+      lastTap = t;
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: at.x, y: at.y };
+      try{ bar.setPointerCapture(e.pointerId); }catch(x){}
+      box.classList.add('p-st-moving');
+    });
+    bar.addEventListener('pointermove', function(e){
+      if(!drag || e.pointerId !== drag.id){ return; }
+      at = { x: drag.x + e.clientX - drag.sx, y: drag.y + e.clientY - drag.sy }; fit();
+    });
+    function lift(e){
+      if(!drag || e.pointerId !== drag.id){ return; }
+      drag = null; box.classList.remove('p-st-moving'); store(key, at);
+    }
+    bar.addEventListener('pointerup', lift); bar.addEventListener('pointercancel', lift);
+    return fit;
+  }
 
   /* =====================================================================
      The sums. A sum is a list of keys pressed ("tokens"): digits, '.', 'E' (times ten to the), + - * / ^, root,
@@ -439,6 +486,7 @@
     disp.appendChild(screen);
     box.appendChild(disp); box.appendChild(keys); box.appendChild(modes); box.appendChild(said);
     pane.appendChild(box);
+    var moveFit = mover(box, pane.querySelector('.p-scr-page') || pane, 'scratch-calc-at', false);
 
     var btns = {};
     KEYS.forEach(function(k){
@@ -572,6 +620,7 @@
       if(box.classList.contains('p-st-wide') !== wide || !keys.childNodes.length){ box.classList.toggle('p-st-wide', wide); order(wide); }
       box.classList.toggle('p-st-float', pane.clientWidth > box.offsetWidth + 1);
       box.style.maxHeight = Math.max(160, wrap.clientHeight) + 'px';
+      moveFit();
     }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
     if(ro){ ro.observe(pane); ro.observe(wrap); } else { window.addEventListener('resize', fit); }
@@ -663,9 +712,13 @@
     box.appendChild(el('p', 'p-st-note', 'Top: atomic number. Bottom: molar mass in g/mol (in brackets: the longest-lived isotope). ' +
       'Bright outline: nonmetals. Dashed: metalloids. Shaded: noble gases. EN uses your Ch 10 slide 33 values where it lists the element.'));
     page.appendChild(box);
+    var fit = mover(box, page, 'scratch-table-at', true);
+    var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+    if(ro){ ro.observe(page); } else { window.addEventListener('resize', fit); }
     tell(null);
     function toggle(){
       open = !open; box.hidden = !open;
+      if(open){ fit(); }
       if(onShut){ onShut(open); }
       return open;
     }

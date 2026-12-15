@@ -1302,7 +1302,11 @@
        even if iOS reports one. The raw number is kept for the hold-reload readout. (phone.html asks for the
        "black-translucent" status bar, so the app runs to the top of the screen.) */
     got.rawTop = got.top;
-    if(window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0)){ got.top = 0; }
+    var strip = window.innerWidth > window.innerHeight && (got.left > 0 || got.right > 0);
+    if(strip){ got.top = 0; }
+    /* With nothing at the top, a bar along the top edge runs into the screen's round corners (Amil, Dec 15: the
+       workbook's Study button at the top left got cut off), so phone.css keeps such bars clear of them */
+    document.documentElement.classList.toggle('side-strip', strip);
     ['top', 'bottom', 'left', 'right'].forEach(function(k){
       var v = got[k] + 'px';
       if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
