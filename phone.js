@@ -1007,7 +1007,7 @@
       frame.title = book.title;
       frame.src = Login.api + book.frame;               /* a one-time address the bot just made for this login */
       shell.appendChild(frame);
-      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id, false, { calc: true });   /* with the calculator (scratch-tools.js) */
+      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id, false, { calc: true, table: true });   /* with the calculator and periodic table (scratch-tools.js) */
       document.body.appendChild(shell);
       document.documentElement.classList.add('wb-open');
       if(window.Scratch.wanted()){ scratch.toggle(); scr.setAttribute('aria-pressed', 'true'); } else { scr.setAttribute('aria-pressed', 'false'); }

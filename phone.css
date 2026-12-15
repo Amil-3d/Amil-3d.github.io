@@ -429,6 +429,16 @@ html.side-strip .wb-full .wb-bar{padding-top:8px;padding-left:calc(8px + max(var
 .wb-name strong{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wb-name span{font-size:var(--fs-xs);color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wb-full>.p-scr-wrap{flex:1;min-height:0}
+/* With Scratch open beside a workbook, the paper stopped the whole home bar's height above the screen's bottom edge,
+   leaving an empty strip under it (Amil, Dec 15: "We aren't utilising the full space on the bottom"). It now runs to
+   just above the home bar line, and its bottom corners curve with the screen's so no stroke goes into them. The
+   questions keep their old bottom edge. */
+.wb-full:has(>.p-scr-wrap.p-scr-open){padding-bottom:max(0px, calc(var(--bottom) - 16px))}
+.wb-full>.p-scr-wrap.p-scr-open>.p-scr .p-scr-page{border-bottom-left-radius:min(32px, var(--bottom));border-bottom-right-radius:min(32px, var(--bottom))}
+.wb-full>.p-scr-wrap.p-scr-open>.p-scr>.p-st-table:not(.p-st-moved){overflow:hidden;border-bottom-left-radius:min(32px, var(--bottom));border-bottom-right-radius:min(32px, var(--bottom))}
+@media (min-aspect-ratio:1/1){
+  .wb-full>.p-scr-wrap.p-scr-open>.p-frame{margin-bottom:min(16px, var(--bottom))}
+  .wb-full>.p-scr-wrap.p-scr-open>.p-scr .p-scr-page,.wb-full>.p-scr-wrap.p-scr-open>.p-scr>.p-st-table:not(.p-st-moved){border-bottom-left-radius:0}}
 .wb-full .p-frame{display:block;flex:1;width:100%;min-height:0;border:0;background:#fff}
 /* Notes: the library sits in the page; a notebook covers everything, tabs too (notes.css) */
 .pg-notes{display:block}

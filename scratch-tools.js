@@ -13,7 +13,7 @@
      eval, the page's rules forbid it anyway). A number next to a bracket, π or a function multiplies (2π, 3(4)).
      Brackets left open are closed for you. The answer also shows, dimmed, as you type. Not in it: the table,
      the data and statistics lists, and the hyperbolic and angle-conversion menus.
-     Periodic table: on scratch paper on its own only. The same table as the study kit's (ptable.js in the data repo):
+     Periodic table: on scratch paper on its own and beside a workbook. The same table as the study kit's (ptable.js in the data repo):
      atomic number, symbol and molar mass in each cell; tap one for its name, kind, electronegativity, group, valence
      electrons and period. EN: the CHEM 1035 slide table (Ch 10 slide 33) where it lists the element, Pauling
      values otherwise. It can be switched off on the phone's More tab (kept on the phone under "scratch-table").
@@ -45,6 +45,12 @@
      paper under it; GRAB px of it, bar included, always stay on the paper so it can be dragged back. mover() adds
      the bar and the corner and returns fit(), to call after the tool opens or the paper changes size. */
   var GRAB = 64;
+  /* the scratch wrap when it holds a workbook beside the paper, else null */
+  function besideWorkbook(wrap){
+    if(!wrap || !wrap.children || wrap.classList.contains('p-scr-solo')){ return null; }   /* on its own, the frame is an empty stand-in */
+    for(var i = 0; i < wrap.children.length; i++){ if(wrap.children[i].tagName === 'IFRAME'){ return wrap; } }
+    return null;
+  }
   function mover(box, area, key, spill){
     var bar = el('div', 'p-st-move'), corner = el('div', 'p-st-size');
     bar.title = 'Drag to move. Double tap to put it back.';
@@ -514,7 +520,10 @@
     disp.appendChild(screen);
     box.appendChild(disp); box.appendChild(keys); box.appendChild(modes); box.appendChild(said);
     pane.appendChild(box);
-    var moveFit = mover(box, pane.querySelector('.p-scr-page') || pane, 'scratch-calc-at', false);
+    /* beside a workbook it may float up over the questions (Amil, Dec 15: "able to move out side of the scratch box
+       like on top of the questions"), so it moves within the whole workbook area there, and keeps its own spot */
+    var over = besideWorkbook(wrap);
+    var moveFit = mover(box, over || pane.querySelector('.p-scr-page') || pane, over ? 'wb-calc-at' : 'scratch-calc-at', false);
 
     var btns = {};
     KEYS.forEach(function(k){
@@ -739,8 +748,20 @@
     box.appendChild(info); box.appendChild(scroll);
     box.appendChild(el('p', 'p-st-note', 'Top: atomic number. Bottom: molar mass in g/mol (in brackets: the longest-lived isotope). ' +
       'Bright outline: nonmetals. Dashed: metalloids. Shaded: noble gases. EN uses your Ch 10 slide 33 values where it lists the element.'));
-    page.appendChild(box);
-    var fit = mover(box, page, 'scratch-table-at', true);
+    /* beside a workbook it sits in the pane, not the paper, so the paper's edges don't cut it off when it floats up
+       over the questions. It opens over the paper, and where the paper is short (the closed Duo held upright) it
+       is as tall as the Scratch tab's paper would be, reaching up over the tool bar, so it shows more than a row. */
+    var pane = page.parentNode, over = besideWorkbook(page.closest && page.closest('.p-scr-wrap'));
+    (over ? pane : page).appendChild(box);
+    var moved = mover(box, over || page, over ? 'wb-table-at' : 'scratch-table-at', true);
+    function fit(){
+      if(over && !box.hidden){
+        var tall = Math.max(page.offsetHeight, Math.min(over.clientHeight, 440));
+        box.style.left = page.offsetLeft + 'px'; box.style.width = page.offsetWidth + 'px';
+        box.style.top = (page.offsetTop + page.offsetHeight - tall) + 'px'; box.style.height = tall + 'px';
+      }
+      moved();
+    }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
     if(ro){ ro.observe(page); } else { window.addEventListener('resize', fit); }
     tell(null);
