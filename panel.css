@@ -1,7 +1,7 @@
 /* The Assistant panel's main stylesheet (panel.html only; the phone page has phone.css). scratch.css and notes.css
    hold the scratch paper and Notes, which the phone app shares, and read the same --p-* values.
    To reskin the panel, change the values in the first block. Everything below reads from them.
-   Desk first: the rail, page header and grid at the end of the file are for 1000px and wider; under that the same
+   Desk first: the rail, page header and grid at the end of the file are for 700px and wider (the open Duo too); under that the same
    parts stack for a phone. */
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
@@ -449,9 +449,9 @@ html.p-book-open{overflow:hidden}
 
 /* ---------- Money: the month's numbers, the balance chart, categories with their purchases ---------- */
 .p-budget-month{width:auto;max-width:220px;margin:0 0 12px}
-.p-budget-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 8px}
+.p-budget-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:0 0 8px}
 .p-budget-num{display:flex;flex-direction:column;min-width:0;padding:10px 12px;border:1px solid var(--p-line);border-radius:var(--p-radius-small);background:var(--p-bg)}
-.p-budget-num strong{font-size:var(--p-fs-5);font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.p-budget-num strong{font-size:var(--p-fs-5);font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-budget-num.bad strong{color:var(--p-bad)}
 .p-budget-chart-wrap{width:100%;margin:0 0 4px}
 .p-budget-chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
@@ -482,18 +482,25 @@ html.p-book-open{overflow:hidden}
 .p-unzoom[hidden]{display:none}
 
 /* ---------- a phone ---------- */
-@media (max-width:999px){
+@media (max-width:699px){
   .p-input{font-size:var(--p-fs-4)}   /* 16px, so iOS does not zoom while typing */
   .p-sub{margin:0 -16px;padding:0 16px}
 }
-@media (max-width:480px){ .p-device{display:none} }   /* the device name is under System, so Sign out stays on one line */
+@media (max-width:480px){ .p-device{display:none} }
+/* the closed Duo and other phones: all seven areas in one row, no swiping sideways to reach Settings */
+@media (max-width:699px){
+  .p-tabs{gap:0;justify-content:space-between}
+  .p-tab{padding:0 5px;font-size:var(--p-fs-3)}
+  .p-badge{margin-left:3px;min-width:16px;height:16px;padding:0 4px;line-height:16px}
+}   /* the device name is under System, so Sign out stays on one line */
 
-/* ---------- a desk: the rail on the left, a page header that stays at the top, cards in columns ---------- */
-@media (min-width:1000px){
+/* ---------- a desk, and the open Duo (about 890 x 626): the rail on the left, a page header that stays at the top,
+   cards in columns. The rail starts at 700px like phone.html's, so the short open Duo keeps its height for the page. ---------- */
+@media (min-width:700px){
   :root{--p-tap:34px; --p-pad:18px}
   body{display:grid;grid-template-columns:var(--p-rail) minmax(0,1fr);min-height:100vh}
   .p-side{
-    position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:20px 12px 14px;
+    position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:calc(20px + var(--top,0px)) 12px calc(14px + env(safe-area-inset-bottom)) calc(12px + var(--left,0px));
     border-bottom:0;border-right:1px solid var(--p-rule);overflow-y:auto;
   }
   .p-brand{padding:4px 12px 22px;font-size:var(--p-fs-4)}
@@ -506,10 +513,10 @@ html.p-book-open{overflow:hidden}
   .p-device{flex-basis:100%;padding:0 8px 6px}
   #signout{margin-left:auto}
 
-  .p-main{padding:0 40px 56px}
+  .p-main{padding:0 calc(40px + var(--right,0px)) 56px 40px}
   #app{max-width:var(--p-content);margin:0 auto}
   #app.p-wide{max-width:none}
-  .p-head{position:sticky;top:0;z-index:15;margin:0 0 24px;padding:26px 0 0;background:var(--p-bg);border-bottom:1px solid var(--p-line)}
+  .p-head{position:sticky;top:0;z-index:15;margin:0 0 24px;padding:calc(26px + var(--top,0px)) 0 0;background:var(--p-bg);border-bottom:1px solid var(--p-line)}
   .p-head:has(.p-sub[hidden]){padding-bottom:16px}
   .p-head-row{min-height:36px}
   .p-h1{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:var(--p-fs-5);font-weight:600;letter-spacing:-.015em;line-height:1.2}
@@ -535,10 +542,24 @@ html.p-book-open{overflow:hidden}
   .p-board-wrap{height:calc(100vh - 250px);min-height:420px}
   .p-book-rail{top:120px}
 }
+/* the open Duo and other screens under 1000px: a slimmer rail, less padding, the day's tracker over the to-dos */
+@media (min-width:700px) and (max-width:999px){
+  :root{--p-rail:164px; --p-pad:14px}
+  .p-brand{padding-bottom:14px}
+  .p-main{padding:0 calc(18px + var(--right,0px)) 32px 18px}
+  .p-head{margin-bottom:14px;padding-top:calc(12px + var(--top,0px))}
+  .p-head:has(.p-sub[hidden]){padding-bottom:10px}
+  .p-sub{gap:18px;margin-top:6px}
+  #view > .p-stack{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  #view > .p-stack.p-day{grid-template-columns:minmax(0,1fr)}
+  .p-slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .p-chat{max-height:calc(100vh - 200px)}
+  .p-board-wrap{height:calc(100vh - 150px);min-height:300px}
+}
 @media (min-width:1600px){ :root{--p-rail:240px} .p-main{padding:0 56px 56px} }
 
 /* The Now view (pulse.js and pulse.css, shared with the phone page): the panel's sizes on a desk only */
-@media (min-width:1000px){
+@media (min-width:700px){
   .p-main .pu-card{padding:var(--p-pad);border-color:var(--p-line-strong)}
   .p-main .pu-title,.p-main .pu-todo span,.p-main .pu-doing p,.p-main .pu-msg{font-size:var(--p-fs-3)}
   .p-main .pu-title small,.p-main .pu-doing small,.p-main .pu-tile small,.p-main .pu-tile span,.p-main .pu-why,.p-main .pu-said{font-size:var(--p-fs-2)}
