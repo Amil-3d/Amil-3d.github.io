@@ -355,6 +355,11 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
   .stack.cols > .chips{margin:0;padding:0}
   /* Home: the Now view across the top, then what needs him and money side by side */
   .pg-home > .card.alert,.pg-home > .home-now{grid-column:1 / -1}
+  /* Study: Pinned on the left; Study today and the flashcards and scratch rows fill the right side to its height */
+  .pg-study > .card.tall{grid-row:span 2}
+  .pg-study > .beside{align-self:stretch}
+  .pg-study > .menu.beside{display:flex;flex-direction:column}
+  .pg-study > .menu.beside > li{flex:1;display:flex}
   .pg-home > .home-needs[hidden] + .home-money{grid-column:1 / -1}
   /* the Now view's own two columns: the deadlines on the left, what the assistant is doing on the right */
   body .pu.wide{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}

@@ -420,8 +420,9 @@
       .sort(function(a, b){ return (b.pinned_at || '') < (a.pinned_at || '') ? -1 : 1; });
   }
   function pinnedCard(parent, pins){
-    var l = add(card(parent, 'Pinned · ' + pins.length), el('ul', 'list')).lastChild;
+    var c = card(parent, 'Pinned · ' + pins.length), l = add(c, el('ul', 'list')).lastChild;
     pins.forEach(function(i){ bookRow(l, i, true); });
+    return c.parentNode;
   }
   /* cards due across every set that is not archived, as /panel/study counts them */
   function cardsDue(body){
@@ -864,15 +865,19 @@
       /* archived items are put away: only the Archive card shows them */
       var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
       var due = cardsDue(r.body), pins = pinsOf(r.body);
-      if(pins.length){ pinnedCard(root, pins); }
+      /* in two columns the tall Pinned card takes the left side, with Study today and the two rows under it on the
+         right, each stretched to fill ("beside"), so no hole is left next to it (Amil, Dec 15: "This blank space is
+         a little off putting") */
+      if(pins.length){ pinnedCard(root, pins).classList.toggle('tall', today.length > 0); }
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
+        t.parentNode.classList.toggle('beside', pins.length > 0);
         today.forEach(function(x){
           add(tl, add(el('li'), add(el('div', 'item'), add(el('div', 'item-main'), el('div', 'item-title', x['class'] + ': ' + x.title),
             el('div', 'item-sub', (x.minutes ? x.minutes + ' min · ' : '') + 'test ' + dayText(x.date))))));
         });
       }
-      var fc = add(root, el('ul', 'list menu')).lastChild, fb = el('button', 'item');
+      var fc = add(root, el('ul', 'list menu' + (pins.length ? ' beside' : ''))).lastChild, fb = el('button', 'item');
       fb.type = 'button';
       fb.addEventListener('click', function(){ go('cards'); });
       add(fc, add(el('li'), add(fb, icon('cards', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Flashcards'), el('div', 'item-sub', due ? 'Tap to review' : 'Nothing due')),
