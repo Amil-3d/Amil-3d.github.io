@@ -81,7 +81,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: four tabs and More
   at the bottom (Home, Day, Study, Notes, More; Mail, Money, the morning report, flashcards, a new idea and the switches
-  are in More, with the drafts count on More; scratch paper is a row in Study). No chat on the phone: texting does the
+  are in More, with the drafts count on More and a switch for scratch paper's periodic table; scratch paper is a row in Study). No chat on the phone: texting does the
   same, so Home has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
   and to-dos under Next due, a row for drafts or cards only when something is waiting, and one money row. Same login,
   same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat, Settings, Files,
@@ -122,6 +122,14 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   (hold to keep going). With a pencil, fingers only move the paper and a resting palm is ignored. More menu: blank, dot,
   grid or lined paper, lock the zoom, fit to screen, save as a picture, clear (undoable). Kept on that device only (localStorage, one
   key per workbook), never sent to the bot.
+- `scratch-tools.js` is two tools for scratch paper, on the phone app only (phone.html loads it and asks for them; the
+  full panel's scratch paper has neither). A scientific calculator, on scratch paper on its own and beside a workbook:
+  it sits at the bottom of the scratch pane, five keys across on a narrow phone and nine from 430px, and works the sum
+  out itself from the keys (no eval): + − × ÷, powers and roots, brackets, sin cos tan and their inverses in degrees or
+  radians, ln, log, e^x, 10^x, n!, 1/x, π, e, EE and Ans, with a 2nd key for the second set. The answer shows as you
+  type. A periodic table, on scratch paper on its own only: the study kit's table (same masses and electronegativities),
+  atomic number, symbol and molar mass in each cell, tap one for the rest. The table's button can be switched off on the
+  phone's More tab. The angle unit, Ans and that switch are kept on the device only. Styles are at the end of `scratch.css`.
 - `panel-zoom.js` keeps the whole page from zooming on a phone: no zoom when typing in a box, no page pinch while the
   page is at normal size, and a "Back to normal size" button whenever it is zoomed in anyway.
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
@@ -158,6 +166,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
     apart from the file names and a removed source-map line, with their licenses beside them.
 - On the phone, Study lists today's study plan, flashcards due and the workbooks in Open, New, Finished and Archive
   (only the ones with something in them, a chip per class); a workbook opens over the whole screen in the same sealed
-  frame as the panel's, with its Scratch button. Scratch (under More) is one sheet of scratch paper kept on the phone.
+  frame as the panel's, with its Scratch button. Scratch (a row in Study) is one sheet of scratch paper kept on the phone.
+  What he pinned (Pin in a Study item's ⋯ menu) is one Pinned card, newest pin first: first on Study, and on Home
+  under the tracker and to-dos. It only shows when something is pinned. A pinned workbook opened from Home goes back to Home.
 
 Never put a key, a phone number, an email address or a private link in this repo.

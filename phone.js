@@ -39,6 +39,7 @@
     study: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
     notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
     scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z',
+    table: 'M3 5v14h18V5h-4v5H7V5zM3 14.5h18M7 10v9M12 10v9M17 10v9',
     reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'
   };
   function icon(name, cls){
@@ -257,7 +258,7 @@
 
   /* ---------- the router ---------- */
   /* Four tabs and More (Dec 15). Mail, Money, the morning report, flashcards, a new idea and the switches are one tap
-     into More; scratch paper is in Study. No chat on the phone: texting does the same. */
+     into More, with the switch for scratch paper's periodic table; scratch paper is in Study. No chat on the phone: texting does the same. */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1 };
@@ -298,7 +299,7 @@
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'assistant-login.js', 'scroll-keep.js', 'pulse.js',
-                   'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
+                   'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -347,9 +348,11 @@
     /* The Now view (pulse.js): the next deadline, then the tracker and to-dos (what he checks most), then what is
        due, finals, what the assistant is doing and quick actions. Its recent texts are hidden here (phone.css):
        they are in Messages already. */
-    var dayBox = el('div', 'stack home-day');
-    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: dayBox, noChat: true }); }
-    else{ root.appendChild(dayBox); }
+    /* under those two, what he pinned in Study (Amil, Dec 15); the box only shows when something is pinned */
+    var dayBox = el('div', 'stack'), pinBox = el('div', 'home-pins'), under = add(el('div', 'stack home-day'), dayBox, pinBox);
+    pinBox.hidden = true;
+    if(window.Pulse){ window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: true, wide: true, after: under, noChat: true }); }
+    else{ root.appendChild(under); }
     /* only what needs him: drafts waiting and cards due show as rows when there are any; money is one row */
     var needs = add(root, el('ul', 'list menu home-needs')).lastChild, moneyBox = add(root, el('div', 'home-money')).lastChild;
     needs.hidden = true;
@@ -396,6 +399,8 @@
       if(!alive() || r.status !== 200){ return; }
       var due = cardsDue(r.body);
       if(due){ need('Flashcards due', String(due), 'cards'); }
+      var pins = pinsOf(r.body);
+      if(pins.length){ pinBox.hidden = false; pinnedCard(pinBox, pins); }
     }).catch(function(){});
 
     ask('/panel/budget').then(function(r){
@@ -408,6 +413,16 @@
       if(d.total){ meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null); }
     }).catch(function(){});
   });
+  /* Pinned (Amil, Dec 15): what he pinned from a ⋯ menu in Study, newest pin first like the full panel's Pinned view.
+     One card, on Home and first on Study; each row opens the workbook or the cards, and its ⋯ unpins it. */
+  function pinsOf(body){
+    return (body.items || []).filter(function(i){ return i.pinned && !i.archived; })
+      .sort(function(a, b){ return (b.pinned_at || '') < (a.pinned_at || '') ? -1 : 1; });
+  }
+  function pinnedCard(parent, pins){
+    var l = add(card(parent, 'Pinned · ' + pins.length), el('ul', 'list')).lastChild;
+    pins.forEach(function(i){ bookRow(l, i, true); });
+  }
   /* cards due across every set that is not archived, as /panel/study counts them */
   function cardsDue(body){
     return (body.items || []).reduce(function(n, i){ return n + (i.kind === 'cards' && !i.archived ? i.due || 0 : 0); }, 0);
@@ -722,6 +737,20 @@
       try{ localStorage.setItem('theme', next); }catch(e2){}
       setThemeColor();
     });
+    /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
+    if(window.ScratchTools){
+      var tableOn = window.ScratchTools.tableOn(), ts = el('button', 'switch');
+      ts.type = 'button'; ts.setAttribute('role', 'switch'); ts.setAttribute('aria-label', 'Periodic table in Scratch');
+      ts.setAttribute('aria-checked', tableOn ? 'true' : 'false');
+      ts.addEventListener('click', function(){
+        tableOn = !tableOn;
+        window.ScratchTools.setTableOn(tableOn);
+        ts.setAttribute('aria-checked', tableOn ? 'true' : 'false');
+        toast(tableOn ? 'The periodic table is back in Scratch.' : 'The periodic table is off in Scratch.');
+      });
+      add(m, add(el('li'), add(el('div', 'item'), icon('table', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Periodic table in Scratch'),
+        el('div', 'item-sub', 'A tool on scratch paper, next to the calculator')), ts)));
+    }
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
@@ -834,7 +863,8 @@
       var all = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       /* archived items are put away: only the Archive card shows them */
       var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
-      var due = cardsDue(r.body);
+      var due = cardsDue(r.body), pins = pinsOf(r.body);
+      if(pins.length){ pinnedCard(root, pins); }
       if(today.length){
         var t = card(root, 'Study today'), tl = add(t, el('ul', 'list')).lastChild;
         today.forEach(function(x){
@@ -886,13 +916,14 @@
       });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   });
-  function bookRow(list, i){
+  /* inPins: a row on the Pinned card, which says Pinned once in its heading and always names the class */
+  function bookRow(list, i, inPins){
     var li = add(list, el('li', 'with-more')).lastChild;
     var b = el('button', 'item'); b.type = 'button';
     b.addEventListener('click', function(){ if(i.kind === 'cards'){ go('cards'); } else{ openWorkbook(i.id); } });
     var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
-      el('div', 'item-sub', [i.pinned && !i.archived ? 'Pinned' : '', studyClass ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
+      el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
       side ? el('span', 'count', side) : null, icon('chev', 'chev')));
     var m = el('button', 'row-more', '⋯'); m.type = 'button';
     m.setAttribute('aria-label', 'More for ' + i.title);
@@ -955,7 +986,7 @@
       shell.dataset.book = book.id;
       shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-modal', 'true'); shell.setAttribute('aria-label', book.title);
       var back = button(bar, '', 'wb-btn', function(){ close(false); });
-      add(back, icon('back'), el('span', '', 'Study'));
+      add(back, icon('back'), el('span', '', state.route === 'home' ? 'Home' : 'Study'));   /* a pinned workbook can open from Home */
       var names = add(bar, el('div', 'wb-name')).lastChild;
       names.appendChild(el('strong', '', book.title));
       var status = add(names, el('span', '', book.total ? book.done + ' of ' + book.total + ' done' : (book['class'] || ''))).lastChild;
@@ -981,7 +1012,7 @@
       frame.title = book.title;
       frame.src = Login.api + book.frame;               /* a one-time address the bot just made for this login */
       shell.appendChild(frame);
-      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id);
+      var scratch = window.Scratch.mount(shell, frame, 'wb:' + book.id, false, { calc: true });   /* with the calculator (scratch-tools.js) */
       document.body.appendChild(shell);
       document.documentElement.classList.add('wb-open');
       if(window.Scratch.wanted()){ scratch.toggle(); scr.setAttribute('aria-pressed', 'true'); } else { scr.setAttribute('aria-pressed', 'false'); }
@@ -1039,7 +1070,7 @@
     function placeSoon(){ place(); setTimeout(place, 300); setTimeout(place, 750); }
     place();
     window.addEventListener('resize', placeSoon);
-    window.Scratch.sheet(root, 'phone');
+    window.Scratch.sheet(root, 'phone', { calc: true, table: true });   /* with the calculator and the periodic table (scratch-tools.js) */
     state.leave = function(){ window.removeEventListener('resize', placeSoon); };
   }, 'study');
 

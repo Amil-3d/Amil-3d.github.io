@@ -21,7 +21,8 @@
      More: paper (blank, dots, grid, lines), fingers draw or only move, fit the drawing to the screen, save as a
      picture (share sheet on a phone, a download elsewhere) and clear (asks twice, and Undo brings it back).
 
-   Scratch.mount(shell, frame, key) wraps the frame and returns { toggle(), on() }. */
+   Scratch.mount(shell, frame, key) wraps the frame and returns { toggle(), on() }.
+   The phone app also asks for a calculator and a periodic table in the tool bar (scratch-tools.js, Dec 15). */
 (function(){
   'use strict';
   var KEEP = 'scratch:', SPLIT = 'scratch-split', PREFS = 'scratch-prefs', MAXNUMS = 200000, HIST = 200;
@@ -56,7 +57,9 @@
     lasso: 'M12 4c4.6 0 8 2.3 8 5.2s-3.4 5.2-8 5.2-8-2.3-8-5.2S7.4 4 12 4z M7.4 13.4c-1.3 1.6-.9 3.6 1 3.9s1.9 2.3.4 3.7',
     undo: 'M8.5 5L4 9.5 8.5 14 M4 9.5h10.5a5.5 5.5 0 0 1 0 11H12',
     redo: 'M15.5 5L20 9.5 15.5 14 M20 9.5H9.5a5.5 5.5 0 0 0 0 11H12',
-    more: 'M5.5 12h.01 M12 12h.01 M18.5 12h.01'
+    more: 'M5.5 12h.01 M12 12h.01 M18.5 12h.01',
+    calc: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8.5 7.5h7 M8.5 12h.01 M12 12h.01 M15.5 12h.01 M8.5 16.5h.01 M12 16.5h.01 M15.5 16.5h.01',
+    table: 'M3 5v14h18V5h-4v5H7V5z M3 14.5h18 M7 10v9 M12 10v9 M17 10v9'
   };
 
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls){ e.className = cls; } if(text){ e.textContent = text; } return e; }
@@ -205,7 +208,9 @@
     return densify(out, null, step).p;
   }
 
-  function mount(shell, frame, key, solo){
+  /* extra: tools from scratch-tools.js the page asks for (the phone app only): { calc: true } adds the calculator,
+     { table: true } the periodic table, unless he switched that off on the phone's More tab */
+  function mount(shell, frame, key, solo, extra){
     var wrap = el('div', 'p-scr-wrap'), pane = el('div', 'p-scr'), grip = el('div', 'p-scr-grip');
     grip.setAttribute('role', 'separator');
     grip.setAttribute('aria-label', 'Drag to change how much room the scratch paper gets');
@@ -299,6 +304,18 @@
     [['pen', 'Pen'], ['hl', 'Highlighter'], ['erase', 'Eraser'], ['lasso', 'Lasso: circle lines to move, resize or delete them']].forEach(function(t){
       toolBtns[t[0]] = iconBtn(bar, t[0], t[1], function(){ setTool(t[0]); });
     });
+    /* the calculator and the periodic table open over the paper; a second tap on the button closes them */
+    var kit = extra && window.ScratchTools;
+    function panelBtn(name, label, make){
+      var shown = null, b = iconBtn(bar, name, label, function(){
+        if(!shown){ shown = make(function(on){ b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+        showMenu(false); shown.toggle();
+      });
+      b.setAttribute('aria-pressed', 'false');
+      return b;
+    }
+    if(kit && extra.calc){ panelBtn('calc', 'Calculator', function(told){ return kit.calc(pane, wrap, told); }); }
+    if(kit && extra.table && kit.tableOn()){ panelBtn('table', 'Periodic table', function(told){ return kit.table(page, told); }); }
     bar.appendChild(opts);
     var zoomChip = textBtn(fixed, '100%', 'Zoom. Tap to go back to 100%', function(){ zoomTo(1); });
     zoomChip.classList.add('p-scr-zoom');
@@ -1047,9 +1064,9 @@
   }
   /* Whether he had scratch paper open last time, so the next workbook opens the same way */
   /* Scratch paper on its own, filling root (the phone's Scratch tab). Kept under its own key, like a workbook's. */
-  function sheet(root, key){
+  function sheet(root, key, extra){
     var none = el('div', 'p-frame'); root.appendChild(none);
-    return mount(root, none, key || 'sheet', true);
+    return mount(root, none, key || 'sheet', true, extra);
   }
   window.Scratch = { mount: mount, sheet: sheet, wanted: function(){ return load(KEEP + 'open', false) === true; } };
 })();

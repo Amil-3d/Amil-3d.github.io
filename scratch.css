@@ -79,3 +79,62 @@
 .p-scr-solo{height:100%}
 .p-scr-solo>.p-frame,.p-scr-solo>.p-scr-grip{display:none !important}
 .p-scr-wrap.p-scr-solo>.p-scr{flex:1 1 auto}
+
+/* ---------- Scratch tools (scratch-tools.js; the phone app only): the calculator and the periodic table ---------- */
+/* The calculator sits at the bottom of the scratch pane, over the paper. Beside a workbook the pane can be short, so
+   it may grow up past the pane's top (scratch-tools.js stops it at the workbook's bar). Five keys across; nine from
+   430px, which is half as tall. Under the More menu, over everything else on the paper. */
+.p-st-calc{position:absolute;right:0;bottom:0;z-index:2;width:min(100%,520px);overflow:auto;display:flex;flex-direction:column;gap:6px;
+  padding:8px calc(8px + var(--right,0px)) 8px 8px;background:var(--p-surface);border-top:1px solid var(--p-line-strong);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+.p-st-calc.p-st-float{border-left:1px solid var(--p-line-strong);border-top-left-radius:var(--p-radius)}
+.p-st-disp{display:flex;align-items:stretch;gap:6px}
+.p-st-x{align-self:center;border-color:var(--p-line-strong)}
+.p-st-lines{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;text-align:right;
+  background:var(--p-bg);border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small)}
+.p-st-expr{min-height:18px;font:500 13px/18px var(--p-mono);color:var(--p-ink-2);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.p-st-expr::-webkit-scrollbar{display:none}
+.p-st-out{min-height:28px;font:600 22px/28px var(--p-mono);color:var(--p-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-st-out.p-st-dim{color:var(--p-ink-3)}
+.p-st-out.p-st-bad{font:600 14px/28px var(--p-sans);color:var(--p-bad)}
+.p-st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.p-st-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.p-st-wide .p-st-keys{grid-template-columns:repeat(9,minmax(0,1fr))}
+.p-st-key{min-width:0;min-height:40px;padding:0;font:600 15px var(--p-sans)}
+.p-st-num{background:var(--p-bg);font:500 17px var(--p-mono)}
+.p-st-fn{font-size:14px;color:var(--p-ink-2)}
+.p-st-op{font-size:19px}
+.p-st-alt{color:var(--p-accent-ink)}
+.p-st-eq,.p-st-eq:hover:not(:disabled){background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent,#03140a);font-size:19px}
+.p-st-key:active:not(:disabled){background:var(--p-accent-soft);border-color:var(--p-accent)}
+.p-st-eq:active:not(:disabled){background:var(--p-accent);opacity:.8}
+.p-st-wide .p-st-k-del{grid-column:span 2}
+/* The periodic table covers the paper (scratch paper on its own only); the tool bar above it stays, so its button
+   closes it again. Cells never get narrower than 40px: on an upright phone the table scrolls sideways, and from
+   about 780px (the Duo open) all 18 columns fit. No colors by family: outlines and a fill, like the study kit's. */
+.p-st-table{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:var(--p-bg);-webkit-user-select:none;user-select:none}
+.p-st-info{display:flex;align-items:center;gap:12px;min-height:72px;padding:6px calc(8px + var(--right,0px)) 6px 12px;border-bottom:1px solid var(--p-line)}
+.p-st-big{flex:0 0 auto;min-width:52px;font:600 34px/1 var(--p-sans);letter-spacing:-.02em;text-align:center;color:var(--p-accent-ink)}
+.p-st-big:empty{display:none}
+.p-st-what{flex:1;min-width:0;font-size:13px;line-height:1.4;color:var(--p-ink-2)}
+.p-st-what strong{font-size:15px;font-weight:600;color:var(--p-ink)}
+.p-st-scroll{flex:1;min-height:0;overflow:auto;padding:8px calc(12px + var(--right,0px)) 12px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.p-st-grid{display:grid;grid-template-columns:repeat(18,minmax(40px,1fr));gap:2px}
+.p-st-gh{align-self:end;padding-bottom:2px;font:500 10px/1.2 var(--p-mono);color:var(--p-ink-3);text-align:center}
+.p-st-gh span{display:block}
+.p-st-f{align-self:stretch;display:flex;align-items:center;justify-content:center;border:1px dotted var(--p-line-strong);font:500 10px var(--p-mono);color:var(--p-ink-3)}
+.p-st-el{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;min-height:50px;padding:3px 2px;
+  border:1px solid var(--p-line-strong);border-radius:3px;background:var(--p-surface);color:var(--p-ink);cursor:pointer;touch-action:manipulation}
+.p-st-el b{font:600 16px/1 var(--p-sans)}
+.p-st-z,.p-st-m{font:500 9px/1 var(--p-mono);color:var(--p-ink-3)}
+.p-st-z{align-self:flex-start;padding-left:1px}
+.p-st-el.p-st-kind-n{border-color:var(--p-ink-2)}
+.p-st-el.p-st-kind-d{border:1px dashed var(--p-ink-2)}
+.p-st-el.p-st-kind-g{background:var(--p-line)}
+.p-st-kind-g .p-st-z,.p-st-kind-g .p-st-m{color:var(--p-ink-2)}
+.p-st-el.p-st-fb{position:relative;top:6px}   /* the two f-block rows sit a little apart */
+.p-st-el:focus-visible{outline:2px solid var(--p-accent);outline-offset:1px}
+.p-st-el[aria-pressed="true"]{background:var(--p-accent-soft);border:1px solid var(--p-accent)}
+.p-st-note{margin:0;padding:6px calc(12px + var(--right,0px)) 8px 12px;border-top:1px solid var(--p-line);font-size:12px;line-height:1.4;color:var(--p-ink-3)}
+/* a short screen (the Duo on its side): no key under the table and shorter cells, so more rows show at once */
+@media (max-height:700px) and (min-aspect-ratio:1/1){.p-st-note{display:none}.p-st-el{min-height:44px}.p-st-info{min-height:60px}}
