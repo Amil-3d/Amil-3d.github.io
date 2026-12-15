@@ -129,6 +129,19 @@ button.p-st-in:active,button.p-st-ans:active{color:var(--p-accent-ink)}
 .p-st-wide .p-st-key{font-size:13px}
 .p-st-wide .p-st-num{font-size:17px}
 .p-st-wide .p-st-op{font-size:19px}
+/* the bar along the top of the calculator and the periodic table: drag it to move the tool (scratch-tools.js) */
+.p-st-move{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:22px;margin:-6px -8px -2px;cursor:grab;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-st-pill{width:44px;height:5px;border-radius:3px;background:var(--p-ink-3)}
+.p-st-move:hover .p-st-pill{background:var(--p-ink-2)}
+.p-st-moving .p-st-move{cursor:grabbing}
+.p-st-moving .p-st-pill{background:var(--p-accent)}
+.p-st-moving{box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.p-st-table>.p-st-move{margin:0;height:24px;background:var(--p-surface);border-bottom:1px solid var(--p-line)}
+/* moved, the table shows its edges so it reads as a sheet over the paper */
+.p-st-table.p-st-moved{border:1px solid var(--p-line-strong);border-radius:var(--p-radius);overflow:hidden}
+.p-st-calc.p-st-moved{padding-right:8px;border:1px solid var(--p-line-strong);border-radius:var(--p-radius)}
+.p-st-moved .p-st-info{padding-right:8px}.p-st-moved .p-st-scroll,.p-st-moved .p-st-note{padding-right:12px}
 /* mode: the settings, where the keys were */
 .p-st-modes h3{margin:0 0 4px;font:600 12px var(--p-sans);color:var(--p-ink-3)}
 .p-st-modes .p-scr-row{margin-bottom:8px}

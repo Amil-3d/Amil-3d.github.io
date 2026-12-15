@@ -398,7 +398,11 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .scr-sheet{position:fixed;left:0;right:0;top:64px;bottom:calc(var(--tabs) + var(--bottom));display:flex;flex-direction:column;background:var(--bg);z-index:5}
 .scr-sheet>.p-scr-wrap{flex:1;min-height:0}
 body.scratch-open{overflow:hidden}
-@media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:0}}
+/* Wide, the paper used to run to the screen's bottom edge, under the home bar and into the round bottom corners, so
+   the calculator's last row and the periodic table's last row were cut off there (Amil, Dec 15). It now stops where
+   the rail's tabs do. */
+@media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:var(--bottom)}
+  html.side-strip .scr-sheet .p-scr-page{border-bottom-right-radius:16px}}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
 /* phone.html asks for interactive-widget=resizes-content, so the keyboard shortens the window and the workbook with
@@ -408,6 +412,9 @@ html.wb-open #app{visibility:hidden}
 .wb-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg);padding:var(--top) 0 var(--bottom) 0}
 /* the bar, the workbook and the scratch tools stay clear of a side strip (island, clock); the scratch paper runs under it */
 .wb-full .wb-bar{padding-left:calc(8px + var(--left));padding-right:calc(8px + var(--right))}
+/* Sideways on the open Duo nothing sits at the top (phone.js sets side-strip), so the bar starts at the screen's top
+   edge, and its first and last buttons sat in the round top corners. Keep them clear on the side without the strip. */
+html.side-strip .wb-full .wb-bar{padding-top:8px;padding-left:calc(8px + max(var(--left), 20px));padding-right:calc(8px + max(var(--right), 20px))}
 .wb-full .p-frame{margin-left:var(--left);margin-right:var(--right)}
 @media (min-aspect-ratio:1/1){.wb-full .p-scr-wrap.p-scr-open>.p-frame{margin-right:0}}
 .wb-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--hair)}
