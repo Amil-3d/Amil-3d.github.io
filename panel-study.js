@@ -386,9 +386,10 @@
           input.focus();
         });
         if(count || stored){
-          var n = count + stored;
-          line(a, 'p-row-meta', 'To remove ' + name + ', move or delete its ' + n + (n === 1 ? ' page' : ' pages') +
-               (stored ? ' (' + stored + ' in the Archive)' : '') + ' first (the ⋯ menu on each).');
+          /* the whole notebook at once (Amil, Dec 16): Archive puts it and every page away with a way back,
+             Delete takes it and every page for good, archived pages too */
+          if(count){ P.button(a, 'Archive notebook', 'quiet p-link', function(b){ archiveClass(name, true, b); }); }
+          deleteClass(a, name, count + stored);
         }
         else{
           twice(a, 'Remove notebook', 'Tap again to remove ' + name + ' and its tests', 'quiet p-link p-danger-link', function(b){
@@ -564,23 +565,57 @@
     }).catch(function(){});
   }
 
+  /* A whole notebook: archive (with Undo) or restore. Restore brings back what the archive put away, pins and
+     study days included; a page archived on its own before stays in the Archive. */
+  function archiveClass(name, on, b){
+    P.press('study_class_archive', { label: name, archived: on }, b).then(function(r){
+      if(!told(r)){ return; }
+      var n = r.body.items || 0;
+      shelf = null; part = null;
+      P.say(on ? 'Archived ' + name + (n ? ' and its ' + n + (n === 1 ? ' page' : ' pages') : '') + '. It is in the Archive tab.'
+               : 'Restored ' + name + ' to the Library.', false, function(){
+        P.press('study_class_archive', { label: name, archived: !on }).then(function(u){ if(told(u, 'Undone.')){ refresh(); } }).catch(function(){});
+      });
+      refresh();
+    }).catch(function(){});
+  }
+  /* Delete for good: every page in the notebook, archived ones too, their progress, and its tests. No undo. */
+  function deleteClass(parent, name, n){
+    twice(parent, 'Delete notebook', 'Tap again to delete ' + name + ' and its ' + n + (n === 1 ? ' page' : ' pages') + ' for good',
+          'quiet p-link p-danger-link', function(b){
+      P.press('study_class_delete', { label: name, confirm: name }, b).then(function(r){
+        if(told(r, 'Deleted ' + name + ' and its ' + r.body.items + (r.body.items === 1 ? ' page.' : ' pages.'))){ shelf = null; part = null; refresh(); }
+      }).catch(function(){});
+    });
+  }
+
   /* ---------- Archive: what he has put away, by notebook, each with Restore ---------- */
   function showArchive(){
     fetchAll(function(d){
       clear();
       var c = P.card(body, 'Archive');
-      if(!d.archived.length){
-        line(c, 'p-empty', 'Nothing archived. Use Archive in the ⋯ menu on a workbook or card set to put it away here; Restore brings it back.');
+      var whole = (d.archived_classes || []).map(function(x){ return x.label; });
+      if(!d.archived.length && !whole.length){
+        line(c, 'p-empty', 'Nothing archived. Open a notebook in the Library and tap Archive notebook to put a whole class away, or use Archive in the ⋯ menu on one workbook or card set. Restore brings it back.');
         return;
       }
       line(c, 'p-note', 'Out of the Library, Pinned and "quiz me", with progress kept.');
-      var names = [];
+      var names = whole.slice();
       d.archived.forEach(function(i){ if(names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return String(a).toLowerCase() < String(b).toLowerCase() ? -1 : 1; });
       names.forEach(function(n){
         var these = d.archived.filter(function(i){ return i['class'] === n; })
           .sort(function(a, b){ return (b.archived_at || '') < (a.archived_at || '') ? -1 : 1; });
-        c.appendChild(el('p', 'p-label p-book-kind', (n || 'No notebook') + ' · ' + these.length));
+        var at = (d.archived_classes || []).filter(function(x){ return x.label === n; })[0];
+        c.appendChild(el('p', 'p-label p-book-kind', (n || 'No notebook') + ' · ' + these.length +
+                         (at ? ' · whole notebook, archived ' + P.when(at.archived_at) : '')));
+        if(at){
+          var a = el('div', 'p-actions p-class-tools p-archive-book');
+          P.button(a, 'Restore notebook', 'main', function(b){ archiveClass(n, false, b); });
+          deleteClass(a, n, these.length);
+          c.appendChild(a);
+        }
+        if(!these.length){ return; }
         var l = P.rows(c);
         these.forEach(function(i){ itemRow(l, i, false); });
       });
