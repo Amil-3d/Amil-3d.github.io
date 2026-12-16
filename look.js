@@ -19,8 +19,8 @@
   var asked = (location.search.match(/[?&]look=(\w+)/) || [])[1];
   if(asked && LOOKS.indexOf(asked) >= 0){ set(asked); } else { apply(read()); }
 
-  /* The Clean look's third color (Dec 16, Amil): green, black and white plus violet, switched on or off.
-     Green stays the main color (buttons, the open tab, money up); violet marks card labels, small eyebrows,
+  /* The Clean look's third color (Dec 16, Amil): green, black and white plus amber, switched on or off.
+     Green stays the main color (buttons, the open tab, money up); amber marks card labels, small eyebrows,
      the chip that's on and a soft wash on the top card. Kept as localStorage "third", on unless switched off. */
   var TKEY = 'third';
   function readT(){ try{ return localStorage.getItem(TKEY) !== 'off'; }catch(e){ return true; } }
