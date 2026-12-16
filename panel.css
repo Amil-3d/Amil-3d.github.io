@@ -335,6 +335,7 @@ html.p-book-open{overflow:hidden}
 .p-book-secs{margin-bottom:12px}
 .p-label.p-book-kind{margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--p-line)}
 .p-book-secs + .p-label.p-book-kind,.p-card > h2 + .p-label.p-book-kind{margin-top:4px;padding-top:0;border-top:0}
+.p-actions.p-archive-book{margin:2px 0 10px}   /* Restore notebook and Delete notebook above its pages in the Archive */
 @media (max-width:640px){
   .p-book{grid-template-columns:minmax(0,1fr)}
   .p-book-rail{position:static;flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch}

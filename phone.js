@@ -857,7 +857,7 @@
      Open, New and Finished (only the ones with something in them), with the class (and, inside a class, the test)
      picked by chips, and the Archive last. Each workbook's ⋯ marks it finished or archives it, with Undo, the same
      buttons the panel uses. */
-  var studyTest = null;
+  var studyTest = null, wholeArchived = [];
   var STAGES = [['open', 'Open'], ['new', 'New'], ['done', 'Finished']];
   function stageOf(i){ return finished(i) ? 'done' : i.opened || i.done ? 'open' : 'new'; }
   function newestFirst(a, b){
@@ -878,6 +878,8 @@
       var all = r.body.items || [], today = (r.body.tests || []).filter(function(t){ return t.today && t.on && !t.past; });
       /* archived items are put away: only the Archive card shows them */
       var items = all.filter(function(i){ return !i.archived; }), stored = all.filter(function(i){ return i.archived; });
+      /* a whole notebook he archived (Amil, Dec 16) gets no chip; its pages wait in the Archive card */
+      wholeArchived = (r.body.archived_classes || []).map(function(x){ return x.label; });
       var pins = pinsOf(r.body);
       var sets = items.filter(function(i){ return i.kind === 'cards'; }).length;
       /* in two columns the tall Pinned card takes the left side, with Study today and the two rows under it on the
@@ -903,7 +905,8 @@
       add(fc, add(el('li'), add(sb, icon('scratch', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Scratch paper'), el('div', 'item-sub', 'Kept on this phone')), icon('chev', 'chev'))));
       var books = items.filter(function(i){ return i.kind !== 'cards'; });
       var names = [];
-      books.concat(stored).forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
+      books.concat(stored.filter(function(i){ return wholeArchived.indexOf(i['class']) < 0; }))
+        .forEach(function(i){ if(i['class'] && names.indexOf(i['class']) < 0){ names.push(i['class']); } });
       names.sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
       if(studyClass && names.indexOf(studyClass) < 0){ studyClass = null; studyTest = null; }
       if(names.length > 1){
@@ -956,6 +959,15 @@
       var acts = add(body, el('div', 'btns two')).lastChild;
       if(i.archived){
         button(acts, 'Restore from Archive', 'main', function(b){ me.close(); bookSet(i, { archived: false }, b); });
+        /* the whole notebook comes back as it was, through the panel's own button */
+        if(wholeArchived.indexOf(i['class']) >= 0){
+          button(acts, 'Restore all of ' + i['class'], '', function(b){
+            me.close();
+            press('study_class_archive', { label: i['class'], archived: false }, b).then(function(r){
+              if(told(r)){ render(); toast('Restored ' + i['class'] + '.'); }
+            }).catch(function(){});
+          });
+        }
       }
       else{
         /* Pin as on the full panel's Library menu (the phone menu never had it; Amil asked, Dec 15) */
