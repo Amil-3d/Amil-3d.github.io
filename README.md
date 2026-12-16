@@ -44,7 +44,7 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 - `portfolio.css`, `portfolio.js` — styling (tokens and the six-step type scale at the top) and scripts for the
   portfolio pages above, plus `privacy.html` and `404.html`
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
-- `privacy.html` — the Assistant's privacy policy, on the same drawing-sheet look as the rest
+- `privacy.html` — the Assistant's privacy policy, in the same phone-app shell as the rest
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
 - `projects.json` — project content, the only file you normally edit
 - `editor.html` — form UI that writes `projects.json` for you

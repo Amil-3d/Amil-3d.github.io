@@ -94,8 +94,8 @@ letter-spacing -.015em to -.04em (tighter as they get larger), one colour.
 | `--radius` | `8px` | Cards, photos, thumbnails, the carousel |
 | `--radius-sm` | `6px` | Buttons, inputs, the theme button |
 
-Filter chips and status pills are fully round. The sheet frame stays square. There are no shadows: depth comes
-from 1px rules, `--line` for the frame and major dividers and `--hair` between rows.
+Filter chips and status pills are fully round. Cards take `--radius`. There are no shadows: depth comes
+from 1px rules, `--line` for card edges and major dividers and `--hair` between rows.
 
 ## Spacing
 
@@ -114,11 +114,14 @@ A 4px base:
 
 Layout:
 
-- The page sits in one bordered sheet, at most 1320px wide, with a 24px margin. The gutter inside it is
-  `--pad`, clamp(20px, 3.2vw, 48px).
+- Every page uses the phone app's shell (Dec 16): a sticky title bar across the top, and the sections as tabs,
+  an icon over a word. Under 700px the tabs sit along the bottom (60px plus the home bar); from 700px they are a
+  78px rail down the left with the active tab marked by a 3px `--accent` bar. The content is a column of cards,
+  at most 1180px wide on the portfolio, with 14px gaps.
 - Desktop uses the width: the home project index is two columns of cards (photo left) from 1000px, the project
   page keeps its gallery beside the notes, About sets its skills in two columns.
-- On phones (620px and under) the sheet drops its side borders and margin.
+- Tab icons are 24px line drawings (stroke 1.8, square caps) used as CSS masks so they take the text colour. The
+  panel's icons are files in `icons/`, because its Content-Security-Policy blocks `data:` images.
 - Panels use 28 to 40px padding on desktop and 16 to 24px on phones.
 - Gutters inside lists are 16px, and gaps between columns are 20px.
 
@@ -130,8 +133,8 @@ Layout:
   hidden at 620px and under.
 - **Test-point pads:** a section heading (`.sh`) starts with a 9px `--accent` ring, like a pad on a board.
 - **Perfboard background:** a 1px `--grid` dot every 24px, offset 12px.
-- **Title block:** a row of bordered cells (name, discipline, school), each a small muted label over a bold value.
-  The nav sits in the last cell. At 560px and under the name takes the first row and the nav its own row.
+- **Title bar:** the name (or the panel area's name) in 24px/600, with the discipline and school as quiet text on
+  the right from 900px. It sticks to the top. The panel's views sit under it as round chips, filled when open.
 - **Index card:** a rounded thumbnail, a green mono number, a title, muted text and one mono fact under a hair
   rule. On phones it becomes a row: thumbnail beside the title, text under it.
 - **Spec table:** a muted label column about 96px wide, values on the right, `--hair` rules between rows.
@@ -147,7 +150,7 @@ Layout:
 ## Where it is used
 
 - The portfolio pages: `portfolio.css`.
-- The Assistant page (`assistant.html`): `portfolio.css` plus `assistant.css`, on the same sheet and title block.
+- The Assistant page (`assistant.html`): `portfolio.css` plus `assistant.css`, in the same shell, with its sections as cards.
 - The control panel: the first block of `panel.css` holds the same values under `--p-` names
   (`--p-bg`, `--p-surface`, `--p-line` is hair, `--p-rule` and `--p-line-strong` are line, `--p-ink-3` is muted),
   and its "Brand layer" block at the end swaps graph paper for dots and the wipe buttons for solid ones.
