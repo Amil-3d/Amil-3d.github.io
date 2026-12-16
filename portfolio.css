@@ -39,31 +39,52 @@ p{text-wrap:pretty}
 .skip:focus{left:8px;top:8px}
 @media(max-width:560px){.hide-xs{display:none}}
 
-/* the sheet: one bordered drawing per page */
-.sheet{max-width:1320px;margin:var(--s5) auto;border:1px solid var(--line);background:var(--bg)}
-@media(max-width:1368px){.sheet{margin:var(--s5) var(--s5)}}
-@media(max-width:620px){.sheet{margin:0;border-width:0 0 1px}}
+/* ---------- the app shell (Dec 16): the phone app's look on every page ----------
+   A bar across the top with his name, and the four places plus the theme as tabs: along the bottom on a phone,
+   a rail down the left from 700px (the open Duo and up), the same steps as phone.html. No drawing sheet frame. */
+:root{--rail:0px;--tabs:60px;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
+.sheet{max-width:none;margin:0;border:0;background:none;padding-bottom:calc(var(--tabs) + var(--bottom))}
 
-/* title block: name, two facts, nav */
-.tb{position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1.4fr 1fr 1fr auto;background:var(--bg);border-bottom:1px solid var(--line)}
-.tb>*{padding:var(--s3) var(--s4);border-right:1px solid var(--line);min-width:0}
-.tb>*:last-child{border-right:0}
-.tb small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
-.tb b{font-weight:600;font-size:14px;white-space:nowrap}
-.tb a.cell{text-decoration:none}
-.nav{display:flex;gap:var(--s5);align-items:center}
-.nav a{text-decoration:none;color:var(--text);padding:6px 0;border-bottom:1.5px solid transparent}
-.nav a:hover{color:var(--accent)}
-.nav a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
-#theme{border:1px solid var(--line);background:none;color:var(--text);width:40px;height:40px;cursor:pointer;display:grid;place-items:center;border-radius:var(--radius-sm)}
-#theme:hover{color:var(--accent);border-color:var(--accent)}
-@media(max-width:900px){.tb{grid-template-columns:1fr auto}.tb .hide-s{display:none}}
-@media(max-width:560px){
-  .tb{grid-template-columns:1fr}
-  .tb>a.cell{border-right:0;border-bottom:1px solid var(--hair)}
-  .tb>a.cell small{display:none}
-  .nav{justify-content:space-between;gap:var(--s2);padding-top:4px;padding-bottom:4px}
-  .nav a{padding:12px 2px}
+/* top bar: the name, then what he studies and where, in grey */
+.tb{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;min-height:56px;
+  padding:calc(var(--top) + 8px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--hair)}
+.tb>*{min-width:0}
+.tb a.cell{flex:1;text-decoration:none;min-width:0}
+.tb small{display:none}
+.tb a.cell b{display:block;font-size:24px;font-weight:600;letter-spacing:-.025em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .hide-s b{font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+.tb .hide-s+.hide-s{padding-left:14px;border-left:1px solid var(--hair)}
+@media(max-width:899px){.tb .hide-s{display:none}}
+@media(min-width:450px){.tb a.cell b{font-size:20px}}
+
+/* the tabs: an icon over a word, like the phone app's */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);
+  height:calc(var(--tabs) + var(--bottom));padding:0 0 var(--bottom);background:var(--bg);border-top:1px solid var(--line)}
+.nav a,.nav #theme{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;
+  width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font:500 12px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.nav a::before,.nav #theme::before{content:"";width:22px;height:22px;background:currentColor;
+  -webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.nav #theme svg{display:none}
+.nav #theme::after{content:"Theme"}
+.nav a[href*="#work"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'/%3E%3C/svg%3E")}
+.nav a[href*="about"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6'/%3E%3C/svg%3E")}
+.nav a[href*="contact"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 6 9-6'/%3E%3C/svg%3E")}
+.nav a[href*=".pdf"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'/%3E%3C/svg%3E")}
+.nav #theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18'/%3E%3C/svg%3E")}
+.nav a[aria-current="page"]{color:var(--text)}
+.nav a[aria-current="page"]::after{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--accent)}
+.nav a:active,.nav #theme:active{background:var(--accent-soft)}
+@media(hover:hover){.nav a:hover,.nav #theme:hover{color:var(--text);border:0}}
+@media(min-width:700px){
+  :root{--rail:78px;--tabs:0px}
+  body{padding-left:var(--rail)}
+  .tb{padding:calc(var(--top) + 8px) 20px 8px}
+  .nav{top:0;right:auto;bottom:0;width:var(--rail);height:auto;display:flex;flex-direction:column;gap:2px;
+    padding:calc(var(--top) + 10px) 0 calc(var(--bottom) + 10px);border-top:0;border-right:1px solid var(--line)}
+  .nav a,.nav #theme{flex:none;height:64px;gap:4px}
+  .nav a::before,.nav #theme::before{width:24px;height:24px}
+  .nav #theme{margin-top:auto}
+  .nav a[aria-current="page"]::after{top:16%;bottom:16%;left:0;right:auto;width:3px;height:auto}
 }
 
 /* buttons: solid green for the main action, an outline for the rest; colour change only */
@@ -315,6 +336,98 @@ a.chip:hover{border-color:var(--accent);color:var(--accent)}
 .foot nav{display:flex;gap:var(--s4)}
 @media(max-width:820px){.foot nav a,.crumb{display:inline-block;padding:10px 0}}
 
+/* ---------- the page as cards (Dec 16), like the phone app ----------
+   The blocks above were rows of one drawing sheet. Now each sits on its own card: the surface fill, a 1px rule and the
+   8px corner, 14px apart, on the dotted page. What reads as a page title (the home intro, a page header) stays on
+   the dots without a card, as the phone app's greeting does. */
+#main{max-width:1180px;margin:0 auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:14px}
+@media(min-width:700px){#main{padding:14px 20px 8px}}
+.hero,.ph-head,.kf,.proj .gal,.proj .txt,.ask,.pn,.about>div,.off,.clist,.policy,.closer,.idx{border:0}
+.idx,.closer,.kf,.proj .gal,.proj .txt,.ask,.pn a,.about>div,.off,.clist,.policy,.hero .fig{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+h1{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05}
+
+/* home: the intro on the dots, the featured photos on a card beside it */
+.hero{gap:14px;grid-template-columns:1fr 1fr}
+.hero .l{border:0;padding:var(--s6) var(--s4) var(--s5) var(--s6)}
+.hero .fig{padding:var(--s4)}
+.hero .lede{margin-bottom:var(--s5)}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.hero .l{border:0;padding:var(--s5) var(--s2) var(--s2) var(--s5)}}
+@media(max-width:620px){
+  .hero{gap:0}
+  .hero .l>*{padding:0 var(--s2)}
+  .hero .l>.m{padding-top:var(--s4)}
+  .hero .fig{margin:0 0 var(--s4);padding:var(--s3)}
+  .hero .cta{padding-bottom:var(--s2)}
+}
+.cta .btn{min-height:48px;display:inline-flex;align-items:center}
+
+/* the project index: a card holding its filters, then the projects as cards (rows in one card on a phone) */
+.idx{overflow:hidden}
+.idx .h{padding:var(--s4) var(--s5) var(--s3)}
+.idx .sh{font-size:var(--fs-4)}
+.flt{padding:0 var(--s5) var(--s4);border-bottom:1px solid var(--hair)}
+#projects{gap:0}
+.row{border-right:0;border-bottom:1px solid var(--hair)}
+.row:last-child{border-bottom:0}
+@media(min-width:621px){
+  .idx{background:none;border:0;overflow:visible}
+  .idx .h{padding:var(--s2) var(--s1) var(--s3)}
+  .flt{padding:0 0 var(--s4);border-bottom:0}
+  #projects{gap:14px}
+  .row{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+  .row:last-child{border-bottom:1px solid var(--line)}
+  .row:hover{background:var(--surface-2)}
+}
+@media(min-width:1000px){.row:nth-child(2n){border-right:1px solid var(--line)}}
+@media(max-width:620px){.row{padding:var(--s3) var(--s4)}}
+
+.closer{padding:var(--s6) var(--s5)}
+.sh::before{display:none}
+
+/* page headers (project, about, contact, privacy, 404) sit on the dots like the phone's page title */
+.ph-head{padding:var(--s5) var(--s1) var(--s2)}
+@media(max-width:620px){.ph-head{padding:var(--s4) var(--s1) 0}}
+
+/* key facts: one card of big green numbers */
+.kf{overflow:hidden}
+.kf>div{border-right:1px solid var(--hair)}
+@media(max-width:620px){.kf>div{padding:var(--s3) var(--s4)}}
+
+/* project page: the photos and the story on two cards */
+.proj{gap:14px;border:0}
+.proj .gal{padding:var(--s4);top:calc(var(--top) + 70px)}
+.proj .txt{padding:var(--s5);border-left:1px solid var(--line)}
+@media(max-width:860px){.proj .gal{padding:var(--s3);border-bottom:1px solid var(--line)}.proj .txt{padding:var(--s4);border-left:1px solid var(--line)}}
+.ask{padding:var(--s4) var(--s5)}
+.pn{gap:14px;background:none}
+.pn a+a{border-left:1px solid var(--line)}
+@media(max-width:620px){.pn{gap:8px}.pn a{padding:var(--s3) var(--s4)}}
+
+/* about */
+.about{gap:14px}
+.about>div{padding:var(--s6) var(--s5)}
+.about>div+div{border-left:1px solid var(--line)}
+@media(max-width:860px){.about>div{padding:var(--s5) var(--s4)}.about>div+div{border-top:1px solid var(--line)}}
+.off{padding:var(--s5)}
+.off .sh{font-size:var(--fs-4)}
+@media(max-width:860px){.off{padding:var(--s4)}}
+
+/* contact: the ways to reach him as rows in one card, like a list on the phone */
+.clist{display:block;overflow:hidden}
+.clist li{border-right:0;margin-right:0;border-bottom:1px solid var(--hair)}
+.clist li:last-child{border-bottom:0}
+.clist a{flex-direction:row;align-items:center;gap:var(--s4);padding:14px var(--s5);min-height:64px}
+.clist .k{flex:0 0 84px}
+.clist .v{flex:1;font-size:var(--fs-3)}
+.clist a::after{content:"";flex:none;width:18px;height:18px;background:var(--muted);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(max-width:620px){.clist a{padding:12px var(--s4)}.clist .k{flex-basis:64px}}
+
+.policy{padding:var(--s5);max-width:none}
+.foot{border-top:0;padding:var(--s4) var(--s5) var(--s5);max-width:1180px;margin:0 auto}
+
 /* lightbox */
 #lb{position:fixed;inset:0;z-index:100;background:rgba(8,9,8,.94);display:none;place-items:center}
 #lb.on{display:grid}
@@ -339,7 +452,9 @@ a.chip:hover{border-color:var(--accent);color:var(--accent)}
 @media print{
   :root,:root[data-theme="light"]{--bg:#fff;--surface:#fff;--text:#111;--muted:#555;--line:#111;--hair:#bbb;--accent:#007a31;--accent-soft:#fff;--on-accent:#fff;--grid:transparent}
   body{background:#fff;font-size:12.5px}
-  .sheet{margin:0;max-width:none}
+  .sheet{margin:0;max-width:none;padding:0}
+  body{padding-left:0}
+  .tb a.cell b{font-size:16px}
   .tb{position:static;grid-template-columns:1.4fr 1fr 1fr}
   .tb .hide-s{display:block}
   .nav,.fig .ctl,.flt,.strip,.gnav,.ask,.pn,.crumb,.skip,#lb,.cta,.foot nav,.closer,.off,.trace,.row .vb{display:none!important}
