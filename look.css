@@ -84,3 +84,5 @@ html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subta
 /* the top card: a faint wash from one corner (phone app only; the portfolio's top photo sits on plain black, Amil Dec 16) */
 html[data-look="clean"][data-third="on"] .pu-card.pu-hero{
   background-image:radial-gradient(110% 80% at 100% 0%,var(--accent-2-soft),transparent 65%)}
+/* unslop item 14: things inside a card get a smaller corner, the card's corner minus its padding */
+html[data-look="clean"] .card-body :is(.btn,input,textarea,select,.key,.box){border-radius:max(6px,calc(var(--radius) - var(--pad)))}
