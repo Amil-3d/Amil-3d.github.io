@@ -739,6 +739,10 @@
         window.Look.flip(); lookSide.textContent = window.Look.name(); setThemeColor();
         toast(window.Look.name() + ' look on, here and on your other pages.');
       }, window.Look.name());
+      var accSide = item('look', 'Second color', 'In the Clean look: labels, chips, the top card', function(){
+        window.Look.nextAccent(); accSide.textContent = window.Look.accentName();
+        toast(window.Look.accentName() + (window.Look.get() === 'clean' ? '' : ', once the Clean look is on') + '.');
+      }, window.Look.accentName());
     }
     /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
     if(window.ScratchTools){

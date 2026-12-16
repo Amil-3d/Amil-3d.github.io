@@ -21,9 +21,10 @@
   if(fnav && window.Look){
     var lb = document.createElement('button');
     lb.type = 'button'; lb.className = 'look-btn';
-    var label = function(){ lb.textContent = (window.Look.get() === 'clean' ? 'Board' : 'Clean') + ' look'; };
+    /* each press moves on: Board, Clean with violet, blue, amber, green only, then Board again */
+    var label = function(){ lb.textContent = 'Look: ' + window.Look.label(); lb.title = 'Press for the next look'; };
     label();
-    lb.addEventListener('click', function(){ window.Look.flip(); label(); });
+    lb.addEventListener('click', function(){ window.Look.cycle(); label(); });
     fnav.appendChild(lb);
   }
   var yr = document.getElementById('yr');
