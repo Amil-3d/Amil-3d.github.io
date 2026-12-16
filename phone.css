@@ -398,11 +398,15 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .scr-sheet{position:fixed;left:0;right:0;top:64px;bottom:calc(var(--tabs) + var(--bottom));display:flex;flex-direction:column;background:var(--bg);z-index:5}
 .scr-sheet>.p-scr-wrap{flex:1;min-height:0}
 body.scratch-open{overflow:hidden}
-/* Wide, the paper used to run to the screen's bottom edge, under the home bar and into the round bottom corners, so
-   the calculator's last row and the periodic table's last row were cut off there (Amil, Dec 15). It now stops where
-   the rail's tabs do. */
-@media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:var(--bottom)}
-  html.side-strip .scr-sheet .p-scr-page{border-bottom-right-radius:16px}}
+/* Wide, the paper runs to the screen's bottom edge, under the home bar, like a drawing app. Stopping it above the home
+   bar left a strip of the page's own dots under it that looked broken (Amil, Dec 15: "The bottom is fucked"). The
+   calculator and the periodic table stay clear of the home bar and the round bottom corners, so their last rows are
+   not cut off there (Amil, Dec 15). */
+@media (min-width:700px){.scr-sheet{left:var(--rail);top:calc(var(--top) + 58px);bottom:0}
+  .scr-sheet .p-st-calc{bottom:var(--bottom)}
+  .scr-sheet .p-st-table{bottom:var(--bottom)}}
+/* nothing of the page's perfboard dots shows around scratch paper */
+body.scratch-open{background-image:none}
 /* A workbook over the whole screen, tabs and all, with its own bar */
 html.wb-open,html.wb-open body{overflow:hidden}
 /* phone.html asks for interactive-widget=resizes-content, so the keyboard shortens the window and the workbook with
