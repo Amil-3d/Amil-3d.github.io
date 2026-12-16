@@ -19,20 +19,20 @@
 /* dark (the default) */
 :root[data-look="clean"]:not([data-theme="light"]){
   --bg:#000; --surface:#0b0b0b; --surface-2:#161616; --hair:#1a1a1a; --line:#242424;
-  --text:#fff; --ink:#fff; --ink-2:#c7c7c7; --ink-3:#8e8e8e; --muted:#8e8e8e;
+  --text:#fff; --ink:#fff; --ink-2:#c7c7c7; --ink-3:#a3a3a3; --muted:#a3a3a3;
   --grid:transparent; --trace:transparent;
   --p-bg:#000; --p-surface:#0b0b0b; --p-line:#1a1a1a; --p-line-strong:#2a2a2a; --p-rule:#242424;
-  --p-ink:#fff; --p-ink-2:#c7c7c7; --p-ink-3:#8e8e8e; --p-grid:transparent; --p-board:#0b0b0b;
+  --p-ink:#fff; --p-ink-2:#c7c7c7; --p-ink-3:#a3a3a3; --p-grid:transparent; --p-board:#0b0b0b;
 }
 /* light */
 :root[data-look="clean"][data-theme="light"]{
   --bg:#fff; --surface:#fff; --surface-2:#f4f5f6; --hair:#eceef0; --line:#e3e5e8;
-  --text:#0a0a0a; --ink:#0a0a0a; --ink-2:#3d4046; --ink-3:#6b7078; --muted:#6b7078;
+  --text:#0a0a0a; --ink:#0a0a0a; --ink-2:#3d4046; --ink-3:#5b6068; --muted:#5b6068;
   --grid:transparent; --trace:transparent;
   --p-bg:#fff; --p-surface:#fff; --p-line:#eceef0; --p-line-strong:#dfe2e6; --p-rule:#e3e5e8;
-  --p-ink:#0a0a0a; --p-ink-2:#3d4046; --p-ink-3:#6b7078; --p-grid:transparent; --p-board:#fff;
+  --p-ink:#0a0a0a; --p-ink-2:#3d4046; --p-ink-3:#5b6068; --p-grid:transparent; --p-board:#fff;
 }
-html[data-look="clean"] body{background-image:none;letter-spacing:-.006em;font-variant-numeric:tabular-nums}
+html[data-look="clean"] body{background-image:none;letter-spacing:-.006em}
 
 /* headings and the one big number: heavier and tighter */
 html[data-look="clean"] h1,html[data-look="clean"] h2,html[data-look="clean"] .tb b,html[data-look="clean"] .p-h1,
@@ -62,7 +62,7 @@ html[data-look="clean"]:not([data-theme="light"]) :is(.idx a,.closer,.kf,.proj .
 
 /* the portfolio's board trace and test-point pads belong to the board look */
 html[data-look="clean"] svg.trace,html[data-look="clean"] .sh::before{display:none}
-html[data-look="clean"] .hero .l{padding-left:var(--s5)}
+html[data-look="clean"] .hero .l{padding-left:var(--s1)}
 
 /* the footer switch (both looks, so it can be found again) */
 .foot .look-btn{font:inherit;color:var(--muted);background:none;border:0;padding:0;margin-left:inherit;cursor:pointer}
@@ -84,3 +84,5 @@ html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subta
 /* the top card: a faint wash from one corner (phone app only; the portfolio's top photo sits on plain black, Amil Dec 16) */
 html[data-look="clean"][data-third="on"] .pu-card.pu-hero{
   background-image:radial-gradient(110% 80% at 100% 0%,var(--accent-2-soft),transparent 65%)}
+/* unslop item 14: things inside a card get a smaller corner, the card's corner minus its padding */
+html[data-look="clean"] .card-body :is(.btn,input,textarea,select,.key,.box){border-radius:max(6px,calc(var(--radius) - var(--pad)))}

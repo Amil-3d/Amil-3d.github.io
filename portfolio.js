@@ -47,6 +47,20 @@
     return String(t || '').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
   }
   function pad(n){ return (n < 10 ? '0' : '') + n; }
+  /* the site's icon set: 24px grid, 1.8 stroke, square ends, the same as the side bar's (Dec 16) */
+  function icon(d){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  /* the loading shimmer stops on a photo's box once its first photo has arrived (Dec 16) */
+  function settle(){
+    document.querySelectorAll('.fig .ph:not(.ok),.row .th:not(.ok),.stage:not(.ok)').forEach(function(b){
+      var im = b.querySelector('img');
+      if(!im || (im.complete && im.naturalWidth)){ b.classList.add('ok'); }
+    });
+  }
+  document.addEventListener('load', function(e){ if(e.target.tagName === 'IMG'){ settle(); } }, true);
+  window.addEventListener('load', settle);
+  setTimeout(settle, 0);
+  var ICON = { prev: icon('M15 5l-7 7 7 7'), next: icon('M9 5l7 7-7 7'), pause: icon('M8 5v14M16 5v14'),
+               play: icon('M7 4.5l12 7.5-12 7.5z'), close: icon('M6 6l12 12M18 6L6 18') };
   function roleParts(p){
     var parts = String(p.role || '').split('·').map(function(s){ return s.trim(); }).filter(Boolean);
     var period = parts.length > 1 && /\d{4}/.test(parts[parts.length - 1]) ? parts.pop() : '';
@@ -292,15 +306,16 @@
         var r = roleParts(p), im = firstImage(p), f = (p.facts || [])[0];
         return '<a class="row" href="' + pageURL(p) + '">' +
           (im ? '<span class="th"><img src="' + esc(im.src) + '" alt="" loading="lazy">' +
-            (p.video && p.video.src ? '<b class="vb">▶ ' + esc(p.video.label || 'Video') + '</b>' : '') + '</span>' : '<span></span>') +
-          '<div class="ti"><span class="n m">' + pad(i + 1) + '</span><h3>' + esc(p.title) + '</h3><div class="meta m muted">' +
+            (p.video && p.video.src ? '<b class="vb">' + ICON.play + esc(p.video.label || 'Video') + '</b>' : '') + '</span>' : '<span></span>') +
+          '<div class="ti"><h3>' + esc(p.title) + '</h3><div class="meta m muted">' +
             esc([r.org, r.period].filter(Boolean).join(' · ')) + '</div></div>' +
           '<p>' + esc(p.brief || short(p.summary, 130)) + '</p>' +
           '<div class="fact">' + (f ? '<b>' + esc(f.value) + '</b><span>' + esc(f.label) + '</span>' : '') + '</div></a>';
       }).join('') || '<p class="empty">Nothing matches that filter. <a href="index.html#work">Show everything</a>.</p>';
       /* the cards rise in, a few at a time, each time the list draws (motion.js, Dec 16) */
       if(window.Motion){ host.classList.remove('m-arrive'); void host.offsetWidth; window.Motion.arrive(host); }
-      if(count){ count.textContent = (shown === list.length ? list.length : shown + ' of ' + list.length) + ' projects'; }
+      settle();
+      if(count){ count.textContent = shown === list.length ? '' : shown + ' of ' + list.length + ' projects'; }
       if(bar){
         var btn = function(label, value, n){
           return '<button type="button" data-cat="' + esc(value) + '" aria-pressed="' + (cat === value && !tag) + '">' +
@@ -384,7 +399,7 @@
     document.getElementById('fignext').addEventListener('click', function(){ show(idx + 1); });
     crosshair(fig);
     function syncPause(){
-      pbtn.textContent = userPaused ? '▶' : '❚❚';
+      pbtn.innerHTML = userPaused ? ICON.play : ICON.pause;
       pbtn.setAttribute('aria-label', userPaused ? 'Play slideshow' : 'Pause slideshow');
       pbtn.setAttribute('aria-pressed', String(userPaused));
     }
@@ -430,14 +445,14 @@
       gal = '<div class="stage"><p class="empty">No photos yet</p></div>';
     } else {
       gal = '<div class="stagewrap"><div class="stage" id="stage"></div>' +
-        (slides.length > 1 ? '<button type="button" class="gnav prev" id="gprev" aria-label="Previous photo">&larr;</button>' +
-          '<button type="button" class="gnav next" id="gnext" aria-label="Next photo">&rarr;</button>' : '') + '</div>' +
+        (slides.length > 1 ? '<button type="button" class="gnav prev" id="gprev" aria-label="Previous photo">' + ICON.prev + '</button>' +
+          '<button type="button" class="gnav next" id="gnext" aria-label="Next photo">' + ICON.next + '</button>' : '') + '</div>' +
         '<div class="gcap m"><span id="gcap"></span><span id="gnum"></span></div>' +
         (slides.length > 1 ? '<div class="strip" id="strip">' + slides.map(function(m, k){
           var t = m.type === 'video' ? m.poster : m.src;
           return '<button type="button" data-i="' + k + '" aria-current="' + (k === 0) + '" aria-label="' + esc(m.alt) + '">' +
             (t ? '<img src="' + esc(t) + '" alt="" loading="lazy">' : '') +
-            (m.type === 'video' ? '<span class="play">&#9654;</span>' : '') + '</button>';
+            (m.type === 'video' ? '<span class="play">' + ICON.play + '</span>' : '') + '</button>';
         }).join('') + '</div>' : '');
     }
 

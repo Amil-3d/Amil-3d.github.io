@@ -24,7 +24,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-2)/1.6 var(--sans);-webkit-font-smoothing:antialiased;
-  font-variant-numeric:tabular-nums;scrollbar-color:var(--muted) transparent;
+  scrollbar-color:var(--muted) transparent;
   background-image:radial-gradient(var(--grid) 1px,transparent 1.4px);background-size:24px 24px;background-position:12px 12px}
 a{color:inherit}
 img{max-width:100%;display:block}
@@ -497,3 +497,62 @@ html[data-look="clean"] .ringhost{border-radius:var(--radius)}
    with its caption and buttons under it, and no card, fill or border around them. */
 .hero .fig,html[data-look="clean"] .hero .fig{background:none;border:0;padding:0}
 @media(max-width:620px){.hero .fig{padding:0;margin:0 0 var(--s4)}}
+
+/* ---------- unslop pass (Dec 16) ----------
+   Amil's 20-point list. What each rule here is for is named in the comment above it. */
+
+/* the icon set: 24px grid, 1.8 stroke, square ends, the same drawing as the side bar icons (item 12) */
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:square;stroke-linejoin:miter;display:block;margin:auto}
+.fig .ctl button,.gnav,#lb button{display:grid;place-items:center;padding:0}
+.row .vb{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);border-radius:var(--radius-sm)}
+.row .vb .ic{width:11px;height:11px;margin:0;fill:currentColor;stroke-width:1.4}
+
+/* even-width figures only on bare numbers (counts, years, the readout); this font widens hyphens too, so not on text (item 18) */
+.flt button i,#count,.gcap #gnum,.path li span,.xh b{font-variant-numeric:tabular-nums}
+
+/* the mono face only for the crosshair readout, where the digits must not jump (item 4) */
+.kf dd,.row .fact b,.gcap #gnum,.path li span{font-family:var(--sans)}
+
+/* a photo inside a card: its corner is the card's corner less the padding, never under 6px (item 14) */
+.row .th{border-radius:max(6px,calc(var(--radius) - var(--s5)))}
+@media(max-width:620px){.row .th{border-radius:max(6px,calc(var(--radius) - var(--s3)))}}
+html[data-look="clean"] .proj .gal .ringhost,.proj .gal .stage{border-radius:max(6px,calc(var(--radius) - var(--s4)))}
+
+/* the main feature, the top photo, gets more of the width (item 7) */
+@media(min-width:861px){.hero{grid-template-columns:1fr 1.25fr}}
+
+/* the three parts of the home page, intro, projects and the ask, sit further apart than the cards inside them (item 8) */
+@media(min-width:621px){.idx,.closer{margin-top:var(--s5)}}
+
+/* the footer lines up with the page above it (item 17) */
+.foot{padding-left:calc(16px + var(--s1));padding-right:calc(16px + var(--s1))}
+@media(min-width:700px){.foot{padding-left:calc(20px + var(--s1));padding-right:calc(20px + var(--s1))}}
+
+/* the closing ask is a real button, not a link at the end of a sentence (item 10) */
+.closer{display:flex;align-items:center;justify-content:space-between;gap:var(--s4) var(--s5);flex-wrap:wrap}
+.closer .big{text-wrap:balance}
+.closer .btn{min-height:48px;display:inline-flex;align-items:center;padding:0 var(--s5);font-size:var(--fs-2)}
+
+/* while the projects load: two grey cards that shimmer, and a shimmer behind photos still on their way (item 19) */
+@keyframes skel{from{background-position:150% 0}to{background-position:-50% 0}}
+.fig .ph:not(.ok),.row .th:not(.ok),.stage:not(.ok){
+  background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--text) 6%,transparent) 50%,transparent 70%);
+  background-size:200% 100%;animation:skel 1.4s linear infinite}
+#projects:empty{display:grid;gap:14px;min-height:240px}
+#projects:empty::before,#projects:empty::after{content:"";border-radius:var(--radius);border:1px solid var(--line);background-color:var(--surface);
+  background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--text) 6%,transparent) 50%,transparent 70%);
+  background-size:200% 100%;animation:skel 1.4s linear infinite;min-height:240px}
+@media(min-width:1000px){#projects:empty{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){#projects:empty{padding:var(--s3);min-height:200px}#projects:empty::before,#projects:empty::after{min-height:88px}}
+html[data-look="clean"]:not([data-theme="light"]) #projects:empty::before,html[data-look="clean"]:not([data-theme="light"]) #projects:empty::after{border-color:transparent}
+
+/* design system: the readout and small badges use the radius tokens, not their own numbers (item 5) */
+.xh b{border-radius:var(--radius-sm)}
+/* the project page while its photos and story load: two grey cards in their places (item 19) */
+#pmain:empty{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;min-height:360px}
+#pmain:empty::before,#pmain:empty::after{content:"";border-radius:var(--radius);border:1px solid var(--line);background-color:var(--surface);
+  background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--text) 6%,transparent) 50%,transparent 70%);
+  background-size:200% 100%;animation:skel 1.4s linear infinite}
+@media(max-width:860px){#pmain:empty{grid-template-columns:1fr}#pmain:empty::after{min-height:160px}}
+html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::before,html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::after{border-color:transparent}
+.strip .play .ic{width:14px;height:14px;fill:currentColor;stroke-width:1.4}

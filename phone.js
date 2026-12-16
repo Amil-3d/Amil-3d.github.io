@@ -41,7 +41,8 @@
     notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
     scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z',
     table: 'M3 5v14h18V5h-4v5H7V5zM3 14.5h18M7 10v9M12 10v9M17 10v9',
-    reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'
+    reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+    more: 'M5 12h.01M12 12h.01M19 12h.01'
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -944,7 +945,7 @@
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
       side ? el('span', 'count', side) : null, icon('chev', 'chev')));
-    var m = el('button', 'row-more', '⋯'); m.type = 'button';
+    var m = el('button', 'row-more'); m.type = 'button'; m.appendChild(icon('more'));   /* unslop item 12: an icon like the rest, not a text glyph */
     m.setAttribute('aria-label', 'More for ' + i.title);
     m.addEventListener('click', function(){ bookMenu(i); });
     li.appendChild(m);
