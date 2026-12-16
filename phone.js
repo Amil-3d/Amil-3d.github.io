@@ -740,18 +740,18 @@
         toast(window.Look.name() + ' look on, here and on your other pages.');
       }, window.Look.name());
     }
-    /* the Clean look's third color, amber, on or off (Dec 16) */
+    /* the Clean look's third color, yellow, on or off (Dec 16) */
     if(window.Look){
       var thirdOn = window.Look.third(), th = el('button', 'switch');
-      th.type = 'button'; th.setAttribute('role', 'switch'); th.setAttribute('aria-label', 'Amber, a third color in the Clean look');
+      th.type = 'button'; th.setAttribute('role', 'switch'); th.setAttribute('aria-label', 'Yellow, a third color in the Clean look');
       th.setAttribute('aria-checked', thirdOn ? 'true' : 'false');
       th.addEventListener('click', function(){
         thirdOn = window.Look.flipThird();
         th.setAttribute('aria-checked', thirdOn ? 'true' : 'false');
-        toast(thirdOn ? 'Amber is on' + (window.Look.get() === 'clean' ? '.' : ' for the Clean look.') : 'Back to green, black and white.');
+        toast(thirdOn ? 'Yellow is on' + (window.Look.get() === 'clean' ? '.' : ' for the Clean look.') : 'Back to green, black and white.');
       });
       add(m, add(el('li'), add(el('div', 'item'), icon('look', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Third color'),
-        el('div', 'item-sub', 'Amber beside the green in the Clean look')), th)));
+        el('div', 'item-sub', 'Yellow beside the green in the Clean look')), th)));
     }
     /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
     if(window.ScratchTools){

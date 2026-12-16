@@ -70,12 +70,12 @@ html[data-look="clean"] .hero .l{padding-left:var(--s5)}
 
 /* ---------- the third color (Dec 16) ----------
    Clean is green, black and white. With the third color on (look.js keeps localStorage "third", on by default)
-   amber joins them. Green keeps the main jobs: the main button, the open tab, money going up. Amber marks the
+   the yellow that used to mark a close due date joins them. Green keeps the main jobs: the main button, the open tab, money going up. Yellow marks the
    quieter things: card labels, small eyebrows, the chip or filter that's on, and a soft wash on the top card.
-   So amber never reads as a warning, warnings move to orange and problems to red while it's on (Amil's ask).
+   So yellow never reads as a warning, warnings move to orange and problems to red while it's on (Amil's ask).
    Switched off, Clean is green only again with its usual warning colors. Board look is never touched. */
-:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#ffb547;--accent-2-soft:rgba(255,181,71,.16);--on-accent-2:#000}
-:root[data-look="clean"][data-theme="light"]{--accent-2:#b7791f;--accent-2-soft:rgba(183,121,31,.10);--on-accent-2:#fff}
+:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#f2c14e;--accent-2-soft:rgba(242,193,78,.16);--on-accent-2:#000}
+:root[data-look="clean"][data-theme="light"]{--accent-2:#a16207;--accent-2-soft:rgba(161,98,7,.10);--on-accent-2:#fff}
 /* warnings orange, problems red */
 :root[data-look="clean"][data-third="on"]:not([data-theme="light"]){--warn:#ff7a2e;--bad:#ff4d4f;--bad-soft:#2a0f10;--p-bad:#ff4d4f;--p-bad-soft:#2a0f10}
 :root[data-look="clean"][data-third="on"][data-theme="light"]{--warn:#ea580c;--bad:#dc2626;--bad-soft:#fde8e8;--p-bad:#dc2626;--p-bad-soft:#fde8e8}
