@@ -66,6 +66,7 @@
       armed = Date.now(); b.textContent = again; b.classList.add('armed');
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; b.classList.remove('armed'); } }, 4100);
     });
+    b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
     return b;
   }
   function card(parent, title, more, onMore){
@@ -232,14 +233,14 @@
   }
   /* Every button. The bot writes the press to the panel's log before it answers. */
   function press(name, args, btn){
-    if(btn){ btn.disabled = true; }
+    if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
     return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; }
+      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
       if(r.status === 429){ toast('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ toast('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; }
+      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
       if(e.message !== 'signed out'){ toast('The bot did not answer. Try again in a minute.', true); }
       throw e;
     });
@@ -277,6 +278,7 @@
     closeDock();
     toast('');
     var p = PAGES[name], mine = ++state.run;
+    var moved = state.route !== name;   /* a new tab, not a redraw after a press */
     state.route = name;
     state.shownAt = Date.now();
     document.body.classList.toggle('scratch-open', name === 'scratch');
@@ -291,6 +293,7 @@
     view.className = 'page' + (FILL[name] ? ' full' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
     var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
+    if(moved && window.Motion){ window.Motion.arrive(root); }   /* skeleton handoff: cards rise in as they load (motion.css) */
     window.scrollTo(0, 0);
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
@@ -299,7 +302,7 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'assistant-login.js', 'scroll-keep.js', 'pulse.js',
+  var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'motion.css', 'motion.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js',
                    'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
