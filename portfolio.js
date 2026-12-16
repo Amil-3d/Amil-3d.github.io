@@ -452,7 +452,7 @@
           var t = m.type === 'video' ? m.poster : m.src;
           return '<button type="button" data-i="' + k + '" aria-current="' + (k === 0) + '" aria-label="' + esc(m.alt) + '">' +
             (t ? '<img src="' + esc(t) + '" alt="" loading="lazy">' : '') +
-            (m.type === 'video' ? '<span class="play">&#9654;</span>' : '') + '</button>';
+            (m.type === 'video' ? '<span class="play">' + ICON.play + '</span>' : '') + '</button>';
         }).join('') + '</div>' : '');
     }
 

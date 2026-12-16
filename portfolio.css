@@ -555,3 +555,4 @@ html[data-look="clean"]:not([data-theme="light"]) #projects:empty::before,html[d
   background-size:200% 100%;animation:skel 1.4s linear infinite}
 @media(max-width:860px){#pmain:empty{grid-template-columns:1fr}#pmain:empty::after{min-height:160px}}
 html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::before,html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::after{border-color:transparent}
+.strip .play .ic{width:14px;height:14px;fill:currentColor;stroke-width:1.4}
