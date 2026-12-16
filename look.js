@@ -1,18 +1,19 @@
-/* Which look the site wears: "board" (the default, the green board drawing) or "clean" (Dec 16: flat black,
+/* Which look the site wears: "board" (the green board drawing) or "clean" (the default since Dec 16: flat black,
    no dots, big bold numbers, round buttons, the system font). Kept in localStorage as "look", like "theme",
    so one choice covers the portfolio, the panel and the phone app. A link with ?look=clean or ?look=board
    switches it and remembers it. Loaded in <head> before the page draws, so it never flashes the other look. */
 (function(){
   var KEY = 'look', LOOKS = ['board', 'clean'], root = document.documentElement;
-  function read(){ try{ return localStorage.getItem(KEY) || 'board'; }catch(e){ return 'board'; } }
+  /* Clean is the default from Dec 16 (Amil's ask); Board stays one press away and is kept once picked */
+  function read(){ try{ return localStorage.getItem(KEY) || 'clean'; }catch(e){ return 'clean'; } }
   function apply(v){
-    if(LOOKS.indexOf(v) < 0){ v = 'board'; }
+    if(LOOKS.indexOf(v) < 0){ v = 'clean'; }
     if(v === 'board'){ root.removeAttribute('data-look'); } else { root.setAttribute('data-look', v); }
     return v;
   }
   function set(v){
     v = apply(v);
-    try{ if(v === 'board'){ localStorage.removeItem(KEY); } else { localStorage.setItem(KEY, v); } }catch(e){}
+    try{ localStorage.setItem(KEY, v); }catch(e){}
     return v;
   }
   var asked = (location.search.match(/[?&]look=(\w+)/) || [])[1];
@@ -46,7 +47,7 @@
   };
   /* another tab changed it: follow */
   window.addEventListener('storage', function(e){
-    if(e.key === KEY){ apply(e.newValue || 'board'); }
+    if(e.key === KEY){ apply(e.newValue || 'clean'); }
     if(e.key === AKEY){ applyA(e.newValue || 'violet'); }
   });
 })();
