@@ -2,8 +2,9 @@
    (Amil, Dec 15 2026). Only the phone app loads this file (phone.html) and asks for the tools; panel-scratch.js adds
    their buttons to its tool bar when the page asks (the last argument of Scratch.mount), so the full panel's scratch
    paper is as it was.
-     Calculator: on scratch paper on its own and beside a workbook. It sits at the bottom of the scratch pane, five
-     keys across on a narrow phone and ten from 430px (the Duo closed), so the paper above stays in reach.
+     Calculator: on scratch paper on its own and beside a workbook. It sits at the bottom right of the scratch pane,
+     five keys across and taller than wide like a phone's calculator (Amil, Dec 15), or ten across where the screen
+     is too short for that (a phone on its side), so the paper beside it stays in reach.
      It works like the TI-30XS he uses in class (Amil, Dec 15: "make the calculator based off the TI-30XS"), in
      the site's own look: the sums so far stay on the screen with their answers on the right, and a tap brings a
      sum or an answer back; fractions are typed with n/d and stay exact (1/3 + 1/6 is 1/2), with f↔d to switch
@@ -641,10 +642,14 @@
       act('Done', function(){ showModes(false); }).classList.add('p-st-eq');
     }
 
-    /* ten keys across from 430px; never taller than the space under the workbook's bar */
+    /* Five keys across, taller than wide like a phone's calculator (Amil, Dec 15: "make the calc more vertical than
+       horizontal"; it used to go ten across from 430px). Ten across only when the five-across calculator would not fit
+       the height (a phone on its side, or a short pane under a workbook) and there is room for ten. Never taller than
+       the space under the workbook's bar. */
+    var TALL = 600;
     function fit(){
       if(!open){ return; }
-      var wide = pane.clientWidth >= 430;
+      var wide = pane.clientWidth >= 430 && wrap.clientHeight < TALL;
       if(box.classList.contains('p-st-wide') !== wide || !keys.childNodes.length){ box.classList.toggle('p-st-wide', wide); order(wide); }
       box.classList.toggle('p-st-float', pane.clientWidth > box.offsetWidth + 1);
       box.style.maxHeight = Math.max(160, wrap.clientHeight) + 'px';

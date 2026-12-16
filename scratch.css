@@ -81,10 +81,12 @@
 .p-scr-wrap.p-scr-solo>.p-scr{flex:1 1 auto}
 
 /* ---------- Scratch tools (scratch-tools.js; the phone app only): the calculator and the periodic table ---------- */
-/* The calculator sits at the bottom of the scratch pane, over the paper. Beside a workbook the pane can be short, so
-   it may grow up past the pane's top (scratch-tools.js stops it at the workbook's bar). Five keys across; ten from
-   430px, which is half as tall. Under the More menu, over everything else on the paper. */
-.p-st-calc{position:absolute;right:0;bottom:0;z-index:2;width:min(100%,520px);overflow:auto;display:flex;flex-direction:column;gap:6px;
+/* The calculator sits at the bottom right of the scratch pane, over the paper. Beside a workbook the pane can be
+   short, so it may grow up past the pane's top (scratch-tools.js stops it at the workbook's bar). Five keys across
+   and no wider than a phone, so it is taller than wide (Amil, Dec 15: "make the calc more vertical than horizontal");
+   ten across and wider (p-st-wide) only where the screen is too short for that. Under the More menu, over
+   everything else on the paper. */
+.p-st-calc{position:absolute;right:0;bottom:0;z-index:2;width:min(100%,360px);overflow:auto;display:flex;flex-direction:column;gap:6px;
   padding:8px calc(8px + var(--right,0px)) 8px 8px;background:var(--p-surface);border-top:1px solid var(--p-line-strong);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .p-st-calc.p-st-float{border-left:1px solid var(--p-line-strong);border-top-left-radius:var(--p-radius)}
@@ -92,7 +94,7 @@
 .p-st-x{align-self:flex-start;border-color:var(--p-line-strong)}
 /* the screen: a line of settings, then the sums so far (the sum on the left, its answer on the right), then the one
    being typed. It scrolls; the newest is at the bottom. A tap on an old sum or answer brings it back. */
-.p-st-screen{flex:1;min-width:0;height:108px;display:flex;flex-direction:column;background:var(--p-bg);
+.p-st-screen{flex:1;min-width:0;height:132px;display:flex;flex-direction:column;background:var(--p-bg);
   border:1px solid var(--p-line-strong);border-radius:var(--p-radius-small);font:500 15px/1.5 var(--p-mono);color:var(--p-ink-2)}
 .p-st-status{flex:0 0 auto;padding:3px 10px 0;font:500 11px/1.4 var(--p-sans);color:var(--p-ink-3)}
 .p-st-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 10px 3px;overscroll-behavior:contain}
@@ -116,8 +118,9 @@ button.p-st-in:active,button.p-st-ans:active{color:var(--p-accent-ink)}
 .p-st-caret{display:inline-block;width:2px;height:1.05em;margin:0 -1px;background:var(--p-accent);vertical-align:text-bottom}
 .p-st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .p-st-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.p-st-calc.p-st-wide{width:min(100%,520px)}
 .p-st-wide .p-st-keys{grid-template-columns:repeat(10,minmax(0,1fr))}
-.p-st-key{min-width:0;min-height:40px;padding:0;font:600 14px var(--p-sans);white-space:nowrap}
+.p-st-key{min-width:0;min-height:46px;padding:0;font:600 14px var(--p-sans);white-space:nowrap}
 .p-st-num{background:var(--p-bg);font:500 17px var(--p-mono)}
 .p-st-fn{color:var(--p-ink-2)}
 .p-st-op{font-size:19px}
@@ -126,7 +129,9 @@ button.p-st-in:active,button.p-st-ans:active{color:var(--p-accent-ink)}
 .p-st-eq,.p-st-eq:hover:not(:disabled){background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent,#03140a)}
 .p-st-key:active:not(:disabled){background:var(--p-accent-soft);border-color:var(--p-accent)}
 .p-st-eq:active:not(:disabled){background:var(--p-accent);opacity:.8}
-.p-st-wide .p-st-key{font-size:13px}
+/* ten across: half as tall, for a short screen */
+.p-st-wide .p-st-screen{height:108px}
+.p-st-wide .p-st-key{min-height:40px;font-size:13px}
 .p-st-wide .p-st-num{font-size:17px}
 .p-st-wide .p-st-op{font-size:19px}
 /* the bar along the top of the calculator and the periodic table: drag it to move the tool (scratch-tools.js) */
