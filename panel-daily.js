@@ -293,7 +293,18 @@
       body.textContent = '';
       P.paused(w.paused);
 
-      var c = P.card(body, 'Pause everything');
+      var c;
+      /* how the site looks on this device (Dec 16): kept by look.js, the same choice as the phone app and the portfolio */
+      if(window.Look){
+        c = P.card(body, 'Look');
+        var looks = P.rows(c);
+        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
+                  function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
+        switchRow(looks, 'Third color', 'Violet beside the green in the Clean look', window.Look.third(), 'Third color',
+                  function(on){ window.Look.setThird(on); showSwitches(); });
+      }
+
+      c = P.card(body, 'Pause everything');
       c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
         ' Texts, to-dos, the tracker and reminders keep working.'));
       var a = el('div', 'p-actions');

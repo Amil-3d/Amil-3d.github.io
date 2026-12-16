@@ -21,11 +21,17 @@
   if(fnav && window.Look){
     var lb = document.createElement('button');
     lb.type = 'button'; lb.className = 'look-btn';
-    /* each press moves on: Board, Clean with violet, blue, amber, green only, then Board again */
-    var label = function(){ lb.textContent = 'Look: ' + window.Look.label(); lb.title = 'Press for the next look'; };
+    var label = function(){ lb.textContent = (window.Look.get() === 'clean' ? 'Board' : 'Clean') + ' look'; };
     label();
-    lb.addEventListener('click', function(){ window.Look.cycle(); label(); });
+    lb.addEventListener('click', function(){ window.Look.flip(); label(); tb.hidden = window.Look.get() !== 'clean'; });
     fnav.appendChild(lb);
+    /* the Clean look's third color, on or off (Dec 16) */
+    var tb = document.createElement('button');
+    tb.type = 'button'; tb.className = 'look-btn'; tb.setAttribute('role', 'switch');
+    var tlabel = function(){ var on = window.Look.third(); tb.textContent = 'Violet ' + (on ? 'on' : 'off'); tb.setAttribute('aria-checked', on ? 'true' : 'false'); };
+    tlabel(); tb.hidden = window.Look.get() !== 'clean';
+    tb.addEventListener('click', function(){ window.Look.flipThird(); tlabel(); });
+    fnav.appendChild(tb);
   }
   var yr = document.getElementById('yr');
   if(yr){ yr.textContent = new Date().getFullYear(); }
