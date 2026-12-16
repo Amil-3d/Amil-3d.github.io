@@ -573,6 +573,7 @@ html.p-book-open{overflow:hidden}
 .p-tab[data-id="files"]{--i:url("icons/files.svg")}
 .p-tab[data-id="settings"]{--i:url("icons/settings.svg")}
 .p-btn.p-theme{font-size:0}
+.p-btn.p-look::before{-webkit-mask-image:url("icons/look.svg")!important;mask-image:url("icons/look.svg")!important}
 .p-btn.p-theme::before{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:url("icons/theme.svg") center/contain no-repeat;mask:url("icons/theme.svg") center/contain no-repeat}
 .p-head .p-h1{position:static;width:auto;height:auto;overflow:hidden;clip:auto;margin:0;flex:1;min-width:0;
   font-size:var(--p-fs-5);font-weight:600;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}

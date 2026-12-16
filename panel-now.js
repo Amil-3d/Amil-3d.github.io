@@ -13,4 +13,11 @@
   }});
   var t = document.getElementById('themebtn');
   if(t){ t.addEventListener('click', function(){ window.Pulse.flipTheme(t); }); }
+  /* Board or Clean (Dec 16): the site's look, kept by look.js and shared with the phone app and the portfolio */
+  var lk = document.getElementById('lookbtn');
+  if(lk && window.Look){
+    var name = function(){ lk.setAttribute('aria-label', window.Look.name() + ' look is on. Switch to ' + (window.Look.get() === 'clean' ? 'Board' : 'Clean')); };
+    name();
+    lk.addEventListener('click', function(){ window.Look.flip(); name(); });
+  } else if(lk){ lk.hidden = true; }
 })();
