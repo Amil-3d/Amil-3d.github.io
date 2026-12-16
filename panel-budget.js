@@ -93,7 +93,7 @@
         money(d.estimate) + ' (an estimate).'));
     }
     if(d.now){ c.appendChild(el('p', 'p-row-meta', (d.this_month ? 'Left now is ' : 'Ended with is ') + d.now.words + '. Started with is ' + d.start.words + '.')); }
-    else { c.appendChild(el('p', 'p-row-meta', 'PNC has not given a balance yet, so only the spending is shown. Once a balance alert or Plaid gives one, the line fills in.')); }
+    else { c.appendChild(el('p', 'p-row-meta', 'No balance yet, so only the spending is shown.')); }
   }
 
   /* ---------- the chart ---------- */

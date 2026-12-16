@@ -32,7 +32,6 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 
 - **Featured** — the project's first photo joins the figure at the top of the home page (it slides along a
   ring you can drag, moves on every 6 seconds, pauses on hover, and has previous, pause and next buttons). Three to five of these reads well.
-- **Card size: Small** — kept in the data but not used by the current design.
 - Each project's page lives at `project.html?p=<title in lowercase, dashes for spaces>`, so renaming a project changes its address.
 
 ## Files
@@ -69,8 +68,8 @@ tabs under a page header that stays at the top. A button's result shows in that 
 | Area | Views (address after `#`) |
 | --- | --- |
 | Now | the Now view (`now`) |
-| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`), Morning report (`assistant/morning`) |
-| Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`). Its count is the drafts waiting on a yes. |
+| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`). The morning report is only texted; the old `#assistant/morning` opens Day. |
+| Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`: the form only when the Claude app task is connected, otherwise "Not connected."). Its count is the drafts waiting on a yes. |
 | Study | Schedule (`study/plan`), Library, Pinned, Archive (`study/...`), Notes (`notes`) |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |
 | Ideas & files | Ideas (`ideas`), Files (`misc`) |
@@ -80,8 +79,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: four tabs and More
-  at the bottom (Home, Day, Study, Notes, More; Mail, Money, the morning report, flashcards, a new idea and the switches
-  are in More, with the drafts count on More and a switch for scratch paper's periodic table; scratch paper is a row in Study). No chat on the phone: texting does the
+  at the bottom (Home, Day, Study, Notes, More; Mail, Money (only when the money watch is on), a new idea and the switches
+  are in More, with the drafts count on More and a switch for scratch paper's periodic table; flashcards and scratch paper are rows in Study). No chat on the phone: texting does the
   same, so Home has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
   and to-dos under Next due, a row for drafts or cards only when something is waiting, and one money row. Same login,
   same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat, Settings, Files,
@@ -107,12 +106,12 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `panel.js` is the shell: the rail, the page header and `AREAS`, the list of which view sits in which area. A section
   is added with `Panel.section({ id, render })` and reads its own view from the address; every button goes through
   `Panel.press()`, so the bot logs it. `Panel.twice()` (a second tap within 4 seconds) and `Panel.toggle()` are shared.
-- `panel-inside.js` is the Inside section (Check-ins and Logins under Settings, Spend under Money): Why (what each heartbeat run saw and why it texted or stayed quiet),
-  Spend (today, credits left, the caps) and Logins (Canvas, Outlook, Google, with a way to fix each).
-- `panel-brain.js` is the Brain section (under Settings): Memory (fix or delete a line, undo, put a file back from a daily copy),
-  Recipes (edit, run now, delete) and Skills (add, edit or delete how-tos and email style notes).
-- `panel-daily.js` is the Assistant section: Day (tracker row and to-dos) with Chat and Morning under Today, Waiting on you
-  (drafts) and Long jobs (in the Claude app) under Inbox, and Switches (with Pause Everything) under Settings. It has no
+- `panel-inside.js`: Check-ins (what each heartbeat run saw and why it texted or stayed quiet) and Logins (Canvas,
+  Outlook, Google, with a way to fix each) under Settings, and Assistant spend (today, credits left, the caps) under Money.
+- `panel-brain.js`: Memory (fix or delete a line, undo, put a file back from a daily copy), Recipes (on or off, edit,
+  run now, delete) and Skills (add, edit or delete how-tos and email style notes), all under Settings.
+- `panel-daily.js`: Day (tracker row and to-dos) and Chat under Today, Waiting on you (drafts) and Long jobs (in the
+  Claude app) under Inbox, and Switches (Pause Everything, check-ins, time zone, the inbox watch) under Settings. It has no
   styles of its own.
 - `panel-scratch.js` is scratch paper beside an open workbook (the Scratch button in its top bar): side by side when the
   screen is wider than tall, one above the other when taller (the iPhone Duo held upright), with a line between them to
@@ -141,17 +140,23 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
-- `panel-study.js` is the Study section: Schedule (tests by class, study days, your own timelines), Library (laid out like a notebook:
+- `panel-study.js` is the Study area: Schedule (tests by class, study days, your own timelines, and a "make a workbook"
+  box on each test when the Claude app task is connected), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
   checks above them shows or hides each block and is remembered on the device; Everything uses the same blocks across all
-  notebooks, and each row has an open, complete or new tag; with search and add a file) and Cards (flashcard
-  review). A workbook opens over the whole window in a sealed frame served by the bot
+  notebooks, and each row has an open, complete or new tag; with search and add a file), Pinned and Archive. A workbook opens over the whole window in a sealed frame served by the bot
   (`sandbox="allow-scripts"`, a one-time address): it has no login, no network and no way to reach the panel.
 - The desk layout (1000px and wider) is one block near the end of `panel.css`; below that width the same parts stack
   for a phone.
 - `panel-extras.js` draws the chat box (the same as texting the Assistant, with tables and links built as text),
-  the morning report page and the trading card, which only shows when the bot has a trading summary.
+  Long jobs and the trading card, which only shows when the bot has a trading summary.
+- `study-cards.js`, `study-cards.css`: a card set's study page (flashcards, learn, test, match), shared by the panel's
+  Study and the phone's.
+- `look.js`, `look.css`: the Board or Clean look and the Clean look's magenta, kept on the device and shared by every page.
+- `motion.js`, `motion.css`: small moves (taps, cards rising in, hold to confirm); none under reduced motion.
+- `icons/`: the panel's area icons and the theme and look buttons, as files because the panel's
+  Content-Security-Policy blocks data: images.
 - Notes is his own GoodNotes: the Notes tab in the panel and on the phone. Notebooks in folders, pages of blank, lined,
   narrow, graph, dot, Cornell or music paper in four paper colors, a cover color and a picture of page 1 in the library,
   search over titles, folders and typed text, Recently deleted (30 days). Writing: pen and highlighter (colors, sizes,
@@ -170,7 +175,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   - `notes-pdf.js`: reading PDFs (pdf.js) and writing them (pdf-lib), backup files, saving or sharing a file.
   - `vendor/pdfjs` (pdf.js 4.10.38, Apache 2.0) and `vendor/pdf-lib` (pdf-lib 1.17.1, MIT), copied in unchanged
     apart from the file names and a removed source-map line, with their licenses beside them.
-- On the phone, Study lists today's study plan, flashcards due and the workbooks in Open, New, Finished and Archive
+- On the phone, Study lists today's study plan, a Flashcards row and the workbooks in Open, New, Finished and Archive
   (only the ones with something in them, a chip per class); a workbook opens over the whole screen in the same sealed
   frame as the panel's, with its Scratch button. Scratch (a row in Study) is one sheet of scratch paper kept on the phone.
   What he pinned (Pin in a Study item's ⋯ menu) is one Pinned card, newest pin first: first on Study, and on Home

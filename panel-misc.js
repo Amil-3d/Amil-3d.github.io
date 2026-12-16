@@ -1,4 +1,4 @@
-/* The Misc section: drop a file here and the Assistant keeps it, with a short note if you want one.
+/* Files (the "misc" section, under Ideas & files): drop a file here and the Assistant keeps it, with a short note if you want one.
    Documents also go to the "Assistant Misc" folder in Google Drive by themselves; photos and the rest stay
    here until you send them. The Assistant can find and read these later when you text about one.
    Like the rest of the panel it holds no data: the list is read from the bot (/panel/misc), every change is a
@@ -20,7 +20,7 @@
   function load(s){
     return P.ask('/panel/misc').then(function(r){
       if(!alive(s)){ return; }
-      if(r.status !== 200){ P.say('Misc could not be read just now.', true); return; }
+      if(r.status !== 200){ P.say('Files could not be read just now.', true); return; }
       s.data = r.body;
       draw(s);
       /* a file on its way to Drive: look again in a few seconds */
@@ -194,8 +194,8 @@
     s.root.textContent = '';
     var d = s.data;
     if(!d.on){
-      var off = P.card(s.root, 'Misc');
-      off.appendChild(el('p', 'p-empty', 'Misc needs the data repo. Connect it under System first.'));
+      var off = P.card(s.root, 'Files');
+      off.appendChild(el('p', 'p-empty', 'Files needs the data repo. Connect it under System first.'));
       return;
     }
     dropCard(s);
@@ -214,7 +214,7 @@
     load(st);
   }});
 
-  /* A file dropped anywhere on the page while Misc is open is staged, not opened by the browser */
+  /* A file dropped anywhere on the page while Files is open is staged, not opened by the browser */
   window.addEventListener('dragover', function(e){ if(st && alive(st)){ e.preventDefault(); } });
   window.addEventListener('drop', function(e){
     if(!st || !alive(st) || !st.data || !st.data.on){ return; }

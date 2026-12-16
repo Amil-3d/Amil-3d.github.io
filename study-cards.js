@@ -10,7 +10,7 @@
      - Match: tap a term and its answer, against the clock; only his best time is kept.
 
    Nothing here is new data: a set is still {q, a} cards. What he did goes back to the bot as it always did:
-   cards_review (right and missed, once per card per sitting, so the spaced repeats stay honest), cards_star (his
+   cards_review (right and missed, once per card per sitting, so the counts stay honest), cards_star (his
    stars, gathered for a moment into one press) and cards_match (a Match time). Card text is data and only ever
    set as text, never as HTML.
 

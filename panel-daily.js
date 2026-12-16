@@ -1,5 +1,5 @@
-/* The Assistant section of the panel: Today, Chat, Morning, Jobs, Waiting on you, Switches.
-   Chat, Morning, Jobs and the trading card on Today are drawn by panel-extras.js.
+/* The panel's "assistant" section: Day and Chat under Today, Waiting on you and Long jobs under Inbox,
+   Switches under Settings. Chat, Long jobs and the trading card on Day are drawn by panel-extras.js.
    Like the rest of the panel it holds no data. Everything is fetched from the bot after the login,
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
@@ -51,7 +51,7 @@
       }
       w.waiting.forEach(function(d){ draftCard(d, w.paused); });
       if((w.old_watch || []).length){
-        var o = P.card(body, 'From the hourly inbox watch');
+        var o = P.card(body, 'From the inbox watch');
         o.appendChild(el('p', 'p-note', 'These are answered by text, not here.'));
         var ol = P.rows(o);
         w.old_watch.forEach(function(line){ P.row(ol, line); });
@@ -92,8 +92,8 @@
         P.press('draft_send', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, slow ? 'Sending from Outlook. This takes about a minute.' : r.body.said || 'Sent.'); }).catch(function(){});
       });
       P.button(a, 'Edit', '', function(){ a.hidden = true; editor(c, d, a); });
-      P.button(a, 'Redo with Opus', '', function(b){
-        P.press('draft_redo', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, 'Opus is rewriting it. The new draft shows up here when it is ready.'); }).catch(function(){});
+      P.button(a, 'Rewrite', '', function(b){
+        P.press('draft_redo', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, 'Rewriting it. The new draft shows up here when it is ready.'); }).catch(function(){});
       });
     }
     twice(a, 'Discard', 'Tap again to discard', 'danger', function(b){
@@ -294,16 +294,6 @@
       P.paused(w.paused);
 
       var c;
-      /* how the site looks on this device (Dec 16): kept by look.js, the same choice as the phone app and the portfolio */
-      if(window.Look){
-        c = P.card(body, 'Look');
-        var looks = P.rows(c);
-        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
-                  function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
-        switchRow(looks, 'Third color', 'A touch of magenta beside the green in the Clean look', window.Look.third(), 'Third color',
-                  function(on){ window.Look.setThird(on); showSwitches(); });
-      }
-
       c = P.card(body, 'Pause everything');
       c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
         ' Texts, to-dos, the tracker and reminders keep working.'));
@@ -326,9 +316,10 @@
 
       c = P.card(body, 'Heartbeat');
       var list = P.rows(c);
-      switchRow(list, 'Check-ins', w.heartbeat === 'shadow' ? 'In shadow mode: it runs and records, and texts nothing.'
-                : (w.heartbeat === 'live' ? 'Runs every 30 minutes and texts you when it has something.' : 'Off. It does not run and costs nothing.'),
-                w.heartbeat !== 'off', 'Heartbeat', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'The heartbeat is on.' : 'The heartbeat is off.'); });
+      /* On or Off; any other mode the bot reports shows as not on, says so, and a tap turns it on */
+      switchRow(list, 'Check-ins', w.heartbeat === 'live' ? 'Texts you when it has something.'
+                : (w.heartbeat === 'off' ? 'Off. It does not run and costs nothing.' : 'Not on or off right now. Tap to turn it on.'),
+                w.heartbeat === 'live', 'Heartbeat', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'The heartbeat is on.' : 'The heartbeat is off.'); });
       var k = w.checkin;
       picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? 'No limit' : String(n)]; }),
              k.texts, function(v, s){ setSwitch('checkin_texts', +v, s, 'At most ' + v + ' a day.'); });
@@ -353,20 +344,12 @@
       }
 
       c = P.card(body, 'Inbox watch');
-      picker(c, 'The bot\'s hourly inbox watch', [['on', 'On'], ['shadow', 'Silent comparison'], ['off', 'Off']], w.inbox_watch,
-             function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + (v === 'shadow' ? 'in silent comparison' : v) + '.'); });
-      c.appendChild(el('p', 'p-row-meta', 'Silent comparison only records what it would have done.'));
-
-      c = P.card(body, 'Recipes');
-      if(!w.recipes_on){ c.appendChild(el('p', 'p-empty', 'Recipes are switched off on Render.')); }
-      else if(!w.recipes.length){ c.appendChild(el('p', 'p-empty', 'No recipes yet. Text me one, like "every Sunday at 8 PM, text me my week".')); }
-      else {
-        list = P.rows(c);
-        w.recipes.forEach(function(r){
-          switchRow(list, r.name, r.when + (r.on && r.next ? ' · next ' + r.next : ''), r.on, r.name, function(on, b){
-            P.press('recipe_switch', { number: r.n, on: on }, b).then(function(x){ told(x, r.name + (on ? ' is on.' : ' is off.')); showSwitches(); }).catch(function(){});
-          });
-        });
+      var watch = picker(c, 'The bot\'s inbox watch', [['on', 'On'], ['off', 'Off']], w.inbox_watch,
+             function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + v + '.'); });
+      if(w.inbox_watch !== 'on' && w.inbox_watch !== 'off'){   /* any other mode: neither is picked */
+        var none = el('option', '', 'Pick one');
+        none.value = ''; none.disabled = true; none.selected = true;
+        watch.insertBefore(none, watch.firstChild);
       }
     });
   }
@@ -374,7 +357,6 @@
   /* ---------- the section ---------- */
   var SHOW = { waiting: showWaiting, today: showToday, switches: showSwitches,
     chat: function(){ run++; var mine = body; X.chat(body, function(){ return view === 'chat' && mine.isConnected; }); },
-    morning: function(){ run++; X.morning(body); },
     jobs: function(){ run++; var mine = body; X.jobs(body, function(){ return view === 'jobs' && mine.isConnected; }); } };
   /* The shell puts these views in different areas (Today, Inbox, Settings) and picks the view by the address */
   P.section({ id: 'assistant', render: function(root){

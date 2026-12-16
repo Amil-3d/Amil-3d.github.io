@@ -755,7 +755,7 @@
       'Bright outline: nonmetals. Dashed: metalloids. Shaded: noble gases. EN uses your Ch 10 slide 33 values where it lists the element.'));
     /* beside a workbook it sits in the pane, not the paper, so the paper's edges don't cut it off when it floats up
        over the questions. It opens over the paper, and where the paper is short (the closed Duo held upright) it
-       is as tall as the Scratch tab's paper would be, reaching up over the tool bar, so it shows more than a row. */
+       is as tall as scratch paper on its own would be, reaching up over the tool bar, so it shows more than a row. */
     var pane = page.parentNode, over = besideWorkbook(page.closest && page.closest('.p-scr-wrap'));
     (over ? pane : page).appendChild(box);
     var moved = mover(box, over || page, over ? 'wb-table-at' : 'scratch-table-at', true);

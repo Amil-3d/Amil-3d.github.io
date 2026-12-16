@@ -1,4 +1,4 @@
-/* The Study section of the panel: Schedule, Library, Cards.
+/* The Study area of the panel: Schedule, Library, Pinned and Archive (Notes is notes.js).
    Like the rest of the panel it holds no data. Everything is fetched from the bot after the login,
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css.
@@ -217,12 +217,9 @@
     li.appendChild(box);
   }
   function asksCard(d){
+    if(!d.offload.ready){ return; }
     var c = P.card(body, 'Workbooks from the Claude app');
-    if(!d.offload.ready){
-      line(c, 'p-empty', 'Not set up yet. Once the Claude app task exists and its two settings are on Render, a test gets a "make a workbook" box here. Until then, add files under Library.');
-      return;
-    }
-    line(c, 'p-note', 'Made in the Claude app. Open a test above to ask; up to ' + d.offload.most + ' a day.');
+    line(c, 'p-note', 'Made in the Claude app, up to ' + d.offload.most + ' a day. Open a test above to ask.');
     if(!d.offload.asks.length){ line(c, 'p-empty', 'Nothing asked yet.'); return; }
     var list = P.rows(c);
     d.offload.asks.forEach(function(k){
