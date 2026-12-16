@@ -561,16 +561,17 @@ html.p-book-open{overflow:hidden}
 /* ---------- the phone app's shell (Dec 16) ----------
    The panel now looks like phone.html: on a phone the seven areas are tabs along the bottom, an icon over a word;
    from 700px they are a narrow rail down the left with the same icons. The area's name is the title of a bar across
-   the top, and its views are round chips under it, filled when open. Cards, rows and buttons keep their sizes. */
+   the top, and its views are round chips under it, filled when open. Cards, rows and buttons keep their sizes.
+   The icons are files in icons/ because the panel's Content-Security-Policy (img-src 'self') blocks data: images. */
 .p-tab::before{content:"";flex:none;width:22px;height:22px;background:currentColor;
   -webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-.p-tab[data-id="now"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'/%3E%3C/svg%3E")}
-.p-tab[data-id="today"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M9 3v4M15 3v4'/%3E%3C/svg%3E")}
-.p-tab[data-id="inbox"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 6 9-6'/%3E%3C/svg%3E")}
-.p-tab[data-id="study"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z'/%3E%3C/svg%3E")}
-.p-tab[data-id="money"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6'/%3E%3C/svg%3E")}
-.p-tab[data-id="files"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E")}
-.p-tab[data-id="settings"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'/%3E%3C/svg%3E")}
+.p-tab[data-id="now"]{--i:url("icons/now.svg")}
+.p-tab[data-id="today"]{--i:url("icons/today.svg")}
+.p-tab[data-id="inbox"]{--i:url("icons/inbox.svg")}
+.p-tab[data-id="study"]{--i:url("icons/study.svg")}
+.p-tab[data-id="money"]{--i:url("icons/money.svg")}
+.p-tab[data-id="files"]{--i:url("icons/files.svg")}
+.p-tab[data-id="settings"]{--i:url("icons/settings.svg")}
 .p-head .p-h1{position:static;width:auto;height:auto;overflow:hidden;clip:auto;margin:0;flex:1;min-width:0;
   font-size:var(--p-fs-5);font-weight:600;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
 .p-subtab{min-height:40px;padding:0 16px;border:1px solid var(--p-line-strong);border-radius:999px;background:var(--p-surface);color:var(--p-ink)}
