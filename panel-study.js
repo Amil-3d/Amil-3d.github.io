@@ -385,7 +385,7 @@
         if(count || stored){
           /* the whole notebook at once (Amil, Dec 16): Archive puts it and every page away with a way back,
              Delete takes it and every page for good, archived pages too */
-          if(count){ P.button(a, 'Archive notebook', 'quiet p-link', function(b){ archiveClass(name, true, b); }); }
+          P.button(a, 'Archive notebook', 'quiet p-link', function(b){ archiveClass(name, true, b); });
           deleteClass(a, name, count + stored);
         }
         else{
@@ -562,16 +562,18 @@
     }).catch(function(){});
   }
 
-  /* A whole notebook: archive (with Undo) or restore. Restore brings back what the archive put away, pins and
-     study days included; a page archived on its own before stays in the Archive. */
+  /* A whole notebook at once (Amil, Dec 16: mass archive or unarchive), with Undo: archive takes every page,
+     the ones archived one by one before included; restore brings every archived page back, pins and study
+     days included. One press for the lot, so a big notebook never runs into the panel's request limit. */
   function archiveClass(name, on, b){
-    P.press('study_class_archive', { label: name, archived: on }, b).then(function(r){
+    P.press('study_class_archive', { label: name, archived: on, every: true }, b).then(function(r){
       if(!told(r)){ return; }
       var n = r.body.items || 0;
       shelf = null; part = null;
-      P.say(on ? 'Archived ' + name + (n ? ' and its ' + n + (n === 1 ? ' page' : ' pages') : '') + '. It is in the Archive tab.'
-               : 'Restored ' + name + ' to the Library.', false, function(){
-        P.press('study_class_archive', { label: name, archived: !on }).then(function(u){ if(told(u, 'Undone.')){ refresh(); } }).catch(function(){});
+      var pages = n ? n + (n === 1 ? ' page' : ' pages') : '';
+      P.say(on ? 'Archived ' + name + (pages ? ' and its ' + pages : '') + '. It is in the Archive tab.'
+               : 'Restored ' + (pages ? pages + ' of ' : '') + name + ' to the Library.', false, function(){
+        P.press('study_class_archive', { label: name, archived: !on, every: true }).then(function(u){ if(told(u, 'Undone.')){ refresh(); } }).catch(function(){});
       });
       refresh();
     }).catch(function(){});
@@ -606,10 +608,12 @@
         var at = (d.archived_classes || []).filter(function(x){ return x.label === n; })[0];
         c.appendChild(el('p', 'p-label p-book-kind', (n || 'No notebook') + ' · ' + these.length +
                          (at ? ' · whole notebook, archived ' + P.when(at.archived_at) : '')));
-        if(at){
+        if(at || (n && these.length > 1)){
+          /* the whole notebook back at once: Restore notebook when it was archived whole, Restore all when its
+             pages were put away one by one */
           var a = el('div', 'p-actions p-class-tools p-archive-book');
-          P.button(a, 'Restore notebook', 'main', function(b){ archiveClass(n, false, b); });
-          deleteClass(a, n, these.length);
+          P.button(a, at ? 'Restore notebook' : 'Restore all ' + these.length, 'main', function(b){ archiveClass(n, false, b); });
+          if(at){ deleteClass(a, n, these.length); }
           c.appendChild(a);
         }
         if(!these.length){ return; }
