@@ -175,6 +175,35 @@
     return b;
   }
 
+  /* Japanese on a card is read out by the phone's own voice (Amil, Dec 16: learning Japanese for the trip).
+     Only the Japanese part is spoken, so "ありがとう (arigatou)" says ありがとう. No network: the browser's
+     built-in speech. Nothing shows when a side has no Japanese or the browser has no speech. */
+  var JAPANESE = /[\u3040-\u30ff\u3400-\u9fff]/;
+  function japaneseOf(text){
+    var t = String(text || '').replace(/\([^)]*\)/g, ' ').replace(/[A-Za-z]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return JAPANESE.test(t) ? t : '';
+  }
+  function speakButton(text){
+    var words = japaneseOf(text);
+    if(!words || typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined'){ return null; }
+    var b = el('button', 'sc-speak', 'Play');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Play it in Japanese');
+    b.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      try{
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(words);
+        u.lang = 'ja-JP';
+        var v = (speechSynthesis.getVoices() || []).filter(function(x){ return /^ja/i.test(x.lang || ''); })[0];
+        if(v){ u.voice = v; }
+        u.rate = 0.9;
+        speechSynthesis.speak(u);
+      } catch(err){}
+    });
+    return b;
+  }
+
   /* ---------- the page ---------- */
   function open(root, setId, host){
     var o = options(), set = null, stars = null, keys = null, live = 0, saver = null;
@@ -361,6 +390,8 @@
         starBtn = starButton(c, stars, function(){ (starSlot.firstChild === starBtn ? starSlot2.firstChild : starSlot.firstChild).sync(); });
         starSlot.appendChild(starBtn);
         starSlot2.appendChild(starButton(c, stars, function(){ starBtn.sync(); }));
+        add(starSlot, speakButton(prompt(c, o)));
+        add(starSlot2, speakButton(answer(c, o)));
         scene.hidden = false; hint.hidden = false; tools.hidden = false;
         buttons();
       }
@@ -502,6 +533,7 @@
       add(q, el('div', 'sc-qtext', prompt(c, o)));
       var star = add(q, el('div', 'sc-qstar')).lastChild;
       star.appendChild(starButton(c, stars));
+      add(star, speakButton(prompt(c, o)));
       var feedback = el('div', 'sc-feedback');
       var answered = false;
       function say(right, typed){
@@ -512,6 +544,7 @@
         if(!right){
           if(typed !== undefined && typed !== ''){ add(feedback, el('p', 'sc-yours', 'You said: ' + typed)); }
           add(feedback, el('p', 'sc-right', 'Answer: ' + answer(c, o)));
+          add(feedback, speakButton(answer(c, o)));
         }
         box.appendChild(feedback);
       }
