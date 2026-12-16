@@ -507,8 +507,8 @@ html[data-look="clean"] .ringhost{border-radius:var(--radius)}
 .row .vb{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);border-radius:var(--radius-sm)}
 .row .vb .ic{width:11px;height:11px;margin:0;fill:currentColor;stroke-width:1.4}
 
-/* numbers that sit in columns use even-width figures; running text keeps its normal ones (item 18) */
-.kf dd,.row .fact b,.flt button i,#count,.fig .cap,.gcap #gnum,.path li span,.xh b,.idx .meta,.row .meta{font-variant-numeric:tabular-nums}
+/* even-width figures only on bare numbers (counts, years, the readout); this font widens hyphens too, so not on text (item 18) */
+.flt button i,#count,.gcap #gnum,.path li span,.xh b{font-variant-numeric:tabular-nums}
 
 /* the mono face only for the crosshair readout, where the digits must not jump (item 4) */
 .kf dd,.row .fact b,.gcap #gnum,.path li span{font-family:var(--sans)}
