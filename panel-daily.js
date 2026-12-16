@@ -300,7 +300,7 @@
         var looks = P.rows(c);
         switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
                   function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
-        switchRow(looks, 'Third color', 'Amber beside the green in the Clean look', window.Look.third(), 'Third color',
+        switchRow(looks, 'Third color', 'Yellow beside the green in the Clean look', window.Look.third(), 'Third color',
                   function(on){ window.Look.setThird(on); showSwitches(); });
       }
 
