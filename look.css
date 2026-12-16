@@ -70,23 +70,17 @@ html[data-look="clean"] .hero .l{padding-left:var(--s5)}
 
 /* ---------- the third color (Dec 16) ----------
    Clean is green, black and white. With the third color on (look.js keeps localStorage "third", on by default)
-   the yellow that used to mark a close due date joins them. Green keeps the main jobs: the main button, the open tab, money going up. Yellow marks the
-   quieter things: card labels, small eyebrows, the chip or filter that's on, and a soft wash on the top card.
-   So yellow never reads as a warning, warnings move to orange and problems to red while it's on (Amil's ask).
-   Switched off, Clean is green only again with its usual warning colors. Board look is never touched. */
-:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#f2c14e;--accent-2-soft:rgba(242,193,78,.16);--on-accent-2:#000}
-:root[data-look="clean"][data-theme="light"]{--accent-2:#a16207;--accent-2-soft:rgba(161,98,7,.10);--on-accent-2:#fff}
-/* warnings orange, problems red */
-:root[data-look="clean"][data-third="on"]:not([data-theme="light"]){--warn:#ff7a2e;--bad:#ff4d4f;--bad-soft:#2a0f10;--p-bad:#ff4d4f;--p-bad-soft:#2a0f10}
-:root[data-look="clean"][data-third="on"][data-theme="light"]{--warn:#ea580c;--bad:#dc2626;--bad-soft:#fde8e8;--p-bad:#dc2626;--p-bad-soft:#fde8e8}
-html[data-look="clean"][data-third="on"]:not([data-theme="light"]) .pu{--u-warn:#ff7a2e;--u-warn-soft:#2b160a}
-html[data-look="clean"][data-third="on"][data-theme="light"] .pu{--u-warn:#ea580c;--u-warn-soft:#fdeadf}
+   magenta joins them, green's complement, used in two places only so it stays a touch and not a theme:
+   the chip, sub tab or filter that's on (a soft tint with magenta text), and a faint wash on the top card.
+   Green keeps every main job: the main button, the open tab, links, money going up. Warnings keep their
+   yellow and problems their red, since magenta can't be mistaken for either (Amil, Dec 16).
+   Switched off, Clean is green only. Board look is never touched. */
+:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#e05bc4;--accent-2-soft:rgba(224,91,196,.15);--accent-2-line:rgba(224,91,196,.45)}
+:root[data-look="clean"][data-theme="light"]{--accent-2:#a3218c;--accent-2-soft:rgba(163,33,140,.08);--accent-2-line:rgba(163,33,140,.35)}
 
-/* labels and eyebrows */
-html[data-look="clean"][data-third="on"] :is(.pu-h,.card-head h3,.p-card h2,.acc,.row .n){color:var(--accent-2)}
-/* the chip, sub tab or filter that's on: filled with the third color */
-html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt .tagf){
-  background:var(--accent-2);border-color:var(--accent-2);color:var(--on-accent-2)}
-/* the top card: a soft wash of the third color from one corner */
+/* the chip, sub tab or filter that's on */
+html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt button[aria-pressed="true"],.flt .tagf){
+  background:var(--accent-2-soft);border-color:var(--accent-2-line);color:var(--accent-2)}
+/* the top card: a faint wash from one corner */
 html[data-look="clean"][data-third="on"] :is(.pu-card.pu-hero,.hero .fig){
-  background-image:radial-gradient(120% 90% at 100% 0%,var(--accent-2-soft),transparent 70%)}
+  background-image:radial-gradient(110% 80% at 100% 0%,var(--accent-2-soft),transparent 65%)}

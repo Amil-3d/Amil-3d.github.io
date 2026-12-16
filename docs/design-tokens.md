@@ -142,8 +142,11 @@ Layout:
   over a `--fs-1` `--muted` label.
 - **Filter chips:** sans 14px round buttons with a `--hair` border; the active one is a `--text` fill.
 - **Focus:** a 2px `--accent` outline with a 2px offset.
-- **Motion:** about .15s for colour hovers. The trace and the featured photo's cross-fade are the only things
-  that move on their own; nothing fades or rises in on scroll, and the theme switches instantly. Everything that moves stops under `prefers-reduced-motion`.
+- **Motion:** about .15s for colour hovers. The featured photos and each project's gallery sit on a looping ring
+  you can drag (it moves on by itself every 6 seconds on the home page), and a crosshair with an X/Y readout follows
+  the mouse over the featured photo. motion.js adds the tap dip on buttons, filter chips and project cards, and the
+  project cards rise in when the list draws. Nothing rises in on scroll, and the theme switches instantly. Everything
+  that moves stops under `prefers-reduced-motion`.
 
 
 
@@ -175,6 +178,5 @@ perfboard dots or board trace, borderless cards (a faint edge in light), the dev
 
 ### Clean is the default, and its third color (Dec 16)
 - Clean is now the look a new visit gets. Board is still one press away (footer, More in the phone app, the Look button in the panel, Settings > Switches) and is remembered once picked.
-- Clean is green, black and white. A third color, yellow (the one that used to mark a close due date, `#f2c14e`, `#a16207` in light), can be switched on or off: Third color under More in the phone app, Settings > Switches in the panel, "Yellow on/off" in the portfolio footer. While it's on, warnings turn orange (`--warn`, `--u-warn`) and problems red (`--bad`, `--p-bad`), so yellow never reads as a warning. Kept as localStorage `third` (on unless switched off); `?third=off` in a link works too.
-- Tokens: `--accent-2`, `--accent-2-soft`, `--on-accent-2`, set in look.css for dark and light.
-- Green keeps the main jobs: the main button, the open tab, money going up. Yellow marks card labels (`.pu-h`, `.card-head h3`, `.p-card h2`), portfolio eyebrows (`.acc`, `.row .n`), the chip, sub tab or filter that's on, and a soft wash on the top card.
+- Clean is green, black and white. A third color, magenta (green's complement, `#e05bc4`, `#a3218c` in light), can be switched on or off: Third color under More in the phone app, Settings > Switches in the panel, "Magenta on/off" in the portfolio footer. Warnings keep their yellow and problems their red either way. Kept as localStorage `third` (on unless switched off); `?third=off` in a link works too.
+- Green keeps the main jobs: the main button, the open tab, links, money going up. Magenta is kept to two touches on purpose: the chip, sub tab or filter that's on (a soft tint with magenta text and edge), and a faint wash on the top card. Tokens: `--accent-2`, `--accent-2-soft`, `--accent-2-line`.
