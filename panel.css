@@ -558,6 +558,72 @@ html.p-book-open{overflow:hidden}
 }
 @media (min-width:1600px){ :root{--p-rail:240px} .p-main{padding:0 56px 56px} }
 
+/* ---------- the phone app's shell (Dec 16) ----------
+   The panel now looks like phone.html: on a phone the seven areas are tabs along the bottom, an icon over a word;
+   from 700px they are a narrow rail down the left with the same icons. The area's name is the title of a bar across
+   the top, and its views are round chips under it, filled when open. Cards, rows and buttons keep their sizes. */
+.p-tab::before{content:"";flex:none;width:22px;height:22px;background:currentColor;
+  -webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.p-tab[data-id="now"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'/%3E%3C/svg%3E")}
+.p-tab[data-id="today"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M9 3v4M15 3v4'/%3E%3C/svg%3E")}
+.p-tab[data-id="inbox"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 6 9-6'/%3E%3C/svg%3E")}
+.p-tab[data-id="study"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z'/%3E%3C/svg%3E")}
+.p-tab[data-id="money"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6'/%3E%3C/svg%3E")}
+.p-tab[data-id="files"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E")}
+.p-tab[data-id="settings"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'/%3E%3C/svg%3E")}
+.p-head .p-h1{position:static;width:auto;height:auto;overflow:hidden;clip:auto;margin:0;flex:1;min-width:0;
+  font-size:var(--p-fs-5);font-weight:600;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+.p-subtab{min-height:40px;padding:0 16px;border:1px solid var(--p-line-strong);border-radius:999px;background:var(--p-surface);color:var(--p-ink)}
+.p-subtab[aria-current="page"]{background:var(--p-ink);border-color:var(--p-ink);color:var(--p-bg);font-weight:600}
+.p-btn.p-chip[aria-pressed="true"]{background:var(--p-ink);border-color:var(--p-ink);color:var(--p-bg)}
+
+@media (max-width:699px){
+  :root{--p-tabs:60px}
+  .p-side{grid-template-areas:"brand . tools";padding-bottom:6px;border-bottom-color:var(--p-line)}
+  .p-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;
+    height:calc(var(--p-tabs) + env(safe-area-inset-bottom));padding:0 var(--right,0px) env(safe-area-inset-bottom) var(--left,0px);
+    background:var(--p-bg);border-top:1px solid var(--p-line-strong);overflow:visible}
+  .p-tab{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:0;padding:0 2px;border:0;
+    color:var(--p-ink-2);font-size:10.5px;font-weight:500;line-height:1.1;text-align:center;white-space:normal;overflow:hidden}
+  .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:500}
+  .p-tab[aria-current="page"]::after{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--p-accent)}
+  .p-badge{position:absolute;top:5px;left:calc(50% + 6px);margin:0}
+  .p-main{padding-bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 28px)}
+  #appmsg{bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 12px)}
+  .p-head{position:sticky;top:var(--p-side-h,57px);z-index:15;margin:-16px -16px 14px;padding:10px 16px;background:var(--p-bg);border-bottom:1px solid var(--p-line)}
+  .p-sub{margin:10px -16px 0;padding:0 16px}
+}
+
+@media (min-width:700px){
+  :root{--p-rail:calc(78px + var(--left,0px)); --p-tap:40px}
+  .p-side{padding:calc(10px + var(--top,0px)) 0 calc(10px + env(safe-area-inset-bottom)) var(--left,0px);border-right-color:var(--p-line-strong)}
+  .p-brand{display:none}
+  .p-tabs{gap:2px}
+  .p-tab{position:relative;flex-direction:column;justify-content:center;gap:4px;min-height:64px;padding:0 2px;border:0;border-radius:0;
+    color:var(--p-ink-2);font-size:var(--p-fs-2);font-weight:500;text-align:center;line-height:1.15;white-space:normal}
+  .p-tab::before{width:24px;height:24px}
+  .p-tab:hover{background:none;color:var(--p-ink)}
+  .p-tab[aria-current="page"]{background:none;color:var(--p-ink)}
+  .p-tab[aria-current="page"]::after{content:"";position:absolute;top:16%;bottom:16%;left:0;width:3px;background:var(--p-accent)}
+  .p-badge{position:absolute;top:6px;left:calc(50% + 6px);margin:0}
+  .p-tools{flex-direction:column;align-items:center;gap:4px;padding:10px 0 0;border-top:1px solid var(--p-line)}
+  .p-device{display:none}
+  #signout{margin:0;padding:0 4px;font-size:var(--p-fs-1)}
+  .p-head{margin:0 0 16px;padding:calc(12px + var(--top,0px)) 0 14px;border-bottom:1px solid var(--p-line)}
+  .p-head:has(.p-sub[hidden]){padding-bottom:14px}
+  .p-head .p-h1{font-size:var(--p-fs-6)}
+  .p-sub{gap:8px;margin-top:12px;overflow-x:auto}
+  .p-subtab{min-height:36px;padding:0 14px;border:1px solid var(--p-line-strong);border-radius:999px;margin:0}
+  .p-subtab:hover{border-color:var(--p-ink-3)}
+  .p-subtab[aria-current="page"]{background:var(--p-ink);border-color:var(--p-ink);color:var(--p-bg)}
+}
+@media (min-width:700px) and (max-width:999px){
+  .p-head{padding-top:calc(8px + var(--top,0px));padding-bottom:10px}
+  .p-head .p-h1{font-size:var(--p-fs-5)}
+  .p-sub{margin-top:8px}
+}
+@media (min-width:1600px){ :root{--p-rail:calc(88px + var(--left,0px))} }
+
 /* The Now view (pulse.js and pulse.css, shared with the phone page): the panel's sizes on a desk only */
 @media (min-width:700px){
   .p-main .pu-card{padding:var(--p-pad);border-color:var(--p-line-strong)}

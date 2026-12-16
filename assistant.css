@@ -108,3 +108,15 @@ summary{font-size:var(--fs-1);color:var(--accent);cursor:pointer;padding:6px 0}
 .kv dd{margin:0;color:var(--text);text-align:right;overflow-wrap:anywhere}
 .kv dd.dim{color:var(--muted)}
 [hidden]{display:none !important}
+
+/* ---------- the phone app's look (Dec 16): each section on its own card, the title on the dots ---------- */
+div.page{border:0;padding:var(--s5) 0 var(--s2)}
+#main>section,#main>section:last-of-type{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s5) 0}
+#main>section .wrap{padding:0 var(--s5)}
+.shead{margin-bottom:var(--s4)}
+.shead .rule{display:none}
+.shead h2{font-size:var(--fs-4)}
+/* the ruled grids inside a card become separate tiles, like the phone's */
+.stats,.agents,.cards{border:0;gap:10px}
+.stat,.agent,.dcard{background:var(--bg);border:1px solid var(--hair);border-radius:var(--radius)}
+@media(max-width:620px){div.page{padding:var(--s4) 0 0}#main>section,#main>section:last-of-type{padding:var(--s4) 0}#main>section .wrap{padding:0 var(--s4)}}
