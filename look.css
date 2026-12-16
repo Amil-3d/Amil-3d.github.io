@@ -11,8 +11,8 @@
   --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,Roboto,sans-serif;
   --mono:var(--sans);
   --p-sans:var(--sans); --p-mono:var(--sans);
-  --radius:16px; --radius-sm:999px;
-  --p-radius:16px; --p-radius-small:999px; --p-round:999px;
+  --radius:16px; --radius-sm:10px;
+  --p-radius:16px; --p-radius-small:10px;
   --p-fs-5:24px; --p-fs-6:40px;
   --fs-2xl:44px;
 }
@@ -54,6 +54,7 @@ html[data-look="clean"] .tb,html[data-look="clean"] .top,html[data-look="clean"]
 
 /* buttons: round, the main one solid green */
 html[data-look="clean"] .btn,html[data-look="clean"] .p-btn{border-radius:999px}
+html[data-look="clean"] .p-menu .p-btn{border-radius:0}
 html[data-look="clean"] .btn.p,html[data-look="clean"] .btn.main,html[data-look="clean"] .btn.go,html[data-look="clean"] .p-btn.main{font-weight:700}
 
 /* cards: no frame line in the dark, just a lift; a soft edge in the light */
