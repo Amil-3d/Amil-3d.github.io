@@ -114,6 +114,7 @@
       b.textContent = again;
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; } }, 4100);
     });
+    b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
     return b;
   }
 
@@ -139,14 +140,14 @@
   }
   /* Every button in the panel. The bot writes the press to the log before it answers. */
   function press(name, args, btn){
-    if(btn){ btn.disabled = true; }
+    if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
     return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; }
+      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
       if(r.status === 429){ say('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ say('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; }
+      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
       if(e.message !== 'signed out'){ say('The bot did not answer. Try again in a minute.', true); }
       throw e;
     });

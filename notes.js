@@ -46,6 +46,7 @@
       armed = Date.now(); b.lastChild.textContent = again;
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.lastChild.textContent = text; } }, 4100);
     });
+    b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
     return b;
   }
   function say(text, bad){ if(host){ host.say(text, bad); } }
