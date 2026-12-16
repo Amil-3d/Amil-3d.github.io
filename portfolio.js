@@ -28,7 +28,7 @@
     /* the Clean look's third color, on or off (Dec 16) */
     var tb = document.createElement('button');
     tb.type = 'button'; tb.className = 'look-btn'; tb.setAttribute('role', 'switch');
-    var tlabel = function(){ var on = window.Look.third(); tb.textContent = 'Yellow ' + (on ? 'on' : 'off'); tb.setAttribute('aria-checked', on ? 'true' : 'false'); };
+    var tlabel = function(){ var on = window.Look.third(); tb.textContent = 'Magenta ' + (on ? 'on' : 'off'); tb.setAttribute('aria-checked', on ? 'true' : 'false'); };
     tlabel(); tb.hidden = window.Look.get() !== 'clean';
     tb.addEventListener('click', function(){ window.Look.flipThird(); tlabel(); });
     fnav.appendChild(tb);
