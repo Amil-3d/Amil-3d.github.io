@@ -554,4 +554,4 @@ html[data-look="clean"]:not([data-theme="light"]) #projects:empty::before,html[d
   background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--text) 6%,transparent) 50%,transparent 70%);
   background-size:200% 100%;animation:skel 1.4s linear infinite}
 @media(max-width:860px){#pmain:empty{grid-template-columns:1fr}#pmain:empty::after{min-height:160px}}
-html[data-look="clean"]:not([data-theme="light"]) :is(#pmain:empty::before,#pmain:empty::after){border-color:transparent}
+html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::before,html[data-look="clean"]:not([data-theme="light"]) #pmain:empty::after{border-color:transparent}
