@@ -1,10 +1,10 @@
-/* The Brain section of the panel: Memory, Recipes, Skills.
+/* Memory, Recipes and Skills, under Settings in the panel (the "brain" section).
    Like the rest of the panel it holds no data. Everything is fetched from the bot after the login,
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
 (function(){
   var P = window.Panel, el = P.el, twice = P.twice, toggle = P.toggle;
-  var view = 'memory', body = null, run = 0;
+  var view = 'memory', body = null, run = 0, copyTime = '';
 
   function money(cents){ return '$' + (cents / 100).toFixed(2); }
   function load(path, then){
@@ -113,7 +113,7 @@
 
     var days = Array.isArray(f.days) ? f.days : [];
     c = P.card(body, 'Daily copies');
-    if(!days.length){ line(c, 'p-empty', 'No daily copy holds this file yet. Copies are made at 3:37 AM.'); return; }
+    if(!days.length){ line(c, 'p-empty', 'No daily copy holds this file yet.' + (copyTime ? ' Copies are made at ' + copyTime + '.' : '')); return; }
     line(c, 'p-note', 'Pick a day to see this file as it was, and put it back if you want.');
     var pick = el('select', 'p-input');
     pick.setAttribute('aria-label', 'Day of the copy');
@@ -164,8 +164,15 @@
     if(!w.recipes.length){ line(P.card(body, 'Recipes'), 'p-empty', 'No recipes yet.'); return; }
     w.recipes.forEach(function(r){
       var c = P.card(body, '#' + r.n + ' ' + r.name);
-      P.pill(c, r.on ? 'On' : 'Paused', r.on ? 'ok' : '');
-      line(c, 'p-site-line', r.when + (r.next ? ' · next ' + r.next : ''));
+      line(c, 'p-site-line', r.when + (r.on && r.next ? ' · next ' + r.next : ''));
+      var row = el('div', 'p-row-with-btn'), rowText = el('div');
+      rowText.appendChild(el('div', 'p-row-main', r.on ? 'On' : 'Off'));
+      rowText.appendChild(el('div', 'p-row-sub', r.on ? 'Runs on its schedule.' : 'Kept, but it does not run.'));
+      row.appendChild(rowText);
+      toggle(row, r.on, r.name, function(on, b){
+        P.press('recipe_switch', { number: r.n, on: on }, b).then(function(x){ told(x, r.name + (on ? ' is on.' : ' is off.')); showRecipes(); }).catch(function(){});
+      });
+      c.appendChild(row);
       c.appendChild(el('div', 'p-mail-body', r.what));
       line(c, 'p-row-meta', REACH[r.reach] || '');
       line(c, 'p-row-meta', r.runs + (r.runs === 1 ? ' run' : ' runs') + ', ' + money(r.cents) + ' so far' + (r.last ? ' · last: ' + r.last : ''));
@@ -371,7 +378,8 @@
 
   /* ---------- the section ---------- */
   var SHOW = { memory: showMemory, recipes: showRecipes, skills: showSkills };
-  P.section({ id: 'brain', render: function(root){
+  P.section({ id: 'brain', render: function(root, home){
+    copyTime = (home && home.copies && home.copies.copy_time) || '';   /* the bot's own time, never a number kept here */
     var asked = (/^#brain\/(\w+)/.exec(location.hash) || [])[1];
     view = SHOW[asked] ? asked : 'memory';
     open = null;   /* opening Memory again goes back to its list of files */

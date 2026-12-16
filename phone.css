@@ -224,7 +224,6 @@ textarea.input{resize:none;line-height:1.4}
   position:fixed;left:0;right:0;bottom:calc(var(--tabs) + var(--bottom));z-index:25;max-height:52vh;overflow-y:auto;
   background:var(--surface);border-top:1px solid var(--line);padding:10px var(--pad) 12px;display:flex;flex-direction:column;gap:8px;
 }
-.dock .split{align-items:center}
 .dock-title{font-size:var(--fs-md);font-weight:600;letter-spacing:-.01em}
 .dock .meta{margin:0}
 .dock .key{min-height:48px}
@@ -239,25 +238,6 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .mail-body.short{max-height:9.2em;overflow:hidden}
 .mail-body.short::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,var(--surface))}
 .link{background:none;border:0;padding:8px 0;color:var(--accent);font-size:var(--fs-sm);min-height:44px}
-
-/* rich text from the bot: built as text, never HTML */
-.rich p{margin:0 0 .55em}.rich p:last-child{margin-bottom:0}
-.rich ul{margin:.2em 0 .55em;padding-left:1.2em}
-.rich h4{margin:.9em 0 .3em;font-size:var(--fs-sm);color:var(--accent);font-weight:600}
-.rich h4:first-child{margin-top:0}
-.rich a{color:var(--accent)}
-.rich code{font-family:var(--mono);font-size:.88em}
-.rich .tablewrap{overflow-x:auto;margin:.3em 0 .6em}
-.rich table{border-collapse:collapse;font-size:var(--fs-sm)}
-.rich th,.rich td{border:1px solid var(--hair);padding:4px 8px;text-align:left;vertical-align:top}
-.rich th{font-size:var(--fs-xs);color:var(--ink-3);font-weight:500}
-
-/* ---------- flashcards ---------- */
-.flash{min-height:44vh;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:22px;background:var(--surface);
-  border:1px solid var(--line);border-radius:var(--radius);text-align:center;width:100%}
-.flash .q{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.02em;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
-.flash .a{font-size:var(--fs-lg);color:var(--accent);line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--hair);padding-top:14px}
-.flash .hint{font-size:var(--fs-xs);color:var(--ink-3)}
 
 /* ---------- money ---------- */
 .cat{width:100%;background:none;border:0;padding:12px 0;text-align:left;display:block}
@@ -344,7 +324,6 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
   .keys{grid-template-columns:repeat(4,1fr)}
   .dock{max-height:46vh}
   body.docked .page{padding-bottom:calc(var(--tabs) + var(--bottom) + 280px)}
-  .flash{min-height:36vh}
   .toast{max-width:560px}
 }
 

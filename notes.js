@@ -383,7 +383,7 @@
       return store.keepPdf(id, bytes).then(function(){
         return store.newBook({ id: id, title: title || 'Imported PDF', folder: lib.folder, cover: 'blue', src: { kind: 'upload', size: bytes.length, name: title } }, pages);
       }).then(function(){
-        if(bytes.length > max){ say('Imported. It is over ' + Math.round(max / 1048576) + ' MB, so it stays on this device. Put big PDFs in your GoodNotes folder in Drive to see them everywhere.'); return; }
+        if(bytes.length > max){ say('Imported. It is over ' + Math.round(max / 1048576) + ' MB, so it stays on this device.' + ((store.library() || {}).drive ? ' Put big PDFs in your GoodNotes folder in Drive to see them everywhere.' : '')); return; }
         say('Imported ' + sizes.length + (sizes.length === 1 ? ' page' : ' pages') + '. Sending the PDF to the bot…');
         return store.uploadPdf(id, bytes, function(n, of){ if(n < of){ say('Sending the PDF to the bot: ' + n + ' of ' + of + '…'); } }).then(function(){ say('Imported and kept on the bot.'); }, function(e){ say('Imported here. The PDF will finish going to the bot next time (' + e.message + ').', true); });
       });

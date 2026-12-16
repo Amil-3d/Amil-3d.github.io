@@ -70,10 +70,10 @@
     s = String(s || '');
     return s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
   }
-  /* photos (and a video, if there is one) as slides; accepts "images" or a legacy single "image" */
+  /* photos (and a video, if there is one) as slides */
   function mediaOf(p){
     var out = [];
-    (p.images || (p.image ? [p.image] : [])).forEach(function(it){
+    (p.images || []).forEach(function(it){
       var src = typeof it === 'string' ? it : it.src;
       if(src){ out.push({ type:'image', src:src, alt:(typeof it === 'string' ? p.title : (it.alt || p.title)) }); }
     });

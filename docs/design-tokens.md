@@ -155,9 +155,8 @@ Layout:
 - The portfolio pages: `portfolio.css`.
 - The Assistant page (`assistant.html`): `portfolio.css` plus `assistant.css`, in the same shell, with its sections as cards.
 - The control panel: the first block of `panel.css` holds the same values under `--p-` names
-  (`--p-bg`, `--p-surface`, `--p-line` is hair, `--p-rule` and `--p-line-strong` are line, `--p-ink-3` is muted),
-  and its "Brand layer" block at the end swaps graph paper for dots and the wipe buttons for solid ones.
-- The phone page: the first block of `phone.css`, plus its own "Brand layer" block. `pulse.css` reads either set.
+  (`--p-bg`, `--p-surface`, `--p-line` is hair, `--p-rule` and `--p-line-strong` are line, `--p-ink-3` is muted).
+- The phone page: the first block of `phone.css`. `pulse.css` reads either set.
 - The study workbooks: `look.css` in the study kit (data repo) carries the same values with light under
   `[data-theme="light"]`.
 

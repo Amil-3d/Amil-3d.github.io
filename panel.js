@@ -9,10 +9,10 @@
 
   /* The seven areas down the rail, and the views in each, shown as tabs under the area's title.
      A view's id is its address after the #: the section, then the section's own view ("assistant/today").
-     Old addresses still work: "#inside" opens inside/why, "#study/cards" opens Pinned. */
+     Old addresses still work: "#inside" opens inside/why, "#study/cards" opens Pinned, the old morning report page opens Day. */
   var AREAS = [
     { id: 'now', title: 'Now', views: [['now', 'Now']] },
-    { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat'], ['assistant/morning', 'Morning report']] },
+    { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat']] },
     { id: 'inbox', title: 'Inbox', views: [['assistant/waiting', 'Waiting on you'], ['assistant/jobs', 'Long jobs']] },
     { id: 'study', title: 'Study', views: [['study/plan', 'Schedule'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
@@ -20,7 +20,7 @@
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
       ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }
   ];
-  var OLD = { assistant: 'assistant/today', inside: 'inside/why', brain: 'brain/memory', 'study/cards': 'study/pinned' };
+  var OLD = { assistant: 'assistant/today', 'assistant/morning': 'assistant/today', inside: 'inside/why', brain: 'brain/memory', 'study/cards': 'study/pinned' };
   /* Notes and the Ideas board use the whole width; everything else keeps to a readable width */
   var WIDE = { notes: true, ideas: true };
 
@@ -197,12 +197,8 @@
     $('ptitle').textContent = v.area.title;
     document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
     Array.prototype.forEach.call($('tabs').children, function(t){
-      if(t.dataset.id === v.area.id){
-        t.setAttribute('aria-current', 'page');
-        /* on a phone the row of areas scrolls sideways: keep the open one in sight */
-        var bar = $('tabs');
-        if(bar.scrollWidth > bar.clientWidth){ bar.scrollLeft = Math.max(0, t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2); }
-      } else { t.removeAttribute('aria-current'); }
+      if(t.dataset.id === v.area.id){ t.setAttribute('aria-current', 'page'); }
+      else { t.removeAttribute('aria-current'); }
     });
     var sub = $('subtabs');
     sub.textContent = '';
@@ -310,7 +306,7 @@
     /* the data repo */
     var repo = h.data_repo || {}, c = card(root, 'Data repo');
     var list = rows(c);
-    var li = row(list, repo.on ? repo.repo : 'Not connected', '', repo.on ? '' : 'Set ASSISTANT_DATA_TOKEN on Render to connect it.',
+    var li = row(list, repo.on ? repo.repo : 'Not connected', '', repo.on ? '' : 'The data repo is not connected.',
                  repo.error ? 'Last problem: ' + repo.error : '');
     pill(li.querySelector('.p-row-top'), !repo.on ? 'off' : (repo.ok === false ? 'failing' : 'connected'), !repo.on || repo.ok === false ? 'bad' : 'ok');
     var a = el('div', 'p-actions');

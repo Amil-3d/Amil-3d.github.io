@@ -96,7 +96,7 @@ button.sm{padding:4px 9px;font-size:12px}
 </div>
 
 <pre id="out">Click Generate JSON.</pre>
-<p class="note">Tips: <strong>Featured</strong> makes a card full-width with the photos beside the text — good for two or three of your strongest projects, not all of them. <strong>Card size</strong> set to Small gives a project a lighter card. The first photo in the list is the one people see first; the rest appear as thumbnails they can click through.</p>
+<p class="note">Tips: <strong>Featured</strong> puts the project's first photo in the rotating figure at the top of the home page — three to five of your strongest projects reads well, not all of them. The first photo in the list is the one people see first; the rest appear as thumbnails they can click through.</p>
 
 </div>
 
@@ -104,15 +104,13 @@ button.sm{padding:4px 9px;font-size:12px}
 var items = [];
 
 function blank(){
-  return {title:"", role:"", featured:false, size:"", category:"", brief:"", facts:[], did:[], images:[], video:null, summary:"", tags:[], link:""};
+  return {title:"", role:"", featured:false, category:"", brief:"", facts:[], did:[], images:[], video:null, summary:"", tags:[], link:""};
 }
 
 /* Photos round-trip through a textarea as one line per photo:
    img/folder/photo.jpg | what the photo shows            */
 function photosToText(p){
-  var imgs = p.images;
-  if(!imgs && p.image){ imgs = [p.image]; }
-  return (imgs || []).map(function(it){
+  return (p.images || []).map(function(it){
     if(typeof it === 'string'){ return it; }
     return it.alt ? it.src + ' | ' + it.alt : it.src;
   }).join('\n');
@@ -172,12 +170,9 @@ function render(){
         '<div><label>Video poster image (optional)</label><input type="text" data-f="videoPoster" data-i="' + i + '"></div>' +
         '<div><label>Video label (e.g. Flight test)</label><input type="text" data-f="videoLabel" data-i="' + i + '"></div>' +
       '</div>' +
-      '<div class="row">' +
-        '<div><label>Link (optional — GitHub, writeup)</label><input type="text" data-f="link" data-i="' + i + '"></div>' +
-        '<div><label>Card size</label><select data-f="size" data-i="' + i + '"><option value="">Normal</option><option value="small">Small</option></select></div>' +
-      '</div>' +
+      '<label>Link (optional — GitHub, writeup)</label><input type="text" data-f="link" data-i="' + i + '">' +
       '<label>Tags (comma separated)</label><input type="text" data-f="tags" data-i="' + i + '">' +
-      '<div class="feat"><input type="checkbox" data-f="featured" data-i="' + i + '"><span>Featured — full-width card with the photos beside the text</span></div>';
+      '<div class="feat"><input type="checkbox" data-f="featured" data-i="' + i + '"><span>Featured — its first photo joins the rotating figure at the top of the home page</span></div>';
     box.appendChild(d);
 
     d.querySelector('[data-f=title]').value = p.title;
@@ -194,15 +189,8 @@ function render(){
     d.querySelector('[data-f=link]').value = p.link || '';
     d.querySelector('[data-f=tags]').value = (p.tags || []).join(', ');
     d.querySelector('[data-f=featured]').checked = !!p.featured;
-    d.querySelector('[data-f=size]').value = p.size || '';
   });
 }
-
-document.getElementById('items').addEventListener('change', function(e){
-  if(e.target.getAttribute('data-f') === 'size'){
-    items[Number(e.target.getAttribute('data-i'))].size = e.target.value;
-  }
-});
 
 document.getElementById('items').addEventListener('input', function(e){
   var f = e.target.getAttribute('data-f');
@@ -219,7 +207,6 @@ document.getElementById('items').addEventListener('input', function(e){
     items[i].featured = e.target.checked;
   } else if(f === 'images'){
     items[i].images = textToPhotos(e.target.value);
-    delete items[i].image;
   } else if(f === 'videoSrc' || f === 'videoPoster' || f === 'videoLabel'){
     if(!items[i].video){ items[i].video = {src:'', poster:'', label:''}; }
     items[i].video[f.replace('video', '').toLowerCase()] = e.target.value;
@@ -253,7 +240,6 @@ function clean(list){
   return list.map(function(p){
     var o = {title:p.title, role:p.role};
     if(p.featured){ o.featured = true; }
-    if(p.size){ o.size = p.size; }
     if(p.category){ o.category = p.category; }
     if(p.brief){ o.brief = p.brief; }
     if((p.facts || []).length){ o.facts = p.facts.map(function(f){ return {value:f.value, label:f.label || ''}; }); }

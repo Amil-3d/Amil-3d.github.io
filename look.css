@@ -1,5 +1,5 @@
 /* ---------- the Clean look (Dec 16) ----------
-   A second look for the whole site, picked in Settings (phone app, panel) or the footer (portfolio) and kept as
+   A second look for the whole site, picked in More (phone app), the Look button (panel) or the footer (portfolio) and kept as
    localStorage "look" by look.js. Same layout, tabs and features as the board look; only the surface changes:
    flat black (or white), no perfboard dots, borderless cards on a faint edge, the phone's own system font,
    big bold numbers, round buttons, and the active tab in green instead of a bar. Original styling: it borrows

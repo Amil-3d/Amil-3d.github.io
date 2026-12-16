@@ -182,9 +182,10 @@ window.Pulse = (function(){
     /* ---------- every deadline in the next days ---------- */
     function deadlines(d){
       slots.due.textContent = '';
+      slots.due.hidden = !d || (!d.on && !d.error);   /* no Canvas feed: no card */
+      if(slots.due.hidden){ return; }
       var c = card(slots.due, 'Deadlines', 1);
-      if(d && d.error){ add(c, el('p', 'pu-empty', 'Canvas could not be read just now.')); return; }
-      if(!d || !d.on){ add(c, el('p', 'pu-empty', 'No Canvas feed is connected to the bot.')); return; }
+      if(d.error){ add(c, el('p', 'pu-empty', 'Canvas could not be read just now.')); return; }
       var items = d.items || [];
       if(!items.length){ add(c, el('p', 'pu-empty', 'Nothing due on Canvas in the next 10 days.')); return; }
       var limit = opts.compact && !state.showAll ? 3 : items.length, shown = items.slice(0, limit), group = '', list = null;
@@ -269,7 +270,7 @@ window.Pulse = (function(){
         busy = true;
         line('busy', 'Long job in the Claude app: ' + j.title, j.status === 'late' ? 'Taking longer than usual' : 'Asked ' + (isNaN(new Date(j.at)) ? (j.at || '').slice(11, 16) : clock(new Date(j.at))));
       });
-      if(d.chat === true){ busy = true; line('busy', 'Answering your chat message.'); }
+      if(d.chat === true && !opts.noChat){ busy = true; line('busy', 'Answering your chat message.'); }
       var hb = d.heartbeat;
       if(hb && !hb.error){
         if(hb.snoozed_until){
@@ -425,7 +426,7 @@ window.Pulse = (function(){
       if(!alive()){ return; }
       return opts.ask('/panel/pulse').then(function(r){
         if(!alive()){ return; }
-        if(r.status !== 200){ dot.className = 'pu-dot bad'; heard.textContent = r.status === 404 ? 'The bot has not been updated for this view yet.' : 'The bot did not answer.'; return; }
+        if(r.status !== 200){ dot.className = 'pu-dot bad'; heard.textContent = r.status === 404 ? 'This view could not be read just now.' : 'The bot did not answer.'; return; }
         var server = Date.parse(r.body.now);
         state.skew = isNaN(server) ? 0 : server - Date.now();
         state.got = Date.now();
@@ -451,5 +452,5 @@ window.Pulse = (function(){
     return stop;
   }
 
-  return { mount: mount, flipTheme: flipTheme, left: left, dueWords: dueWords };
+  return { mount: mount, flipTheme: flipTheme };
 })();

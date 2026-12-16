@@ -101,7 +101,7 @@
       <article class="agent"><h3>Lookup</h3><div class="role">Claude Haiku 5.5</div><p>Read-only quick answers, such as what is due this week or what is in the inbox. It can name mail to mark read, but the bot does the marking.</p></article>
       <article class="agent"><h3>Email writer</h3><div class="role">Claude Sonnet 5.5</div><p>Writes every first draft with only the email tools and my writing rules. It can save a draft and nothing more.</p></article>
       <article class="agent"><h3>Email writer, second opinion</h3><div class="role">Claude Opus 5.5</div><p>The same slim writer on a bigger model, used only when I text back asking for a redo.</p></article>
-      <article class="agent"><h3>Heartbeat</h3><div class="role">Claude Haiku 5.5</div><p>Wakes on a timer, reads a snapshot the bot prepares with plain code, and decides whether anything deserves a text. Most runs the answer is no.</p></article>
+      <article class="agent"><h3>Heartbeat</h3><div class="role">Claude Sonnet 5.5</div><p>Wakes on a timer, reads a snapshot the bot prepares with plain code, and decides whether anything deserves a text. Most runs the answer is no.</p></article>
       <article class="agent"><h3>Inbox watch</h3><div class="role">Claude Haiku 5.5</div><p>Sorts new mail. The bot checks for new mail with plain code first, so no model runs when nothing arrived.</p></article>
       <article class="agent"><h3>Recipe runner</h3><div class="role">Claude Haiku 5.5</div><p>Runs the scheduled jobs I set up by text and texts me the result. Limited to a fixed number of tool calls per run.</p></article>
       <article class="agent"><h3>Skill writer</h3><div class="role">Claude Sonnet 5.5 · no tools</div><p>After a long or corrected job it drafts a short how-to for next time. It never sees what a tool or an email returned, and the bot refuses any how-to that touches a rule.</p></article>
@@ -117,7 +117,7 @@
       <li><b>Recipes by text.</b> I describe a scheduled job in a text and it is live, with a limit on how many there can be and how often they run.</li>
       <li><b>Skills it writes itself.</b> How-tos saved from jobs that took many steps or that I corrected, so the next one goes faster and my way.</li>
       <li><b>Memory.</b> One store it can write to and one read-only store of facts and rules.</li>
-      <li><b>A browser as a swappable tool.</b> One hosted browser today, a machine at home later, with no change to the agents.</li>
+      <li><b>A browser as a swappable tool.</b> One hosted browser, which can be swapped with no change to the agents.</li>
     </ul>
   </div>
 </section>

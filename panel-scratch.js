@@ -1063,7 +1063,7 @@
     };
   }
   /* Whether he had scratch paper open last time, so the next workbook opens the same way */
-  /* Scratch paper on its own, filling root (the phone's Scratch tab). Kept under its own key, like a workbook's. */
+  /* Scratch paper on its own, filling root (the Scratch paper row in the phone's Study). Kept under its own key, like a workbook's. */
   function sheet(root, key, extra){
     var none = el('div', 'p-frame'); root.appendChild(none);
     return mount(root, none, key || 'sheet', true, extra);

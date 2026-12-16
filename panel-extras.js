@@ -1,5 +1,5 @@
-/* The panel's extras: the chat box, the morning report page, the trading card and long jobs. The Assistant
-   section (panel-daily.js) shows them. Like the rest of the panel this file holds no data, and
+/* The panel's extras: the chat box, the trading card and long jobs. The Today, Inbox and Settings
+   views in panel-daily.js show them. Like the rest of the panel this file holds no data, and
    nothing from the bot is ever put on the page as HTML: a reply's tables, lists and links are built
    piece by piece as text, and a link is only made for an https address. Styles come from panel.css. */
 (function(){
@@ -153,33 +153,6 @@
     look();
   }
 
-  /* ---------- Morning report ---------- */
-  function morning(body, day){
-    P.ask('/panel/morning' + (day ? '?day=' + encodeURIComponent(day) : '')).then(function(r){
-      body.textContent = '';
-      if(r.status !== 200){ body.appendChild(el('p', 'p-empty', 'That could not be read just now. Try again in a minute.')); return; }
-      var m = r.body, c = P.card(body, 'Morning report');
-      if(!m.on){ c.appendChild(el('p', 'p-note', 'The morning report is switched off.')); }
-      if(!m.today && m.status){ c.appendChild(el('p', 'p-row-meta', 'Today: ' + m.status + '.')); }
-      if(!m.days.length){ c.appendChild(el('p', 'p-empty', 'No report has been kept yet. The next one shows here as soon as it is texted.')); return; }
-      var pick = el('select', 'p-input');
-      pick.setAttribute('aria-label', 'Day');
-      m.days.forEach(function(d){
-        var o = el('option', '', d.name);
-        o.value = d.day;
-        if(d.day === m.day){ o.selected = true; }
-        pick.appendChild(o);
-      });
-      pick.addEventListener('change', function(){ morning(body, pick.value); });
-      c.appendChild(pick);
-      c = P.card(body, m.name === 'Today' ? 'This morning' : m.name);
-      c.appendChild(rich(m.text.replace(/^Morning report[^\n]*\n?/, ''), true));
-      c.appendChild(el('p', 'p-row-meta p-after', 'Texted ' + P.when(m.at) + '.'));
-    }).catch(function(e){
-      if(e.message !== 'signed out'){ body.textContent = ''; body.appendChild(el('p', 'p-empty', 'The bot did not answer. Try again in a minute.')); }
-    });
-  }
-
   /* ---------- Trading card: only drawn when the bot says there is a summary ---------- */
   function trading(parent){
     P.ask('/panel/trading').then(function(r){
@@ -202,12 +175,14 @@
       body.textContent = '';
       if(r.status !== 200){ body.appendChild(el('p', 'p-empty', 'That could not be read just now. Try again in a minute.')); return; }
       var j = r.body, c = P.card(body, 'Long jobs');
-      c.appendChild(el('p', 'p-note', 'Web and writing jobs that run in the Claude app on your subscription. I text you when one is back.'));
       if(!j.on || !j.ready){
-        c.appendChild(el('p', 'p-empty', j.on ? 'The Claude app task is not set up yet, so long jobs go to the usual worker. The steps are in docs/long-jobs-task-prompt.md in the bot repo.' : (j.why || 'Off.')));
+        c.appendChild(el('p', 'p-empty', j.on ? 'Not connected.' : (j.why || 'Off.')));
+        if(!(j.jobs || []).length){ return; }
       } else if(j.paused){
+        c.appendChild(el('p', 'p-note', 'Web and writing jobs that run in the Claude app on your subscription. I text you when one is back.'));
         c.appendChild(el('p', 'p-note', 'Everything is paused, so no job is sent until you turn it back on.'));
       } else {
+        c.appendChild(el('p', 'p-note', 'Web and writing jobs that run in the Claude app on your subscription. I text you when one is back.'));
         var input = el('textarea', 'p-input p-area');
         input.rows = 4;
         input.placeholder = 'What should it do? Say everything it needs to know.';
@@ -258,5 +233,5 @@
     }).catch(function(){});
   }
 
-  window.PanelExtras = { chat: chat, morning: morning, trading: trading, jobs: jobs, rich: rich };
+  window.PanelExtras = { chat: chat, trading: trading, jobs: jobs, rich: rich };
 })();

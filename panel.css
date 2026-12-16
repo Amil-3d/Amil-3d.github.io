@@ -55,10 +55,9 @@ body{
 }
 a{color:inherit}
 ::selection{background:var(--p-accent);color:var(--p-on-accent)}
-.p-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ---------- the shell: brand, areas, this device's buttons; then the page header ---------- */
-/* On a phone: a bar across the top, the areas in a row under it that scrolls sideways */
+/* On a phone: a bar across the top, the seven areas as tabs along the bottom (the phone app's shell, near the end) */
 .p-side{
   position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"brand . tools" "tabs tabs tabs";
   align-items:center;padding:calc(8px + var(--top,0px)) calc(12px + var(--right,0px)) 0 calc(12px + var(--left,0px));
@@ -78,7 +77,7 @@ a{color:inherit}
 .p-tab[aria-current="page"]{color:var(--p-accent-ink);border-bottom-color:var(--p-accent);font-weight:600}
 .p-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;background:var(--p-bad);color:#fff;
   font:600 var(--p-fs-1)/18px var(--p-mono);text-align:center;border-radius:9px}
-.p-top,.p-side,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p-side,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.p-nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 
 /* reload: a home screen app has no pull-down to reload. Hold it to see the edges as measured. */
@@ -279,7 +278,7 @@ a.p-pill{text-decoration:none}
 .p-line-text.p-plain{font-family:inherit;font-size:var(--p-fs-3)}
 .p-lines .p-actions{margin-top:2px;gap:16px}
 
-/* ---------- Today: chat, morning report, trading card ---------- */
+/* ---------- Today: chat, trading card ---------- */
 .p-chat{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;padding:4px 0 8px}
 .p-msg{display:flex;flex-direction:column;max-width:88%}
 .p-msg.you{align-self:flex-end;align-items:flex-end}
@@ -308,10 +307,7 @@ a.p-pill{text-decoration:none}
 .p-a{color:var(--p-accent-ink);text-decoration:underline;overflow-wrap:anywhere}
 .p-code{font-family:var(--p-mono);font-size:var(--p-fs-2)}
 
-/* ---------- Study: a flashcard, the file picker, the sealed frame a workbook is shown in ---------- */
-.p-flash{margin:10px 0 14px;padding:22px var(--p-pad);border:1px solid var(--p-line-strong);border-radius:var(--p-radius);background:var(--p-bg);min-height:150px}
-.p-flash-q{font-size:var(--p-fs-5);font-weight:600;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.p-flash-a{margin-top:16px;padding-top:16px;border-top:1px dashed var(--p-line-strong);font-size:var(--p-fs-4);color:var(--p-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+/* ---------- Study: the file picker, the sealed frame a workbook is shown in ---------- */
 .p-file-input{padding:10px;font-size:var(--p-fs-2)}
 /* a workbook takes the whole window: one thin bar of the panel's, then the sealed frame */
 html.p-book-open{overflow:hidden}
@@ -529,10 +525,9 @@ html.p-book-open{overflow:hidden}
     background:var(--p-surface);color:var(--p-ink);border-color:var(--p-line-strong);font-size:var(--p-fs-2)}
   #appmsg.bad{background:var(--p-bad-soft)}
 
-  /* cards in columns: as many as fit at 360px or more; anything that is not a card keeps a row to itself.
-     A card marked p-span does too. */
+  /* cards in columns: as many as fit at 360px or more; anything that is not a card keeps a row to itself */
   #view > .p-stack{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
-  #view > .p-stack > :not(.p-card),#view > .p-stack > .p-span,#view > .p-stack > .p-ideas-bar{grid-column:1 / -1}
+  #view > .p-stack > :not(.p-card),#view > .p-stack > .p-ideas-bar{grid-column:1 / -1}
   /* Day: the tracker (twelve slots to a line) beside the to-dos */
   #view > .p-stack.p-day{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}
   #view > .p-stack.p-two{grid-template-columns:repeat(2,minmax(0,1fr))}

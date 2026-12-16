@@ -5,7 +5,7 @@
      panel makes, so each one is in the panel's log and keeps every rule the bot holds (the send lock, his yes,
      Pause Everything). The Now part of Home (pulse.js, shared with the full panel) reads /panel/pulse and
      uses the same buttons, plus snooze_set for check-ins.
-   - Anything not here (Brain, Inside, Misc, the study library, the Ideas board) opens in the full panel. */
+   - Anything not here (Settings, Files, the study library, the Ideas board) opens in the full panel. */
 (function(){
   'use strict';
   var Login = window.AssistantLogin;
@@ -24,13 +24,11 @@
     home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
     day: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
     mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
-    more: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    more: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',   /* the More tab */
     back: 'M15 5l-7 7 7 7',
     chev: 'M9 5l7 7-7 7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
-    send: 'M12 19V5M5 12l7-7 7 7',
     money: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6',
-    sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
     cards: 'M8 3h12v14H8zM4 7v14h12',
     idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z',
     power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
@@ -42,7 +40,7 @@
     scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z',
     table: 'M3 5v14h18V5h-4v5H7V5zM3 14.5h18M7 10v9M12 10v9M17 10v9',
     reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
-    more: 'M5 12h.01M12 12h.01M19 12h.01'
+    dots: 'M5 12h.01M12 12h.01M19 12h.01'   /* a row's ⋯ menu */
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -114,72 +112,6 @@
   }
   function monthName(ym){ return new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleString('en-US', { month: 'long' }); }
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : (many || one + 's')); }
-
-  /* ---------- text with lists, tables and links, built as text ---------- */
-  var INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^\s)]+\)|https:\/\/[^\s<>()]+)/g;
-  function link(text, href){
-    var a = el('a', '', text);
-    if(/^https:\/\/\S+$/.test(href)){ a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-    return a;
-  }
-  function inline(parent, text){
-    String(text).split(INLINE).forEach(function(part){
-      if(!part){ return; }
-      var m;
-      if(/^\*\*[^*]+\*\*$/.test(part)){ parent.appendChild(el('strong', '', part.slice(2, -2))); }
-      else if(/^`[^`]+`$/.test(part)){ parent.appendChild(el('code', '', part.slice(1, -1))); }
-      else if((m = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(part))){ parent.appendChild(link(m[1], m[2])); }
-      else if(/^https:\/\//.test(part)){
-        var end = /[.,;:!?]+$/.exec(part), href = end ? part.slice(0, -end[0].length) : part;
-        parent.appendChild(link(href, href));
-        if(end){ parent.appendChild(document.createTextNode(end[0])); }
-      }
-      else { parent.appendChild(document.createTextNode(part)); }
-    });
-    return parent;
-  }
-  var BULLET = /^\s*[-•*]\s+/, ROW = /^\s*\|.*\|\s*$/;
-  function rich(text, headings){
-    var box = el('div', 'rich'), lines = String(text || '').split('\n'), i = 0;
-    while(i < lines.length){
-      var line = lines[i];
-      if(!line.trim()){ i++; continue; }
-      if(ROW.test(line)){
-        var wrap = el('div', 'tablewrap'), t = el('table'), head = true;
-        while(i < lines.length && ROW.test(lines[i])){
-          if(!/^[\s|:\-]+$/.test(lines[i])){
-            var tr = el('tr');
-            lines[i].trim().replace(/^\|/, '').replace(/\|$/, '').split('|').forEach(function(c){ tr.appendChild(inline(el(head ? 'th' : 'td'), c.trim())); });
-            t.appendChild(tr);
-            head = false;
-          }
-          i++;
-        }
-        box.appendChild(add(wrap, t));
-        continue;
-      }
-      if(BULLET.test(line)){
-        var ul = el('ul');
-        while(i < lines.length && BULLET.test(lines[i])){ ul.appendChild(inline(el('li'), lines[i].replace(BULLET, ''))); i++; }
-        box.appendChild(ul);
-        continue;
-      }
-      var gap = i === 0 || !lines[i - 1].trim();
-      if(/^#{1,4}\s+/.test(line) || (headings && gap && line.trim().length <= 40 && i + 1 < lines.length && lines[i + 1].trim())){
-        box.appendChild(inline(el('h4'), line.replace(/^#{1,4}\s+/, '')));
-        i++;
-        continue;
-      }
-      var p = el('p');
-      while(i < lines.length && lines[i].trim() && !BULLET.test(lines[i]) && !ROW.test(lines[i])){
-        if(p.childNodes.length){ p.appendChild(el('br')); }
-        inline(p, lines[i]);
-        i++;
-      }
-      box.appendChild(p);
-    }
-    return box;
-  }
 
   /* ---------- the toast: one line above the tabs ---------- */
   var toastTimer = null;
@@ -260,7 +192,7 @@
   }
 
   /* ---------- the router ---------- */
-  /* Four tabs and More (Dec 15). Mail, Money, the morning report, flashcards, a new idea and the switches are one tap
+  /* Four tabs and More (Dec 15). Mail, Money (when the money watch is on), a new idea and the switches are one tap
      into More, with the switch for scratch paper's periodic table; scratch paper is in Study. No chat on the phone: texting does the same. */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Study'], ['notes', 'Notes'], ['more', 'More']];
   var PAGES = {};
@@ -303,8 +235,9 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'motion.css', 'motion.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js',
-                   'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js', 'phone.js'];
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
+                   'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -408,7 +341,7 @@
 
     ask('/panel/budget').then(function(r){
       if(!alive()){ return; }
-      if(r.status !== 200 || !r.body.on){ return; }
+      if(!moneyOn(r)){ return; }
       var d = r.body, b = tapCard(moneyBox, function(){ go('money'); });
       var row = add(b, el('div', 'row')).lastChild;
       add(row, add(el('div'), el('p', 'label', 'Money · left now'), el('div', 'mid' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–')));
@@ -416,6 +349,8 @@
       if(d.total){ meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null); }
     }).catch(function(){});
   });
+  /* the money watch is on and its numbers came back: Home's money row and More's Money row show only then */
+  function moneyOn(r){ return r.status === 200 && !!r.body && !!r.body.on; }
   /* Pinned (Amil, Dec 15): what he pinned from a ⋯ menu in Study, newest pin first like the full panel's Pinned view.
      One card, on Home and first on Study; each row opens the workbook or the cards, and its ⋯ unpins it. */
   function pinsOf(body){
@@ -672,8 +607,8 @@
         press('draft_send', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, slow ? 'Sending from Outlook. About a minute.' : r.body.said || 'Sent.'); }).catch(function(){});
       });
       button(a, 'Edit', '', function(){ edit(d, again); });
-      button(a, 'Redo with Opus', 'quiet', function(b){
-        press('draft_redo', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, 'Opus is rewriting it. The new draft shows up here.'); }).catch(function(){});
+      button(a, 'Rewrite', 'quiet', function(b){
+        press('draft_redo', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, 'Rewriting it. The new draft shows up here.'); }).catch(function(){});
       });
     }
     twice(a, 'Discard', 'Tap again', 'danger', function(b){
@@ -719,17 +654,16 @@
     }
     m = add(root, el('ul', 'list menu')).lastChild;
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
-    item('cards', 'Flashcards', 'Study your card sets', function(){ go('cards'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     m = add(root, el('ul', 'list menu')).lastChild;
-    item('money', 'Money', 'Left now, budget, purchases', function(){ go('money'); });
-    item('sun', 'Morning report', 'The last two weeks', function(){ go('morning'); });
+    var moneyRow = item('money', 'Money', 'Left now, budget, purchases', function(){ go('money'); }).parentNode.parentNode;
+    moneyRow.hidden = true;   /* only when the money watch is on, the same check as Home's money row */
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
     m = add(root, el('ul', 'list menu')).lastChild;
     var openPanel = el('a', 'item plain');
     openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Chat, settings, study library, Ideas board, files')), icon('chev', 'chev'))));
+    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Settings, study library, Ideas board, files')), icon('chev', 'chev'))));
     item('theme', 'Light or dark', '', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
       var next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';   /* black unless he picked light */
@@ -780,6 +714,7 @@
       mail.textContent = n ? n + ' waiting' : '';
       setBadge('more', n);
     }).catch(function(){});
+    ask('/panel/budget').then(function(r){ if(alive() && moneyOn(r)){ moneyRow.hidden = false; } }).catch(function(){});
   });
 
   /* ---------- Money ---------- */
@@ -826,25 +761,6 @@
         add(li, b, c.items.length ? items : null);
       });
       root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Budgets change in the full panel or by text.'));
-    }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'more');
-
-  /* ---------- Morning report ---------- */
-  var morningDay = '';
-  page('morning', 'Morning report', 'more', function(root, alive){
-    skeleton(root, 2);
-    ask('/panel/morning' + (morningDay ? '?day=' + encodeURIComponent(morningDay) : '')).then(function(r){
-      if(!alive()){ return; }
-      root.textContent = '';
-      if(r.status !== 200){ unread(root); return; }
-      var m = r.body;
-      if(!m.on){ root.appendChild(el('p', 'note', 'The morning report is switched off.')); }
-      if(!m.today && m.status){ root.appendChild(el('p', 'meta', 'Today: ' + m.status + '.')); }
-      if(!m.days.length){ root.appendChild(el('p', 'empty center', 'No report yet. The next one shows here once it is texted.')); return; }
-      if(m.days.length > 1){ chips(root, m.days.map(function(d){ return [d.day, d.name]; }), m.day, function(v){ morningDay = v; render(); }); }
-      var c = card(root, m.name === 'Today' ? 'This morning' : m.name);
-      c.appendChild(rich(m.text.replace(/^Morning report[^\n]*\n?/, ''), true));
-      c.appendChild(el('p', 'meta', 'Texted ' + when(m.at) + '.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
@@ -948,7 +864,7 @@
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
       side ? el('span', 'count', side) : null, icon('chev', 'chev')));
-    var m = el('button', 'row-more'); m.type = 'button'; m.appendChild(icon('more'));   /* unslop item 12: an icon like the rest, not a text glyph */
+    var m = el('button', 'row-more'); m.type = 'button'; m.appendChild(icon('dots'));   /* unslop item 12: an icon like the rest, not a text glyph */
     m.setAttribute('aria-label', 'More for ' + i.title);
     m.addEventListener('click', function(){ bookMenu(i); });
     li.appendChild(m);
@@ -1204,12 +1120,12 @@
         s.addEventListener('click', function(){ onFlip(!on, s); });
         box.appendChild(s);
       }
-      row('Check-ins', w.heartbeat === 'shadow' ? 'Shadow mode: runs, texts nothing.' : w.heartbeat === 'live' ? 'Texts you when it has something.' : 'Off.',
-          w.heartbeat !== 'off', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'Check-ins are on.' : 'Check-ins are off.'); });
+      row('Check-ins', w.heartbeat === 'live' ? 'Texts you when it has something.' : w.heartbeat === 'off' ? 'Off.' : 'Not on or off right now. Tap to turn it on.',
+          w.heartbeat === 'live', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'Check-ins are on.' : 'Check-ins are off.'); });
       var li = add(list, el('li', 'padded')).lastChild;
-      add(li, el('div', 'item-title', 'Inbox watch'), el('div', 'item-sub', 'Hourly: sorts new mail, drafts replies, texts you.'));
-      chips(li, [['on', 'On'], ['shadow', 'Silent'], ['off', 'Off']], w.inbox_watch, function(v, b){
-        if(w.inbox_watch !== v){ setSwitch('inbox_watch', v, b, 'The inbox watch is ' + (v === 'shadow' ? 'silent' : v) + '.'); }
+      add(li, el('div', 'item-title', 'Inbox watch'), el('div', 'item-sub', 'Sorts new mail, drafts replies, texts you.'));
+      chips(li, [['on', 'On'], ['off', 'Off']], w.inbox_watch, function(v, b){   /* any other mode: neither chip is on */
+        if(w.inbox_watch !== v){ setSwitch('inbox_watch', v, b, 'The inbox watch is ' + v + '.'); }
       }, 'inset');
       if(w.zone){
         var z = w.zone;

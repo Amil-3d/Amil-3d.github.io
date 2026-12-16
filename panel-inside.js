@@ -1,4 +1,4 @@
-/* The Inside section of the panel: Why it did that, Spend, Logins.
+/* The panel's "inside" section: Check-ins and Logins under Settings, Assistant spend under Money.
    Like the rest of the panel it holds no data. Everything is fetched from the bot after the login,
    every value is put on the page as text, and every button goes through Panel.press(), so the bot
    writes each press to the log. Styles come only from panel.css. */
@@ -54,7 +54,7 @@
       c.appendChild(pick);
       var n = w.counts;
       line(c, 'p-note p-sum', n.runs + (n.runs === 1 ? ' run' : ' runs') + ': ' + n.texted + ' texted, ' + n.held + ' held back, ' + n.quiet + ' quiet.');
-      line(c, 'p-row-meta', (w.mode === 'live' ? 'Live. ' : w.mode === 'shadow' ? 'Shadow mode, nothing is sent. ' : 'The heartbeat is off. ') + w.rule);
+      line(c, 'p-row-meta', (w.mode === 'live' ? 'On. ' : w.mode === 'off' ? 'The heartbeat is off. ' : '') + w.rule);
       if(!w.record && w.runs.length){ line(c, 'p-row-meta', 'What the bot did with each run was not kept for this day.'); }
 
       if(!w.runs.length){
@@ -126,7 +126,7 @@
       meter(c, s.used_cents, s.credits_cents, 'Credits used this month');
       line(c, 'p-row-meta', 'Agents ' + money(s.month_cents) + ' + my replies ' + money(s.replies_month_cents) + ' = ' + money(s.used_cents) + ' used' +
            (s.counting_since ? ', counted since ' + s.counting_since : '') + '.');
-      line(c, 'p-row-meta p-after', 'My own count at list prices; the Console\'s billing page is the real number.');
+      line(c, 'p-row-meta p-after', 'My own count at list prices, so the real bill can differ a little.');
       amount(c, 'Credits each month', s.credits_cents, 0, s.most_credits, function(cents, b){
         P.press('cap_set', { name: 'credits_month', cents: cents }, b).then(function(r){ if(told(r, 'Monthly credits set to ' + money(cents) + '.')){ showSpend(); } }).catch(function(){});
       });
@@ -143,7 +143,7 @@
           }).catch(function(){});
         });
       });
-      line(c, 'p-row-meta p-after', 'Heartbeat runs: ' + money(s.heartbeat_cap_cents) + ', set on their Console schedule.');
+      line(c, 'p-row-meta p-after', 'Heartbeat runs: ' + money(s.heartbeat_cap_cents) + ' each, set apart from these.');
 
       if(s.days.length){
         c = P.card(body, 'Earlier days');
