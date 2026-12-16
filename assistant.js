@@ -164,7 +164,7 @@
         l.last_seen_working ? 'Last seen working ' + when(l.last_seen_working) : '');
       pill(li, l.state, expired ? 'warn' : 'ok');
     });
-    c.appendChild(el('p', 'fine', 'The bot does not open a browser to check. It only knows a login expired when a job runs into the sign-in page.'));
+    c.appendChild(el('p', 'fine', 'The bot checks the Canvas and Outlook logins every 6 hours and texts you when one has expired.'));
     heading(c, 'The bot');
     var b = list(c);
     item(b, 'Up since ' + when(pic.up_since), pic.uptime_percent + '%', null, 'Uptime counted since ' + when(pic.counting_since));
