@@ -36,6 +36,7 @@
     power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
     open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
+    look: 'M3 17l5-5 4 3 8-8M15 7h5v5',
     study: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
     notes: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6',
     scratch: 'M4 20c3-1 4-4 6-8s4-6 6-6M14 18l6-6-2-2-6 6-1 3z',
@@ -732,6 +733,13 @@
       try{ localStorage.setItem('theme', next); }catch(e2){}
       setThemeColor();
     });
+    /* Board or Clean (Dec 16): the whole site's look, shared with the panel and the portfolio by look.js */
+    if(window.Look){
+      var lookSide = item('look', 'Look', 'Board or Clean, on every page', function(){
+        window.Look.flip(); lookSide.textContent = window.Look.name(); setThemeColor();
+        toast(window.Look.name() + ' look on, here and on your other pages.');
+      }, window.Look.name());
+    }
     /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
     if(window.ScratchTools){
       var tableOn = window.ScratchTools.tableOn(), ts = el('button', 'switch');

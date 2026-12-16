@@ -1,0 +1,69 @@
+/* ---------- the Clean look (Dec 16) ----------
+   A second look for the whole site, picked in Settings (phone app, panel) or the footer (portfolio) and kept as
+   localStorage "look" by look.js. Same layout, tabs and features as the board look; only the surface changes:
+   flat black (or white), no perfboard dots, borderless cards on a faint edge, the phone's own system font,
+   big bold numbers, round buttons, and the active tab in green instead of a bar. Original styling: it borrows
+   the calm of a money app, not anyone's logo, font or artwork.
+   Every rule is behind html[data-look="clean"], so without it nothing here applies. Loaded last on each page. */
+
+/* sizes, fonts and shapes: both themes */
+:root[data-look="clean"]{
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,Roboto,sans-serif;
+  --mono:var(--sans);
+  --p-sans:var(--sans); --p-mono:var(--sans);
+  --radius:16px; --radius-sm:10px;
+  --p-radius:16px; --p-radius-small:10px;
+  --p-fs-5:24px; --p-fs-6:40px;
+  --fs-2xl:44px;
+}
+/* dark (the default) */
+:root[data-look="clean"]:not([data-theme="light"]){
+  --bg:#000; --surface:#0b0b0b; --surface-2:#161616; --hair:#1a1a1a; --line:#242424;
+  --text:#fff; --ink:#fff; --ink-2:#c7c7c7; --ink-3:#8e8e8e; --muted:#8e8e8e;
+  --grid:transparent; --trace:transparent;
+  --p-bg:#000; --p-surface:#0b0b0b; --p-line:#1a1a1a; --p-line-strong:#2a2a2a; --p-rule:#242424;
+  --p-ink:#fff; --p-ink-2:#c7c7c7; --p-ink-3:#8e8e8e; --p-grid:transparent; --p-board:#0b0b0b;
+}
+/* light */
+:root[data-look="clean"][data-theme="light"]{
+  --bg:#fff; --surface:#fff; --surface-2:#f4f5f6; --hair:#eceef0; --line:#e3e5e8;
+  --text:#0a0a0a; --ink:#0a0a0a; --ink-2:#3d4046; --ink-3:#6b7078; --muted:#6b7078;
+  --grid:transparent; --trace:transparent;
+  --p-bg:#fff; --p-surface:#fff; --p-line:#eceef0; --p-line-strong:#dfe2e6; --p-rule:#e3e5e8;
+  --p-ink:#0a0a0a; --p-ink-2:#3d4046; --p-ink-3:#6b7078; --p-grid:transparent; --p-board:#fff;
+}
+html[data-look="clean"] body{background-image:none;letter-spacing:-.006em;font-variant-numeric:tabular-nums}
+
+/* headings and the one big number: heavier and tighter */
+html[data-look="clean"] h1,html[data-look="clean"] h2,html[data-look="clean"] .tb b,html[data-look="clean"] .p-h1,
+html[data-look="clean"] .big,html[data-look="clean"] .p-big,html[data-look="clean"] .pu-hero .pu-count{font-weight:700;letter-spacing:-.035em}
+html[data-look="clean"] .pu-hero .pu-count{font-size:clamp(44px,11vw,64px)}
+html[data-look="clean"] .p-head .p-h1{font-size:var(--p-fs-6)}
+html[data-look="clean"] .kf dd{color:var(--text);font-weight:700;letter-spacing:-.03em}
+
+/* tabs: the active one turns green, no bar */
+html[data-look="clean"] .nav a[aria-current="page"],html[data-look="clean"] .tab[aria-current="page"],
+html[data-look="clean"] .p-tab[aria-current="page"]{color:var(--accent,var(--p-accent))}
+html[data-look="clean"] .p-tab[aria-current="page"]{color:var(--p-accent)}
+html[data-look="clean"] .nav a[aria-current="page"]::after,html[data-look="clean"] .tab[aria-current="page"]::before,
+html[data-look="clean"] .p-tab[aria-current="page"]::after{display:none}
+html[data-look="clean"] .nav,html[data-look="clean"] .tabs,html[data-look="clean"] .p-tabs,html[data-look="clean"] .p-side{border-color:var(--hair,var(--p-line))}
+
+/* the title bar: no rule under it, just the page */
+html[data-look="clean"] .tb,html[data-look="clean"] .top,html[data-look="clean"] .p-head{border-bottom-color:transparent}
+
+/* buttons: round, the main one solid green */
+html[data-look="clean"] .btn,html[data-look="clean"] .p-btn{border-radius:999px}
+html[data-look="clean"] .p-menu .p-btn{border-radius:0}
+html[data-look="clean"] .btn.p,html[data-look="clean"] .btn.main,html[data-look="clean"] .btn.go,html[data-look="clean"] .p-btn.main{font-weight:700}
+
+/* cards: no frame line in the dark, just a lift; a soft edge in the light */
+html[data-look="clean"]:not([data-theme="light"]) :is(.idx a,.closer,.kf,.proj .gal,.proj .txt,.ask,.pn a,.about>div,.off,.clist,.policy,.hero .fig,#main>section,.card,.p-card,.pu-card){border-color:transparent}
+
+/* the portfolio's board trace and test-point pads belong to the board look */
+html[data-look="clean"] svg.trace,html[data-look="clean"] .sh::before{display:none}
+html[data-look="clean"] .hero .l{padding-left:var(--s5)}
+
+/* the footer switch (both looks, so it can be found again) */
+.foot .look-btn{font:inherit;color:var(--muted);background:none;border:0;padding:0;margin-left:inherit;cursor:pointer}
+.foot .look-btn:hover{color:var(--accent)}

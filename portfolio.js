@@ -16,6 +16,16 @@
       try{ localStorage.setItem('theme', next); }catch(e){}
     });
   }
+  /* ---- look: Board or Clean (Dec 16), kept by look.js; a quiet switch at the end of the footer ---- */
+  var fnav = document.querySelector('.foot nav');
+  if(fnav && window.Look){
+    var lb = document.createElement('button');
+    lb.type = 'button'; lb.className = 'look-btn';
+    var label = function(){ lb.textContent = (window.Look.get() === 'clean' ? 'Board' : 'Clean') + ' look'; };
+    label();
+    lb.addEventListener('click', function(){ window.Look.flip(); label(); });
+    fnav.appendChild(lb);
+  }
   var yr = document.getElementById('yr');
   if(yr){ yr.textContent = new Date().getFullYear(); }
 
