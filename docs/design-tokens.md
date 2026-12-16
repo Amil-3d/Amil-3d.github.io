@@ -162,3 +162,13 @@ Layout:
 
 Under `@media print` the tokens switch to black on white, and the nav, buttons, filters and thumbnails are hidden,
 so a project page prints as one clean sheet.
+
+## The Clean look (Dec 16)
+
+A second look over the same layout, picked in the phone app's More menu (Look), the panel's Look button in the
+tools, the portfolio footer, or a link with `?look=clean` (`?look=board` goes back). `look.js` keeps it in
+localStorage as `look` and sets `data-look="clean"` on `<html>` before the page draws; `look.css`, loaded last on
+every page, holds all of it behind that attribute. It changes only the surface: flat black or white, no
+perfboard dots or board trace, borderless cards (a faint edge in light), the device's system font everywhere
+(numbers too, with tabular figures), bigger bold titles and numbers, round buttons, and the active tab in
+`--accent` with no bar. Same green, same tabs, same features.
