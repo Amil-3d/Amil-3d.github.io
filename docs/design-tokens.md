@@ -172,3 +172,10 @@ every page, holds all of it behind that attribute. It changes only the surface: 
 perfboard dots or board trace, borderless cards (a faint edge in light), the device's system font everywhere
 (numbers too, with tabular figures), bigger bold titles and numbers, round buttons, and the active tab in
 `--accent` with no bar. Same green, same tabs, same features.
+
+### Clean is the default, and its second color (Dec 16)
+- Clean is now the look a new visit gets. Board is still one press away (footer, More in the phone app, the Look button in the panel) and is remembered once picked.
+- The Clean look has a second color beside green, kept as localStorage `accent2`: `violet` (default), `blue`, `amber` or `none` (green only). `?accent=blue` in a link switches it.
+- Tokens: `--accent-2`, `--accent-2-soft`, `--on-accent-2`, set in look.css for dark and light.
+- Green keeps the main jobs: the main button, the open tab, money going up. The second color marks card labels (`.pu-h`, `.card-head h3`, `.p-card h2`), portfolio eyebrows (`.acc`, `.row .n`), the chip, sub tab or filter that's on, and a soft wash on the top card.
+- One press of the footer or panel Look button steps through Board, Clean violet, blue, amber, green only, then Board. The phone app has its own "Second color" row under More.
