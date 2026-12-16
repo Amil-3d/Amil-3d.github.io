@@ -67,3 +67,26 @@ html[data-look="clean"] .hero .l{padding-left:var(--s5)}
 /* the footer switch (both looks, so it can be found again) */
 .foot .look-btn{font:inherit;color:var(--muted);background:none;border:0;padding:0;margin-left:inherit;cursor:pointer}
 .foot .look-btn:hover{color:var(--accent)}
+
+/* ---------- the third color (Dec 16) ----------
+   Clean is green, black and white. With the third color on (look.js keeps localStorage "third", on by default)
+   amber joins them. Green keeps the main jobs: the main button, the open tab, money going up. Amber marks the
+   quieter things: card labels, small eyebrows, the chip or filter that's on, and a soft wash on the top card.
+   So amber never reads as a warning, warnings move to orange and problems to red while it's on (Amil's ask).
+   Switched off, Clean is green only again with its usual warning colors. Board look is never touched. */
+:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#ffb547;--accent-2-soft:rgba(255,181,71,.16);--on-accent-2:#000}
+:root[data-look="clean"][data-theme="light"]{--accent-2:#b7791f;--accent-2-soft:rgba(183,121,31,.10);--on-accent-2:#fff}
+/* warnings orange, problems red */
+:root[data-look="clean"][data-third="on"]:not([data-theme="light"]){--warn:#ff7a2e;--bad:#ff4d4f;--bad-soft:#2a0f10;--p-bad:#ff4d4f;--p-bad-soft:#2a0f10}
+:root[data-look="clean"][data-third="on"][data-theme="light"]{--warn:#ea580c;--bad:#dc2626;--bad-soft:#fde8e8;--p-bad:#dc2626;--p-bad-soft:#fde8e8}
+html[data-look="clean"][data-third="on"]:not([data-theme="light"]) .pu{--u-warn:#ff7a2e;--u-warn-soft:#2b160a}
+html[data-look="clean"][data-third="on"][data-theme="light"] .pu{--u-warn:#ea580c;--u-warn-soft:#fdeadf}
+
+/* labels and eyebrows */
+html[data-look="clean"][data-third="on"] :is(.pu-h,.card-head h3,.p-card h2,.acc,.row .n){color:var(--accent-2)}
+/* the chip, sub tab or filter that's on: filled with the third color */
+html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt .tagf){
+  background:var(--accent-2);border-color:var(--accent-2);color:var(--on-accent-2)}
+/* the top card: a soft wash of the third color from one corner */
+html[data-look="clean"][data-third="on"] :is(.pu-card.pu-hero,.hero .fig){
+  background-image:radial-gradient(120% 90% at 100% 0%,var(--accent-2-soft),transparent 70%)}
