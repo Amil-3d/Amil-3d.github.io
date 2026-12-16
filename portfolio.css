@@ -548,3 +548,10 @@ html[data-look="clean"]:not([data-theme="light"]) #projects:empty::before,html[d
 
 /* design system: the readout and small badges use the radius tokens, not their own numbers (item 5) */
 .xh b{border-radius:var(--radius-sm)}
+/* the project page while its photos and story load: two grey cards in their places (item 19) */
+#pmain:empty{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;min-height:360px}
+#pmain:empty::before,#pmain:empty::after{content:"";border-radius:var(--radius);border:1px solid var(--line);background-color:var(--surface);
+  background-image:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--text) 6%,transparent) 50%,transparent 70%);
+  background-size:200% 100%;animation:skel 1.4s linear infinite}
+@media(max-width:860px){#pmain:empty{grid-template-columns:1fr}#pmain:empty::after{min-height:160px}}
+html[data-look="clean"]:not([data-theme="light"]) :is(#pmain:empty::before,#pmain:empty::after){border-color:transparent}
