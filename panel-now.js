@@ -16,9 +16,8 @@
   /* Board or Clean (Dec 16): the site's look, kept by look.js and shared with the phone app and the portfolio */
   var lk = document.getElementById('lookbtn');
   if(lk && window.Look){
-    /* each press moves on: Board, Clean with violet, blue, amber, green only, then Board again */
-    var name = function(){ var t = 'Look: ' + window.Look.label() + '. Press for the next one'; lk.setAttribute('aria-label', t); lk.title = 'Look: ' + window.Look.label(); };
+    var name = function(){ lk.setAttribute('aria-label', window.Look.name() + ' look is on. Switch to ' + (window.Look.get() === 'clean' ? 'Board' : 'Clean')); };
     name();
-    lk.addEventListener('click', function(){ window.Look.cycle(); name(); });
+    lk.addEventListener('click', function(){ window.Look.flip(); name(); });
   } else if(lk){ lk.hidden = true; }
 })();

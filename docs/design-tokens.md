@@ -173,9 +173,8 @@ perfboard dots or board trace, borderless cards (a faint edge in light), the dev
 (numbers too, with tabular figures), bigger bold titles and numbers, round buttons, and the active tab in
 `--accent` with no bar. Same green, same tabs, same features.
 
-### Clean is the default, and its second color (Dec 16)
-- Clean is now the look a new visit gets. Board is still one press away (footer, More in the phone app, the Look button in the panel) and is remembered once picked.
-- The Clean look has a second color beside green, kept as localStorage `accent2`: `violet` (default), `blue`, `amber` or `none` (green only). `?accent=blue` in a link switches it.
+### Clean is the default, and its third color (Dec 16)
+- Clean is now the look a new visit gets. Board is still one press away (footer, More in the phone app, the Look button in the panel, Settings > Switches) and is remembered once picked.
+- Clean is green, black and white. A third color, violet, can be switched on or off: Third color under More in the phone app, Settings > Switches in the panel, "Violet on/off" in the portfolio footer. Kept as localStorage `third` (on unless switched off); `?third=off` in a link works too.
 - Tokens: `--accent-2`, `--accent-2-soft`, `--on-accent-2`, set in look.css for dark and light.
-- Green keeps the main jobs: the main button, the open tab, money going up. The second color marks card labels (`.pu-h`, `.card-head h3`, `.p-card h2`), portfolio eyebrows (`.acc`, `.row .n`), the chip, sub tab or filter that's on, and a soft wash on the top card.
-- One press of the footer or panel Look button steps through Board, Clean violet, blue, amber, green only, then Board. The phone app has its own "Second color" row under More.
+- Green keeps the main jobs: the main button, the open tab, money going up. Violet marks card labels (`.pu-h`, `.card-head h3`, `.p-card h2`), portfolio eyebrows (`.acc`, `.row .n`), the chip, sub tab or filter that's on, and a soft wash on the top card.
