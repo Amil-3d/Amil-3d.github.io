@@ -491,3 +491,9 @@ html[data-look="clean"] .xh b{border-radius:999px;padding:3px 9px}
 html[data-look="clean"] .ringhost{border-radius:var(--radius)}
 @media(prefers-reduced-motion:reduce){.fig .ph.ringhost .sl img{translate:none;scale:1}}
 @media print{.xh{display:none!important}}
+
+/* ---------- the top photo with no frame (Dec 16) ----------
+   Amil didn't like the photo sitting in a tinted panel with a thick edge. The photo now sits straight on the page,
+   with its caption and buttons under it, and no card, fill or border around them. */
+.hero .fig,html[data-look="clean"] .hero .fig{background:none;border:0;padding:0}
+@media(max-width:620px){.hero .fig{padding:0;margin:0 0 var(--s4)}}

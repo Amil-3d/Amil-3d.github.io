@@ -81,6 +81,6 @@ html[data-look="clean"] .hero .l{padding-left:var(--s5)}
 /* the chip, sub tab or filter that's on */
 html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt button[aria-pressed="true"],.flt .tagf){
   background:var(--accent-2-soft);border-color:var(--accent-2-line);color:var(--accent-2)}
-/* the top card: a faint wash from one corner */
-html[data-look="clean"][data-third="on"] :is(.pu-card.pu-hero,.hero .fig){
+/* the top card: a faint wash from one corner (phone app only; the portfolio's top photo sits on plain black, Amil Dec 16) */
+html[data-look="clean"][data-third="on"] .pu-card.pu-hero{
   background-image:radial-gradient(110% 80% at 100% 0%,var(--accent-2-soft),transparent 65%)}
