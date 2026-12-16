@@ -142,8 +142,11 @@ Layout:
   over a `--fs-1` `--muted` label.
 - **Filter chips:** sans 14px round buttons with a `--hair` border; the active one is a `--text` fill.
 - **Focus:** a 2px `--accent` outline with a 2px offset.
-- **Motion:** about .15s for colour hovers. The trace and the featured photo's cross-fade are the only things
-  that move on their own; nothing fades or rises in on scroll, and the theme switches instantly. Everything that moves stops under `prefers-reduced-motion`.
+- **Motion:** about .15s for colour hovers. The featured photos and each project's gallery sit on a looping ring
+  you can drag (it moves on by itself every 6 seconds on the home page), and a crosshair with an X/Y readout follows
+  the mouse over the featured photo. motion.js adds the tap dip on buttons, filter chips and project cards, and the
+  project cards rise in when the list draws. Nothing rises in on scroll, and the theme switches instantly. Everything
+  that moves stops under `prefers-reduced-motion`.
 
 
 

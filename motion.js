@@ -1,11 +1,12 @@
-/* Motion (Dec 16): the moving parts of motion.css, for the phone app and the full panel. Loaded after the page's
+/* Motion (Dec 16): the moving parts of motion.css, for the phone app, the full panel and the portfolio pages. Loaded after the page's
    own scripts. Nothing here changes what a button does; it only adds classes, except hold to confirm, which
    presses a "Tap again" button twice for you once you have held it for 0.7 seconds. */
 (function(){
   var root = document.documentElement;
 
   /* ---- instant feedback: anything tappable dips as the finger lands ---- */
-  var TAP = '.btn,.item,.todo,.tab,.chip,.row-more,.p-btn,.p-tab,.p-subtab,.p-todo,.pu-check,.pu-act';
+  var TAP = '.btn,.item,.todo,.tab,.chip,.row-more,.p-btn,.p-tab,.p-subtab,.p-todo,.pu-check,.pu-act,' +
+    '.flt button,.fig .ctl button,.gnav,.strip button,.idx .row';   /* the last five are the portfolio's (Dec 16) */
   document.addEventListener('pointerdown', function(e){
     var t = e.target.closest && e.target.closest(TAP);
     if(!t || t.disabled){ return; }

@@ -3,6 +3,7 @@
 (function(){
   var root = document.documentElement;
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FINE = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---- theme: dark is the default, light is a choice; the same localStorage key as the panel and phone page ---- */
   var saved = null;
@@ -106,6 +107,128 @@
       if(moved){ e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
   }
+  /* The looping ring came back on Dec 16 at Amil's ask: the Dec 14 cleanup had swapped it for a cross-fade. */
+  /* A looping ring of slides. Every slide sits edge to edge with its neighbours and the last one joins
+     back onto the first, so dragging pulls the next photo in beside the current one, in either
+     direction, for ever. Releasing snaps to the nearest slide; a quick flick moves one on.
+     Returns { step(d), jump(k), cur() }. onChange(k) fires as soon as a new slide is chosen. */
+  function ring(host, htmlList, onChange){
+    var n = htmlList.length, N = n === 2 ? 4 : n, GAP = 14, TILT = 16;
+    var calm = CALM;
+    host.innerHTML = '';
+    host.classList.add('ringhost');
+    var els = [];
+    for(var j = 0; j < N; j++){
+      var d = document.createElement('div');
+      d.className = 'sl'; d.innerHTML = htmlList[j % n];
+      if(j >= n){ d.setAttribute('aria-hidden', 'true'); }
+      host.appendChild(d); els.push(d);
+    }
+    var pos = 0, tgt = 0, raf = 0;
+    function mod(a, m){ return ((a % m) + m) % m; }
+    function layout(){
+      for(var j = 0; j < N; j++){
+        var off = N > 1 ? mod(j - pos + N / 2, N) - N / 2 : 0;
+        var near = Math.abs(off) < 1.55;
+        els[j].style.visibility = near ? 'visible' : 'hidden';
+        if(near){
+          els[j].style.transform = 'translateX(' + (off * 100).toFixed(3) + '%) translateX(' + (off * GAP).toFixed(1) + 'px)' +
+            (calm ? '' : ' rotateY(' + (-off * TILT).toFixed(2) + 'deg)');
+          els[j].style.transformOrigin = off > 0 ? '0% 50%' : '100% 50%';
+          els[j].style.opacity = String(1 - Math.min(1, Math.abs(off)) * .35);
+        }
+      }
+    }
+    function settle(){
+      host.querySelectorAll('video').forEach(function(v){ if(!v.paused){ v.pause(); } });
+      if(onChange){ onChange(mod(tgt, N) % n); }
+    }
+    function to(t, quiet){
+      cancelAnimationFrame(raf);
+      var changed = t !== tgt || !quiet;
+      tgt = t;
+      if(changed){ settle(); }
+      if(calm){ pos = tgt; layout(); return; }
+      var p0 = pos, t0 = null, D = Math.min(700, 380 + Math.abs(tgt - p0) * 160);
+      (function frame(now){
+        if(t0 === null){ t0 = now; }
+        var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        pos = p0 + (tgt - p0) * e; layout();
+        if(k < 1){ raf = requestAnimationFrame(frame); } else { pos = tgt; layout(); }
+      })(performance.now());
+    }
+    layout();
+    if(N > 1 && window.PointerEvent){
+      var x0 = 0, y0 = 0, pd = 0, w = 1, t0 = 0, down = false, moved = false;
+      host.classList.add('drag');
+      host.addEventListener('dragstart', function(e){ e.preventDefault(); });
+      host.addEventListener('pointerdown', function(e){
+        if(e.button || e.target.closest('video')){ return; }
+        down = true; moved = false; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp;
+        w = host.clientWidth + GAP;
+      });
+      host.addEventListener('pointermove', function(e){
+        if(!down){ return; }
+        var dx = e.clientX - x0;
+        if(!moved){
+          if(Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - y0)){ return; }
+          moved = true; cancelAnimationFrame(raf); pd = pos; x0 = e.clientX; dx = 0;
+          host.classList.add('dragging');
+          try{ host.setPointerCapture(e.pointerId); }catch(err){}
+        }
+        pos = pd - dx / w; layout();
+      });
+      var end = function(e){
+        if(!down){ return; }
+        down = false; host.classList.remove('dragging');
+        if(!moved){ return; }
+        var dx = e.clientX - x0, v = dx / Math.max(1, e.timeStamp - t0), t = Math.round(pos);
+        if(t === Math.round(pd) && (Math.abs(dx) > w * .16 || (Math.abs(v) > .35 && Math.abs(dx) > 24))){
+          t = Math.round(pd) + (dx < 0 ? 1 : -1);
+        }
+        if(e.type === 'pointercancel'){ t = Math.round(pd); }
+        to(t, true);
+      };
+      host.addEventListener('pointerup', end);
+      host.addEventListener('pointercancel', end);
+      host.addEventListener('click', function(e){
+        if(moved){ e.preventDefault(); e.stopPropagation(); moved = false; }
+      }, true);
+    }
+    return {
+      step: function(d){ if(N > 1){ to(tgt + d); } },
+      jump: function(k){
+        var c = mod(tgt, N) % n, d = mod(k - c, n);
+        if(d > n / 2){ d -= n; }
+        to(tgt + d);
+      },
+      cur: function(){ return mod(tgt, N) % n; },
+      el: function(){ return els[mod(tgt, N)]; }
+    };
+  }
+  /* Hero figure: crosshair lines and a coordinate readout follow the cursor, and the photo leans a little.
+     Back on Dec 16 at Amil's ask (it went in the Dec 14 cleanup). Mouse only; touch just drags the ring. */
+  function crosshair(fig){
+    var ph = fig && fig.querySelector('.ph');
+    if(!ph || CALM || !FINE){ return; }
+    var ch = document.createElement('div'); ch.className = 'xh'; ch.setAttribute('aria-hidden', 'true');
+    ch.innerHTML = '<i class="xv"></i><i class="xhz"></i><b class="m"></b>';
+    ph.appendChild(ch);
+    var lab = ch.querySelector('b');
+    ph.addEventListener('pointermove', function(e){
+      var r = ph.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      ch.style.setProperty('--x', x + 'px'); ch.style.setProperty('--y', y + 'px');
+      ph.style.setProperty('--px', ((x / r.width - .5) * -10).toFixed(2) + 'px');
+      ph.style.setProperty('--py', ((y / r.height - .5) * -10).toFixed(2) + 'px');
+      lab.textContent = 'X ' + pad(Math.round(x / r.width * 99)) + '  Y ' + pad(Math.round(y / r.height * 99));
+      lab.classList.toggle('flip', x > r.width - 120);
+      lab.classList.toggle('up', y > r.height - 40);
+    });
+    ph.addEventListener('pointerenter', function(){ ch.classList.add('on'); });
+    ph.addEventListener('pointerleave', function(){
+      ch.classList.remove('on'); ph.style.removeProperty('--px'); ph.style.removeProperty('--py');
+    });
+  }
   var LOAD_FAIL = '<p class="empty">Projects load from projects.json. View this page over http, not by opening the file.</p>';
   var page = document.body.getAttribute('data-page');
 
@@ -175,6 +298,8 @@
           '<p>' + esc(p.brief || short(p.summary, 130)) + '</p>' +
           '<div class="fact">' + (f ? '<b>' + esc(f.value) + '</b><span>' + esc(f.label) + '</span>' : '') + '</div></a>';
       }).join('') || '<p class="empty">Nothing matches that filter. <a href="index.html#work">Show everything</a>.</p>';
+      /* the cards rise in, a few at a time, each time the list draws (motion.js, Dec 16) */
+      if(window.Motion){ host.classList.remove('m-arrive'); void host.offsetWidth; window.Motion.arrive(host); }
       if(count){ count.textContent = (shown === list.length ? list.length : shown + ' of ' + list.length) + ' projects'; }
       if(bar){
         var btn = function(label, value, n){
@@ -203,7 +328,7 @@
     }
   }
 
-  /* Featured figure: the lead photo of each featured project, cross-faded every 6 seconds.
+  /* Featured figure: the lead photo of each featured project on a looping ring you can drag, moving on every 6 seconds.
      Pauses on hover, on keyboard focus, when the tab is hidden, or with the pause button.
      Starts paused for reduced motion. */
   function heroRotate(list){
@@ -217,20 +342,24 @@
     var ph = fig.querySelector('.ph'), cap = document.getElementById('figcap'),
         meta = document.getElementById('figmeta'), ticks = fig.querySelector('.ticks'),
         pbtn = document.getElementById('figpause');
-    ph.innerHTML = picks.map(function(p, k){
+    var rg = ring(ph, picks.map(function(p){
       var im = firstImage(p);
-      return '<img src="' + esc(im.src) + '" alt="' + esc(im.alt) + '"' + (k ? ' loading="lazy"' : ' class="on"') + ' draggable="false">';
-    }).join('');
-    var imgs = ph.querySelectorAll('img');
+      return '<img src="' + esc(im.src) + '" alt="' + esc(im.alt) + '" draggable="false">';
+    }), function(k){ render(k); });
     ticks.innerHTML = picks.map(function(){ return '<i></i>'; }).join('');
     var bars = ticks.querySelectorAll('i');
     var idx = 0, timer = null, userPaused = CALM, hover = false;
 
     function show(i){
-      idx = (i + picks.length) % picks.length;
+      var k = (i + picks.length) % picks.length;
+      if(k === idx){ render(k); }
+      else if(i === idx + 1 || i === idx - 1){ rg.step(i - idx); }
+      else { rg.jump(k); }
+    }
+    function render(k){
+      idx = k;
       var p = picks[idx], r = roleParts(p);
-      imgs.forEach(function(im, k){ im.classList.toggle('on', k === idx); });
-      bars.forEach(function(b, k){ b.classList.remove('on'); b.classList.toggle('done', k < idx); });
+      bars.forEach(function(b, j){ b.classList.remove('on'); b.classList.toggle('done', j < idx); });
       void ticks.offsetWidth;            // restart the progress animation
       bars[idx].classList.add('on');
       ph.href = pageURL(p);
@@ -253,7 +382,7 @@
     document.addEventListener('visibilitychange', function(){ if(document.hidden){ schedule(); } else { show(idx); } });
     document.getElementById('figprev').addEventListener('click', function(){ show(idx - 1); });
     document.getElementById('fignext').addEventListener('click', function(){ show(idx + 1); });
-    swipe(ph, function(){ show(idx - 1); }, function(){ show(idx + 1); });
+    crosshair(fig);
     function syncPause(){
       pbtn.textContent = userPaused ? '▶' : '❚❚';
       pbtn.setAttribute('aria-label', userPaused ? 'Play slideshow' : 'Pause slideshow');
@@ -261,7 +390,7 @@
     }
     pbtn.addEventListener('click', function(){ userPaused = !userPaused; syncPause(); schedule(); });
     syncPause();
-    show(0);
+    render(0);
   }
 
   /* =================== project page =================== */
@@ -341,18 +470,14 @@
 
     if(!slides.length){ return; }
     var stage = document.getElementById('stage'), strip = document.getElementById('strip'), cur = 0;
-    var els = slides.map(function(m){
-      var d = document.createElement('div');
-      d.innerHTML = m.type === 'video'
+    var rg = ring(stage, slides.map(function(m){
+      return m.type === 'video'
         ? '<video controls playsinline preload="metadata"' + (m.poster ? ' poster="' + esc(m.poster) + '"' : '') +
           '><source src="' + esc(m.src) + '" type="video/mp4">Your browser cannot play this video.</video>'
         : '<img src="' + esc(m.src) + '" alt="' + esc(m.alt) + '" draggable="false"><button type="button" class="open" aria-label="View larger"></button>';
-      return d;
-    });
-    function show(k){
-      var v = stage.querySelector('video'); if(v && !v.paused){ v.pause(); }
-      cur = (k + slides.length) % slides.length;
-      stage.replaceChildren(els[cur]);
+    }), function(k){ render(k); });
+    function render(k){
+      cur = k;
       document.getElementById('gcap').textContent = slides[cur].alt;
       document.getElementById('gnum').textContent = (cur + 1) + ' / ' + slides.length;
       if(strip){ strip.querySelectorAll('button').forEach(function(b){
@@ -361,17 +486,17 @@
         if(on && strip.scrollWidth > strip.clientWidth){ strip.scrollLeft = b.offsetLeft - strip.clientWidth / 2 + b.clientWidth / 2; }
       }); }
     }
-    show(0);
+    function show(k){ k = (k + slides.length) % slides.length; if(k === cur){ render(k); } else { rg.jump(k); } }
+    render(0);
     if(strip){ strip.addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ show(+b.getAttribute('data-i')); } }); }
     var gp = document.getElementById('gprev'), gn = document.getElementById('gnext');
-    if(gp){ gp.addEventListener('click', function(){ show(cur - 1); }); }
-    if(gn){ gn.addEventListener('click', function(){ show(cur + 1); }); }
-    if(slides.length > 1){ swipe(stage, function(){ show(cur - 1); }, function(){ show(cur + 1); }); }
+    if(gp){ gp.addEventListener('click', function(){ rg.step(-1); }); }
+    if(gn){ gn.addEventListener('click', function(){ rg.step(1); }); }
     document.addEventListener('keydown', function(e){
       if(slides.length < 2 || lb.classList.contains('on')){ return; }
       if(/^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(e.target.tagName || '')){ return; }
-      if(e.key === 'ArrowLeft'){ show(cur - 1); }
-      if(e.key === 'ArrowRight'){ show(cur + 1); }
+      if(e.key === 'ArrowLeft'){ rg.step(-1); }
+      if(e.key === 'ArrowRight'){ rg.step(1); }
     });
     stage.addEventListener('click', function(e){
       if(e.target.closest('.open')){ lbOpen(slides.filter(function(m){ return m.type === 'image'; }), slides[cur].src); }

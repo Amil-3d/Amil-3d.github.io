@@ -30,8 +30,8 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 
 ## Card options
 
-- **Featured** — the project's first photo joins the figure at the top of the home page (it cross-fades every
-  6 seconds, pauses on hover, and has previous, pause and next buttons). Three to five of these reads well.
+- **Featured** — the project's first photo joins the figure at the top of the home page (it slides along a
+  ring you can drag, moves on every 6 seconds, pauses on hover, and has previous, pause and next buttons). Three to five of these reads well.
 - **Card size: Small** — kept in the data but not used by the current design.
 - Each project's page lives at `project.html?p=<title in lowercase, dashes for spaces>`, so renaming a project changes its address.
 

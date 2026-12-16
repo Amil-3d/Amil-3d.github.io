@@ -79,7 +79,7 @@ html[data-look="clean"] .hero .l{padding-left:var(--s5)}
 :root[data-look="clean"][data-theme="light"]{--accent-2:#a3218c;--accent-2-soft:rgba(163,33,140,.08);--accent-2-line:rgba(163,33,140,.35)}
 
 /* the chip, sub tab or filter that's on */
-html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt .tagf){
+html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt button[aria-pressed="true"],.flt .tagf){
   background:var(--accent-2-soft);border-color:var(--accent-2-line);color:var(--accent-2)}
 /* the top card: a faint wash from one corner */
 html[data-look="clean"][data-third="on"] :is(.pu-card.pu-hero,.hero .fig){

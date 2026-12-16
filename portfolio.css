@@ -440,7 +440,8 @@ h1{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05}
 #lb .close{right:16px;top:16px}
 
 /* drag or swipe sideways to move through photos */
-.drag{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.drag{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.drag.dragging,.drag.dragging *{cursor:grabbing!important}
 .drag img{-webkit-user-drag:none}
 
 @media (prefers-reduced-motion: reduce){
@@ -465,3 +466,28 @@ h1{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05}
   .row,.kf,.proj,.did li,.spec tr{break-inside:avoid}
   a{text-decoration:none}
 }
+
+/* ---------- the photo ring and the crosshair (back Dec 16) ----------
+   The home figure and each project's gallery are one looping strip of photos: drag pulls the next one in beside
+   the current one, in either direction, for ever, and a flick moves one on. On the home figure, crosshair lines
+   and an X/Y readout follow the mouse and the photo leans a little toward it. */
+.ringhost{perspective:1400px;overflow:hidden}
+.ringhost .sl{position:absolute;inset:0;will-change:transform;backface-visibility:hidden}
+.ringhost .sl img,.ringhost .sl video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig .ph.ringhost .sl img{opacity:1;object-fit:cover;transition:translate .4s var(--ease);translate:var(--px,0) var(--py,0);scale:1.03}
+.stage.ringhost .sl img,.stage.ringhost .sl video{object-fit:contain;background:var(--surface)}
+.ringhost.dragging .sl img{translate:none}
+.ringhost.dragging .xh{opacity:0}
+.fig .ph.drag{cursor:crosshair}
+.xh{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
+.xh.on{opacity:1}
+.xh i{position:absolute;background:var(--accent);opacity:.7}
+.xh .xv{top:0;bottom:0;width:1px;left:var(--x,50%)}
+.xh .xhz{left:0;right:0;height:1px;top:var(--y,50%)}
+.xh b{position:absolute;left:var(--x,50%);top:var(--y,50%);margin:8px 0 0 10px;padding:3px 7px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:10px;white-space:pre;border-radius:4px}
+.xh b.flip{transform:translateX(calc(-100% - 20px))}
+.xh b.up{margin-top:-28px}
+html[data-look="clean"] .xh b{border-radius:999px;padding:3px 9px}
+html[data-look="clean"] .ringhost{border-radius:var(--radius)}
+@media(prefers-reduced-motion:reduce){.fig .ph.ringhost .sl img{translate:none;scale:1}}
+@media print{.xh{display:none!important}}
