@@ -8,7 +8,10 @@
    frame), so a portal opens beside the panel in its own window, or in a new tab.
    Like the rest of the panel it holds no data: everything is read from the bot (/panel/internships), every change
    is a press of an internships button, so it lands in the log, and every name and note is put on the page as text.
-   Everything here is copy only: nothing fills in, submits or sends an application. */
+   Everything here is copy only: nothing fills in, submits or sends an application.
+   Sorting (Amil, Dec 17: "Make it sort by due date too, and sort it by how much I'd like it"): by due date (the bot's
+   default), by how much he'd like it (stars he can set, or the bot's guess from the field) or by tier. The bot keeps
+   one internship on his to-do list, the top one (Amil, Dec 17); the To-do card shows which and lets him switch it. */
 (function(){
   var P = window.Panel, el = P.el;
   var EDITABLE = [['company', 'Company', 60], ['role', 'Role or program', 90], ['field', 'Field', 60],
@@ -25,6 +28,26 @@
     return true;
   }
   function day(text){ return text ? P.when(text) : ''; }
+  var SORT_NAMES = { due: 'Due date', like: "I'd like it", tier: 'Tier' };
+  function dueText(r){ return r.deadline ? 'due ' + day(r.deadline) : ''; }
+  function stars(s, r, parent){
+    /* 1 to 5 stars: a tap sets his own, a tap on his own number puts the bot's guess back */
+    var box = el('div', 'p-stars');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'How much you would like it: ' + r.interest + ' of 5' + (r.interest_mine ? ', set by you' : ', a guess from the field'));
+    for(var n = 1; n <= 5; n++){
+      (function(n){
+        var b = P.button(box, n <= r.interest ? '★' : '☆', 'quiet p-star' + (n <= r.interest ? ' on' : ''), function(btn){
+          var back = r.interest_mine && n === r.interest;
+          change(s, 'internships_edit', { id: r.id, interest: back ? 0 : n }, btn, back ? 'Back to the bot\'s guess.' : n + ' of 5 for ' + r.company + '.');
+        });
+        b.setAttribute('aria-label', n + ' of 5');
+        b.setAttribute('aria-pressed', n <= r.interest ? 'true' : 'false');
+      })(n);
+    }
+    box.appendChild(el('span', 'p-row-meta p-stars-note', r.interest_mine ? 'yours' : 'guess'));
+    parent.appendChild(box);
+  }
   function kind(status){
     return status === 'Offer' ? 'ok' : status === 'Not moving forward' || status === 'Withdrawn' ? 'bad' : '';
   }
@@ -92,6 +115,41 @@
     } else if(d.next_follow_up){
       c.appendChild(el('p', 'p-row-meta', 'Next follow-up: ' + d.next_follow_up.company + ' on ' + day(d.next_follow_up.day)));
     }
+  }
+
+  /* ---------- the one on his to-do list ---------- */
+  function todoCard(s){
+    var d = s.data, t = d.todo || {};
+    if(!d.sorts){ return; }
+    var c = P.card(s.root, 'On your to-do list');
+    var top = d.rows.filter(function(r){ return r.id === d.top; })[0];
+    if(!t.on){ c.appendChild(el('p', 'p-note', 'Off. No internship is put on your to-do list.')); }
+    else if(!top){ c.appendChild(el('p', 'p-empty', 'Nothing left to apply to, so nothing is on your list.')); }
+    else {
+      var line = el('p', 'p-big p-todo-line', t.wanted || top.company);
+      c.appendChild(line);
+      c.appendChild(el('p', 'p-row-meta', t.problem ? 'It could not be written to your to-do list: ' + t.problem :
+        t.text === t.wanted && t.checked ? 'On today\'s list (checked ' + P.when(t.checked) + '). Check it off there when you apply and the next one takes its place.' :
+        'It goes on today\'s list within 10 minutes.'));
+      var a0 = el('div', 'p-actions');
+      P.button(a0, 'Open card', 'quiet', function(){ show(s, top.id); });
+      c.appendChild(a0);
+    }
+    var picks = el('div', 'p-chips');
+    picks.appendChild(el('span', 'p-label', 'Which one'));
+    [['target', 'Soonest-due target'], ['sort', 'Top of my sort']].forEach(function(o){
+      var b = P.button(picks, o[1], 'p-chip', function(btn){
+        if(t.pick === o[0] && t.on){ return; }
+        P.press('internships_todo', { pick: o[0], on: true }, btn).then(function(r){ if(told(r, 'Changed.')){ load(s); } }).catch(function(){});
+      });
+      b.setAttribute('aria-pressed', t.on && t.pick === o[0] ? 'true' : 'false');
+    });
+    c.appendChild(picks);
+    var a = el('div', 'p-actions');
+    P.button(a, t.on ? 'Turn off' : 'Turn on', 'quiet', function(btn){
+      P.press('internships_todo', { on: !t.on }, btn).then(function(r){ if(told(r, t.on ? 'Off. The item comes off your list.' : 'On.')){ load(s); } }).catch(function(){});
+    });
+    c.appendChild(a);
   }
 
   /* ---------- the workspaces ---------- */
@@ -197,9 +255,13 @@
     if(r.open === 'open'){ P.pill(pills, 'Open now', 'ok'); }
     if(r.open === 'closed'){ P.pill(pills, 'Closed', 'bad'); }
     if(r.due){ P.pill(pills, 'Follow-up due', 'bad'); }
+    if(r.summer_words){ P.pill(pills, r.summer_words, r.summer === 'yes' ? 'ok' : r.summer === 'no' || r.summer === 'ineligible' ? 'bad' : ''); }
+    if(r.on_todo){ P.pill(pills, 'On your to-do list', 'ok'); }
     card.appendChild(pills);
+    stars(s, r, card);
 
     var facts = el('dl', 'p-job-facts');
+    fact(facts, 'Due', r.deadline ? day(r.deadline) : '');
     fact(facts, 'When', r.when);
     fact(facts, 'Freshmen', r.freshman);
     fact(facts, 'Pay', r.pay);
@@ -275,6 +337,12 @@
     }
     choose('status', 'Status', s.data.statuses);
     choose('tier', 'Tier', s.data.tiers);
+    field('deadline', 'Due date', 10, 'date');
+    box.appendChild(el('label', 'p-label', 'Summer 2027'));
+    var summer = el('select', 'p-input');
+    Object.keys(s.data.summers || {}).forEach(function(k){ var op = el('option', '', s.data.summers[k]); op.value = k; summer.appendChild(op); });
+    summer.value = r.summer || '';
+    box.appendChild(summer);
     field('applied', 'Date applied', 10, 'date');
     field('follow_up', 'Follow-up date', 10, 'date');
     EDITABLE.forEach(function(f){ field(f[0], f[1], f[2]); });
@@ -289,6 +357,9 @@
     P.button(a, 'Save', 'main', function(b){
       var args = { id: r.id, interviewed: cb.checked };
       Object.keys(inputs).forEach(function(k){ args[k] = inputs[k].value; });
+      /* a due date or Summer 2027 mark is sent only when he changed it, so the bot's own stays the bot's */
+      if(args.deadline === (r.deadline || '')){ delete args.deadline; }
+      if(summer.value !== (r.summer || '')){ args.summer = summer.value; }
       change(s, 'internships_edit', args, b, 'Saved.');
     });
     P.button(a, 'Close', 'quiet', function(){ s.open = null; draw(s); });
@@ -303,11 +374,12 @@
     var list = P.rows(holder);
     shown.forEach(function(r){
       var sub = [r.role, r.place].filter(Boolean).join(' · ');
-      var meta = [r.tier, r.applied ? 'Applied ' + day(r.applied) : r.when, r.follow_up ? 'follow up ' + day(r.follow_up) : ''].filter(Boolean).join(' · ');
+      var meta = [r.tier, '★'.repeat(r.interest || 0), r.applied ? 'Applied ' + day(r.applied) : dueText(r) || r.when, r.follow_up ? 'follow up ' + day(r.follow_up) : ''].filter(Boolean).join(' · ');
       var li = P.row(list, r.company, '', sub, meta);
       var top = li.querySelector('.p-row-top');
       P.pill(top, r.status, kind(r.status));
       if(r.due){ P.pill(top, 'Follow-up due', 'bad'); }
+      if(r.on_todo){ P.pill(top, 'To-do', 'ok'); }
       var a = el('div', 'p-actions');
       P.button(a, 'Open card', 'quiet', function(){ show(s, r.id); });
       li.appendChild(a);
@@ -316,8 +388,22 @@
 
   function trackerCard(s){
     var d = s.data, c = P.card(s.root, 'Internships');
-    c.appendChild(el('p', 'p-note', 'Target first, then Reach, then Safety. Swipe or use the arrows. Career sites can\'t be shown inside the panel, so a portal opens in its own window beside it or in a new tab.'));
-    var tiers = el('div', 'p-chips');
+    c.appendChild(el('p', 'p-note', 'Swipe or use the arrows. Career sites can\'t be shown inside the panel, so a portal opens in its own window beside it or in a new tab.'));
+    var sorts = el('div', 'p-chips p-job-sorts');
+    sorts.setAttribute('aria-label', 'Sort');
+    sorts.appendChild(el('span', 'p-label', 'Sort'));
+    (d.sorts || []).forEach(function(how){
+      var b = P.button(sorts, SORT_NAMES[how] || how, 'p-chip', function(btn){
+        if(d.sort === how){ return; }
+        P.press('internships_sort', { sort: how }, btn).then(function(r){ if(told(r)){ s.at = null; load(s); } }).catch(function(){});
+      });
+      b.setAttribute('aria-pressed', d.sort === how ? 'true' : 'false');
+    });
+    c.appendChild(sorts);
+    c.appendChild(el('p', 'p-row-meta', d.sort === 'like' ? 'The ones you\'d like most first, then the soonest due.' :
+      d.sort === 'tier' ? 'Target first, then Reach, then Safety.' :
+      'Soonest due first, then the ones open with no date, then the rest. Applied and finished ones go last.'));
+    var tiers = el('div', 'p-chips p-job-status');
     ['All'].concat(d.tiers).forEach(function(name){
       var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return (r.tier || 'Reach') === name; }).length;
       var b = P.button(tiers, name + ' ' + n, 'p-chip', function(){ s.tier = name; s.at = null; draw(s); });
@@ -528,6 +614,7 @@
     if(!s.data.on){ s.root.appendChild(el('p', 'p-empty', 'Internships are switched off on the bot.')); return; }
     if(!s.data.tiers){ s.root.appendChild(el('p', 'p-empty', 'The bot hasn\'t been updated for tiers yet.')); return; }
     countCard(s);
+    todoCard(s);
     trackerCard(s);
     answersCard(s);
     materialsCard(s);

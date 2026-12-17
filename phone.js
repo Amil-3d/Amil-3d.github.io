@@ -1206,12 +1206,30 @@
      Safety. Each card is a workspace: the portal (a new tab, since career sites can't be shown inside another page),
      what it pays and needs, quick actions, his materials from Misc, a "why this company" draft and ready answers to
      copy, and a button that asks for answers tailored to that posting. Everything is copy only: nothing is filled in
-     or submitted anywhere. The same buttons as the full panel's Internships tab, so each press is in the log. */
+     or submitted anywhere. The same buttons as the full panel's Internships tab, so each press is in the log.
+     Sorted by due date, by how much he'd like it (stars) or by tier (Amil, Dec 17), with the one the bot keeps on his
+     to-do list shown at the top. */
   var jobState = { tier: 'All', filter: 'All', find: '', at: null };
   var JOB_FIELDS = [['company', 'Company', 60], ['role', 'Role or program', 90], ['field', 'Field', 60],
                     ['place', 'Location', 60], ['freshman', 'Freshman friendly?', 80], ['when', 'When to apply', 60],
                     ['where', 'Where to apply', 30], ['pay', 'Pay', 40], ['needs', 'What it needs', 160],
                     ['contact', 'Contact or referral', 120]];
+  var JOB_SORTS = { due: 'Due date', like: "I'd like it", tier: 'Tier' };
+  function jobStars(c, r){
+    /* 1 to 5 stars: a tap sets his own, a tap on his own number puts the bot's guess back */
+    var box = add(c, el('div', 'job-stars')).lastChild;
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'How much you would like it: ' + r.interest + ' of 5' + (r.interest_mine ? ', set by you' : ', a guess from the field'));
+    [1, 2, 3, 4, 5].forEach(function(n){
+      var b = button(box, n <= r.interest ? '★' : '☆', 'quiet job-star' + (n <= r.interest ? ' on' : ''), function(btn){
+        var back = r.interest_mine && n === r.interest;
+        jobAct({ id: r.id, interest: back ? 0 : n }, btn, back ? 'Back to the bot\'s guess.' : n + ' of 5 for ' + r.company + '.');
+      });
+      b.setAttribute('aria-label', n + ' of 5');
+      b.setAttribute('aria-pressed', n <= r.interest ? 'true' : 'false');
+    });
+    box.appendChild(el('span', 'meta', r.interest_mine ? 'yours' : 'guess'));
+  }
   function jobKind(status){ return status === 'Offer' ? 'ok' : status === 'Not moving forward' || status === 'Withdrawn' ? 'bad' : ''; }
   function laterDay(days){
     var d = new Date(); d.setDate(d.getDate() + days);
@@ -1281,8 +1299,11 @@
     if(r.open === 'open'){ pills.appendChild(el('span', 'pill ok', 'Open now')); }
     if(r.open === 'closed'){ pills.appendChild(el('span', 'pill bad', 'Closed')); }
     if(r.due){ pills.appendChild(el('span', 'pill bad', 'Follow-up due')); }
+    if(r.summer_words){ pills.appendChild(el('span', 'pill ' + (r.summer === 'yes' ? 'ok' : r.summer === 'no' || r.summer === 'ineligible' ? 'bad' : ''), r.summer_words)); }
+    if(r.on_todo){ pills.appendChild(el('span', 'pill ok', 'On your to-do list')); }
+    if(r.interest){ jobStars(c, r); }
     var facts = add(c, el('dl', 'job-facts')).lastChild;
-    [['When', r.when], ['Freshmen', r.freshman], ['Pay', r.pay], ['Needs', r.needs], ['Contact', r.contact],
+    [['Due', r.deadline ? dayText(r.deadline) : ''], ['When', r.when], ['Freshmen', r.freshman], ['Pay', r.pay], ['Needs', r.needs], ['Contact', r.contact],
      ['Applied', r.applied ? dayText(r.applied) : ''], ['Follow up', r.follow_up ? dayText(r.follow_up) : '']].forEach(function(f){
       if(!f[1]){ return; }
       facts.appendChild(el('dt', '', f[0])); facts.appendChild(el('dd', '', f[1]));
@@ -1366,6 +1387,11 @@
       }
       choose('status', 'Status', d.statuses);
       choose('tier', 'Tier', d.tiers || []);
+      field('deadline', 'Due date', 10, 'date');
+      var sw = add(body, add(el('label', 'field'), el('span', 'label', 'Summer 2027'))).lastChild, summer = el('select', 'input');
+      Object.keys(d.summers || {}).forEach(function(k){ var op = el('option', '', d.summers[k]); op.value = k; summer.appendChild(op); });
+      summer.value = r.summer || '';
+      sw.appendChild(summer);
       field('applied', 'Date applied', 10, 'date');
       field('follow_up', 'Follow-up date', 10, 'date');
       area('notes', 'Notes', 600);
@@ -1386,6 +1412,9 @@
       button(a, 'Save', 'main', function(b){
         var args = { id: r.id, interviewed: cb.checked };
         Object.keys(inputs).forEach(function(k){ args[k] = inputs[k].value; });
+        /* a due date or Summer 2027 mark is sent only when he changed it, so the bot's own stays the bot's */
+        if(args.deadline === (r.deadline || '')){ delete args.deadline; }
+        if(summer.value !== (r.summer || '')){ args.summer = summer.value; }
         press('internships_edit', args, b).then(function(x){ if(told(x)){ me.close(); jobState.at = r.id; render(); toast('Saved.'); } }).catch(function(){});
       });
       button(a, 'Cancel', 'quiet', function(){ me.close(); });
@@ -1446,11 +1475,37 @@
       } else if(d.next_follow_up){
         top.appendChild(el('p', 'meta', 'Next follow-up: ' + d.next_follow_up.company + ' on ' + dayText(d.next_follow_up.day)));
       }
+      /* the one the bot keeps on his to-do list */
+      if(d.todo && d.sorts){
+        var t = d.todo, first = rows.filter(function(r){ return r.id === d.top; })[0];
+        var oc = card(root, 'On your to-do list', t.on ? 'Turn off' : 'Turn on', function(){
+          press('internships_todo', { on: !t.on }, null).then(function(x){ if(told(x)){ render(); toast(t.on ? 'Off. It comes off your list.' : 'On.'); } }).catch(function(){});
+        });
+        if(!t.on){ oc.appendChild(el('p', 'note', 'Off. No internship is put on your to-do list.')); }
+        else if(!first){ oc.appendChild(el('p', 'empty', 'Nothing left to apply to.')); }
+        else {
+          var ob = el('button', 'item job-todo');
+          ob.type = 'button';
+          ob.addEventListener('click', function(){ jobState.tier = 'All'; jobState.filter = 'All'; jobState.find = ''; jobState.at = first.id; render(); });
+          add(oc, add(el('ul', 'list'), add(el('li'), add(ob, add(el('div', 'item-main'), el('div', 'item-title', t.wanted || first.company),
+            el('div', 'item-sub', t.problem ? 'Could not be written to your list: ' + t.problem :
+              t.text === t.wanted && t.checked ? 'On today\'s list. Check it off there when you apply.' : 'Goes on today\'s list within 10 minutes.'))))));
+        }
+        chips(oc, [['target', 'Soonest-due target'], ['sort', 'Top of my sort']], t.on ? t.pick : '', function(v, b, row){
+          press('internships_todo', { pick: v, on: true }, b).then(function(x){ if(told(x)){ press1(row, b); render(); toast('Changed.'); } }).catch(function(){});
+        }, 'inset job-chips');
+      }
       /* the cards */
       if(tiers.indexOf(jobState.tier) < 0){ jobState.tier = 'All'; }
       var statuses = ['All'].concat((d.statuses || []).filter(function(s){ return rows.some(function(r){ return r.status === s; }); }));
       if(statuses.indexOf(jobState.filter) < 0){ jobState.filter = 'All'; }
       var tc = card(root, 'Internships · ' + rows.length);
+      if(d.sorts){
+        chips(tc, d.sorts.map(function(h){ return [h, 'Sort: ' + (JOB_SORTS[h] || h)]; }), d.sort, function(h, b, row){
+          if(h === d.sort){ return; }
+          press('internships_sort', { sort: h }, b).then(function(x){ if(told(x)){ jobState.at = null; press1(row, b); render(); } }).catch(function(){});
+        }, 'inset job-chips');
+      }
       chips(tc, ['All'].concat(tiers).map(function(t){
         var n = t === 'All' ? rows.length : rows.filter(function(r){ return (r.tier || 'Reach') === t; }).length;
         return [t, t + ' ' + n];

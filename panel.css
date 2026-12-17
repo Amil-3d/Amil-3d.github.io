@@ -688,4 +688,12 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .p-job-more{margin-top:10px;border-top:1px solid var(--p-line);padding-top:10px}
 .p-job-more summary{cursor:pointer;color:var(--p-ink-2);font-size:var(--p-fs-3);min-height:32px;display:flex;align-items:center}
 .p-job-notes{color:var(--p-ink-3);font-size:var(--p-fs-2);margin:10px 0 0;white-space:pre-wrap}
+/* sorting, the stars and the to-do card (Amil, Dec 17) */
+.p-job-sorts{align-items:center;margin-top:4px}
+.p-job-sorts .p-label,.p-card .p-chips > .p-label{margin:0 4px 0 0}
+.p-stars{display:flex;align-items:center;gap:2px;margin:0 0 10px}
+.p-btn.p-star{min-width:32px;min-height:32px;padding:0 4px;font-size:18px;line-height:1;color:var(--p-ink-3);border-color:transparent;background:none}
+.p-btn.p-star.on{color:var(--p-accent-ink)}
+.p-stars-note{margin:0 0 0 6px}
+.p-todo-line{font-size:18px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion: reduce){ .p-deck{scroll-behavior:auto} }
