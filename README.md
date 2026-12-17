@@ -70,7 +70,7 @@ tabs under a page header that stays at the top. A button's result shows in that 
 | Now | the Now view (`now`) |
 | Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`). The morning report is only texted; the old `#assistant/morning` opens Day. |
 | Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`: the form only when the Claude app task is connected, otherwise "Not connected."). Its count is the drafts waiting on a yes. |
-| Study | Schedule (`study/plan`), Library, Pinned, Archive (`study/...`), Notes (`notes`) |
+| Productivity | Schedule (`study/plan`), Internships (`internships`), Library, Pinned, Archive (`study/...`), Notes (`notes`). The area's id is still `study`, so old addresses work |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |
 | Ideas & files | Ideas (`ideas`), Files (`misc`) |
 | Settings | Switches (`assistant/switches`), Check-ins (`inside/why`), Logins (`inside/logins`), Memory, Recipes, Skills (`brain/...`), Log (`log`), System (`system`) |
@@ -140,7 +140,13 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
-- `panel-study.js` is the Study area: Schedule (tests by class, study days, your own timelines, and a "make a workbook"
+- `panel-internships.js` is Productivity's Internships tab: his whole summer internship tracker (every company or program
+  with its odds, role, place, when to apply, status, applied and follow-up dates, contact, notes and link), the count
+  toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break
+  ("I applied" counts one), and a form to add one. Rows are read from the bot (`/panel/internships`) and changed with
+  the `internships_add`, `internships_edit` and `internships_remove` buttons; nothing about them is kept in this repo.
+  The phone keeps the tab label Study, which fits its tab bar.
+- `panel-study.js` is the study part of the Productivity area (the area's id is still `study`): Schedule (tests by class, study days, your own timelines, and a "make a workbook"
   box on each test when the Claude app task is connected), Library (laid out like a notebook:
   classes down the side, tests across the top, and in the middle the workbooks and mock tests in Open, New and Complete
   blocks (from the progress the bot keeps: never opened is new, every question done is complete), then card sets; a row of
