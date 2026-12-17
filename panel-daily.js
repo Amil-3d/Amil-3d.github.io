@@ -332,14 +332,12 @@
       c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
       /* how the site looks on this device: kept by look.js, the same choice as the phone app and the portfolio
-         (it was dropped by mistake in the Dec 16 cleanup; Amil wants the magenta switch back) */
+         (the third color, magenta, was taken out for good on Dec 17, Amil: "just remove the magenta feature") */
       if(window.Look){
         c = P.card(body, 'Look');
         var looks = P.rows(c);
         switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
                   function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
-        switchRow(looks, 'Magenta', 'A touch of magenta beside the green in the Clean look. Off is green, black and white.', window.Look.third(), 'Magenta',
-                  function(on){ window.Look.setThird(on); showSwitches(); });
       }
 
       if(w.zone){

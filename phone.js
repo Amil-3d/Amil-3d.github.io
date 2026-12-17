@@ -855,19 +855,6 @@
         toast(window.Look.name() + ' look on, here and on your other pages.');
       }, window.Look.name());
     }
-    /* the Clean look's third color, magenta, on or off (Dec 16) */
-    if(window.Look){
-      var thirdOn = window.Look.third(), th = el('button', 'switch');
-      th.type = 'button'; th.setAttribute('role', 'switch'); th.setAttribute('aria-label', 'Magenta, a third color in the Clean look');
-      th.setAttribute('aria-checked', thirdOn ? 'true' : 'false');
-      th.addEventListener('click', function(){
-        thirdOn = window.Look.flipThird();
-        th.setAttribute('aria-checked', thirdOn ? 'true' : 'false');
-        toast(thirdOn ? 'Magenta is on' + (window.Look.get() === 'clean' ? '.' : ' for the Clean look.') : 'Back to green, black and white.');
-      });
-      add(m, add(el('li'), add(el('div', 'item'), icon('look', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Third color'),
-        el('div', 'item-sub', 'A touch of magenta beside the green in the Clean look')), th)));
-    }
     /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
     if(window.ScratchTools){
       var tableOn = window.ScratchTools.tableOn(), ts = el('button', 'switch');
