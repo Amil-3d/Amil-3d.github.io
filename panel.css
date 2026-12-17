@@ -291,6 +291,12 @@ a.p-pill{text-decoration:none}
 .p-typing{margin:6px 0}
 .p-chat-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 .p-chat-input{flex:1;min-width:0;min-height:52px;resize:vertical;line-height:1.4}
+/* Claude or Local, and a photo (Dec 17) */
+.p-chat-seg{margin-bottom:6px;max-width:360px}
+.p-chat-add{flex:none}
+.p-chat-chip{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--p-fs-2);color:var(--p-ink-2)}
+.p-btn.p-chat-x{min-height:28px;padding:0 8px;font-size:var(--p-fs-1)}
+.p-chat-photo{font-size:var(--p-fs-1);color:var(--p-ink-2);margin-bottom:4px}
 .p-rich{max-width:80ch}
 .p-rich>*{margin:0 0 10px}
 .p-rich>*:last-child{margin-bottom:0}

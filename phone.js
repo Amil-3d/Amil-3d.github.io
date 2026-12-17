@@ -31,6 +31,7 @@
     check: 'M5 12.5l4.5 4.5L19 7.5',
     money: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6',
     cards: 'M8 3h12v14H8zM4 7v14h12',
+    chat: 'M4 5h16v11H9l-5 4z',
     idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z',
     power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
     open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
@@ -196,8 +197,8 @@
   /* ---------- the router ---------- */
   /* Four tabs and More (Dec 15; Dec 17: "fold the notes into the productivity and make money a tab"). Productivity
      holds Study, Notes, scratch paper and Internships; Money is its own tab and still a row on Home. Mail, a new idea
-     and the switches are one tap into More, with the switch for scratch paper's periodic table. No chat on the phone:
-     texting does the same. */
+     and the switches are one tap into More, with the switch for scratch paper's periodic table. Chat (Dec 17) is one tap
+     into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting. */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
@@ -834,6 +835,7 @@
     m = add(root, el('ul', 'list menu')).lastChild;
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
+    item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
@@ -1644,6 +1646,110 @@
     });
     root.appendChild(el('p', 'meta', 'Arrange the board in the full panel.'));
     setTimeout(function(){ input.focus(); }, 250);
+  }, 'more');
+
+  /* ---------- Chat (Dec 17): Claude or Local (Mac), one photo per message ----------
+     The same presses as the full panel's chat box (chat_send, chat_clear) and the same rules: Claude is the default
+     each time the page opens and is the same as texting; Local is the small model on his Mac through the bot, with no
+     tools, and a yes there is not a yes. The photo is read as a file and sent as text; it is never shown as a picture. */
+  page('chat', 'Chat', 'more', function(root, alive){
+    var model = 'claude', photo = null, most = 15 * 1024 * 1024, shown = -1, timer = null;
+    var modelRow = chips(root, [['claude', 'Claude'], ['local', 'Local (Mac)']], model, function(v, b, row){ model = v; press1(row, b); note(); }, 'inset');
+    modelRow.hidden = true;
+    var about = add(root, el('p', 'meta')).lastChild;
+    var list = add(root, el('div', 'chat-list')).lastChild;
+    list.setAttribute('aria-live', 'polite');
+    var typing = add(root, el('p', 'meta', 'Thinking…')).lastChild;
+    typing.hidden = true;
+    var c = card(root);
+    var chip = add(c, el('div', 'chat-chip')).lastChild;
+    chip.hidden = true;
+    var input = add(c, el('textarea', 'input')).lastChild;
+    input.rows = 3; input.maxLength = 2000; input.setAttribute('aria-label', 'Message');
+    var pick = el('input');
+    pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true;
+    c.appendChild(pick);
+    var a = add(root, el('div', 'btns')).lastChild;
+    button(a, 'Photo', 'quiet', function(){ pick.click(); });
+    var go = button(a, 'Send', 'main wide', function(){ send(); });
+    var clearRow = add(root, el('div', 'btns')).lastChild;
+    twice(clearRow, 'Clear the chat', 'Tap again to clear', 'quiet wide', function(b){
+      press('chat_clear', {}, b).then(function(r){ if(told(r, 'Cleared.')){ shown = -1; draw([], false); } }).catch(function(){});
+    });
+    function note(){
+      about.textContent = model === 'local'
+        ? 'Local: the small model on your Mac. Free and private, but no tools: it can\'t text, send, look things up or change anything, and a yes here is not a yes.'
+        : 'Claude: the same as texting me. A yes here counts.';
+      input.placeholder = model === 'local' ? 'Message the Mac' : 'Message';
+      typing.textContent = model === 'local' ? 'Thinking on the Mac…' : 'Thinking…';
+    }
+    function showPhoto(){
+      chip.textContent = '';
+      chip.hidden = !photo;
+      if(!photo){ return; }
+      chip.appendChild(el('span', '', '📷 ' + (photo.name || 'Photo')));
+      button(chip, 'Remove', 'link', function(){ photo = null; pick.value = ''; showPhoto(); });
+    }
+    pick.addEventListener('change', function(){ photo = pick.files && pick.files[0] || null; showPhoto(); });
+    function draw(messages, busy){
+      if(messages.length !== shown){
+        list.textContent = '';
+        if(!messages.length){ list.appendChild(el('p', 'empty center', 'Nothing yet.')); }
+        messages.forEach(function(m){
+          var row = add(list, el('div', 'chat-msg ' + (m.who === 'you' ? 'you' : 'bot'))).lastChild;
+          var bubble = add(row, el('div', 'chat-bubble')).lastChild;
+          if(m.photo){ bubble.appendChild(el('div', 'chat-photo', '📷 Photo')); }
+          /* **bold** and `code` drawn as text pieces, never as HTML */
+          String(m.text || '').split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach(function(part){
+            if(/^\*\*[^*]+\*\*$/.test(part)){ bubble.appendChild(el('strong', '', part.slice(2, -2))); }
+            else if(/^`[^`]+`$/.test(part)){ bubble.appendChild(el('code', '', part.slice(1, -1))); }
+            else if(part){ bubble.appendChild(document.createTextNode(part)); }
+          });
+          row.appendChild(el('div', 'chat-at', (m.model === 'local' ? 'Local · ' : '') + when(m.at)));
+        });
+        shown = messages.length;
+        if(messages.length){ list.lastChild.scrollIntoView({ block: 'end' }); }
+      }
+      typing.hidden = !busy;
+      go.disabled = !!busy;
+      clearTimeout(timer);
+      if(busy){ timer = setTimeout(look, 2500); }
+    }
+    function look(){
+      if(!alive()){ return; }
+      ask('/panel/chat').then(function(r){
+        if(!alive()){ return; }
+        if(r.status !== 200){ unread(list); return; }
+        if(r.body.most_photo){ most = r.body.most_photo; }
+        modelRow.hidden = !r.body.local;
+        if(!r.body.local && model === 'local'){ model = 'claude'; press1(modelRow, modelRow.firstChild); note(); }
+        draw(r.body.messages, r.body.busy);
+      }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
+    }
+    function send(){
+      var text = input.value.trim();
+      if((!text && !photo) || go.disabled){ return; }
+      if(photo && photo.size > most){ toast('That photo is over 15 MB.', true); return; }
+      go.disabled = true;
+      var ready = !photo ? Promise.resolve('') : new Promise(function(done, fail){
+        var reader = new FileReader();
+        reader.onload = function(){ done(String(reader.result).replace(/^data:[^,]*,/, '')); };
+        reader.onerror = function(){ fail(new Error('unreadable')); };
+        reader.readAsDataURL(photo);
+      });
+      ready.then(function(data){
+        var args = { text: text, model: model };
+        if(data){ args.photo = data; }
+        return press('chat_send', args, go);
+      }).then(function(r){
+        if(!told(r)){ return; }
+        input.value = ''; photo = null; pick.value = ''; showPhoto();
+        draw(r.body.messages, true);
+      }).catch(function(e){ go.disabled = false; if(e && e.message === 'unreadable'){ toast('That photo could not be read.', true); } });
+    }
+    note();
+    look();
+    state.leave = function(){ clearTimeout(timer); };
   }, 'more');
 
   /* ---------- Pause and switches ---------- */
