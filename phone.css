@@ -199,6 +199,47 @@ textarea.input{resize:none;line-height:1.4}
 .pill.ok{border-color:var(--accent);color:var(--accent)}
 .pill.bad{border-color:var(--bad);color:var(--bad)}
 
+/* Internships (Productivity > Internships): a status pill and a due flag beside each company, the search under the chips */
+.job-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;max-width:45%}
+.job-side .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.job-find{margin-top:12px}
+.job-check{display:flex;align-items:center;gap:10px;min-height:var(--tap);font-size:var(--fs-md)}
+.job-check input{width:22px;height:22px;accent-color:var(--accent)}
+.job-more summary{min-height:var(--tap);display:flex;align-items:center;color:var(--accent);font-size:var(--fs-sm);cursor:pointer}
+.job-more .field{margin-bottom:12px}
+.btn.job-small{min-height:40px;padding:0 12px;font-size:var(--fs-sm);flex:none}
+.job-nav{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.btn.job-arrow{flex:none;min-width:var(--tap);font-size:var(--fs-lg);padding:0}
+.job-where{flex:1;min-width:0;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* one internship per card; swipe sideways between them */
+.job-deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;
+  margin:0 calc(-1 * var(--pad));padding:0 var(--pad) 4px;scroll-padding:0 var(--pad)}
+.job-deck::-webkit-scrollbar{display:none}
+.job-card{flex:0 0 100%;scroll-snap-align:start;min-width:0;border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;background:var(--bg);overflow-wrap:anywhere}
+.job-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.job-top .meta{margin:0}
+.job-tier{font-family:var(--mono);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;
+  border:1px solid var(--line);border-radius:999px;color:var(--ink-2)}
+.job-tier.target{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.job-tier.safety{color:var(--ink-3)}
+.job-name{font-size:var(--fs-lg);font-weight:600;margin:10px 0 2px}
+.job-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.job-facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 12px;font-size:var(--fs-sm)}
+.job-facts dt{font-family:var(--mono);font-size:var(--fs-xs);color:var(--ink-3);padding-top:2px}
+.job-facts dd{margin:0}
+.job-acts a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.job-files{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;border-top:1px solid var(--hair);padding-top:10px;margin-top:12px}
+.job-files .label{flex-basis:100%}
+.job-files .meta{margin:0}
+.job-help{border-top:1px solid var(--hair);padding-top:10px;margin-top:10px}
+.job-help .btn{width:100%}
+.job-copy{border:1px solid var(--hair);border-radius:var(--radius-sm);padding:10px 12px;margin-top:10px;background:var(--surface)}
+.job-copy-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.job-copy-text{margin:6px 0 0;white-space:pre-wrap;font-size:var(--fs-sm);line-height:1.5;-webkit-user-select:text;user-select:text}
+.job-card .job-more{border-top:1px solid var(--hair);margin-top:10px}
+.job-card > .note{margin-top:10px;color:var(--ink-3)}
+
 /* ---------- tracker ---------- */
 .slots{list-style:none;margin:6px 0 6px;padding:0}
 .slot{
@@ -444,3 +485,54 @@ html.side-strip .wb-full .wb-bar{padding-top:8px;padding-left:calc(8px + max(var
 /* 12: the row's more button is an SVG like every other icon */
 .row-more{display:flex;align-items:center;justify-content:center}
 .row-more svg{width:20px;height:20px;stroke-width:3.4;stroke-linecap:round}
+
+/* ---------- Home on one screen (Amil, Dec 17): short cards and tiles; phone.js fit() trims to-dos and tiles ---------- */
+.pg-home{gap:10px}
+.pg-home .card.tap .card-body{padding-top:10px;padding-bottom:10px}
+.hm-due:empty,.hm-news:empty,.hm-tiles:empty{display:none}
+.hm-due-line{display:flex;align-items:center;gap:14px}
+.hm-count{font-family:var(--mono);font-size:var(--fs-xl);font-weight:600;letter-spacing:-.03em;color:var(--accent);white-space:nowrap;min-width:84px}
+.hm-count.warn{color:var(--warn)}
+.hm-count.bad{color:var(--bad)}
+.hm-due-what{flex:1;min-width:0}
+.hm-due-title{font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-due-what .meta{margin-top:0;font-size:var(--fs-xs)}
+.hm-news-card{border-color:var(--accent)}
+.hm-news-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hm-dots{display:flex;gap:5px}
+.hm-dots i{width:6px;height:6px;border-radius:50%;background:var(--hair)}
+.hm-dots i.on{background:var(--accent)}
+.hm-news-title{margin-top:4px;font-weight:600;line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hm-news-title.in{animation:hm-in .45s var(--ease)}
+@keyframes hm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hm-news-title.in{animation:none}}
+.hm-day{gap:10px}
+.hm-now{font-size:var(--fs-md);font-weight:600;margin-top:2px}
+.hm-todos .card-body{padding-top:0;padding-bottom:4px}
+.hm-todos .todo{min-height:42px;padding-top:6px;padding-bottom:6px}
+.hm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hm-tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left;cursor:pointer;font:inherit;color:inherit;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 12px 10px;min-height:var(--tap)
+}
+.hm-tile:active{background:var(--accent-soft)}
+.hm-tile[hidden]{display:none}
+.hm-tile b{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.02em;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-tile small{font-size:var(--fs-xs);color:var(--ink-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-tile.warn{border-color:var(--warn)}
+.hm-tile.warn b{color:var(--warn)}
+.hm-tile.bad b{color:var(--bad)}
+/* the reading page */
+.news-title{margin:4px 0 10px;font-size:var(--fs-xl);line-height:1.2;letter-spacing:-.02em}
+.news-text{margin:0 0 12px;line-height:1.55}
+a.btn.news-open{display:flex;justify-content:center;text-decoration:none;margin-top:4px}
+.news-nav{margin-top:12px}
+.item-title.accent{color:var(--accent)}
+@media (min-width:600px){
+  .pg-home > .hm-due,.pg-home > .hm-news,.pg-home > .hm-tiles{grid-column:1 / -1}
+  .pg-home > .hm-day{grid-column:1 / -1}
+  .hm-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* the tracker's tier and status chips: one line each that scrolls sideways, so the cards are closer to the top */
+.chips.inset.job-chips{flex-wrap:nowrap;margin:10px calc(-1 * var(--pad)) 0;padding:0 var(--pad)}
+.chips.inset.job-chips .chip{flex:none}
