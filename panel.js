@@ -303,6 +303,27 @@
   }});
 
   Panel.section({ id: 'system', render: function(root, h){
+    /* the MateBook (Dec 17): its own numbers, written every minute on the server. Absent on the Render backup. */
+    var sv = h.server || {};
+    if(sv.on){
+      var sc = card(root, 'MateBook');
+      var sl = rows(sc);
+      var hot = sv.temp_c != null && sv.temp_c > 80;
+      var tr = row(sl, 'Temperature', sv.temp_c != null ? Math.round(sv.temp_c) + ' °C' : 'unknown', 'Texts you if it stays over 80 °C.', '');
+      pill(tr.querySelector('.p-row-top'), hot ? 'hot' : 'ok', hot ? 'bad' : 'ok');
+      row(sl, 'Load', sv.load_1 != null ? sv.load_1.toFixed(2) + ' (' + sv.cpus + ' cores)' : '', 'Average over the last minute.', '');
+      var usedGb = ((sv.mem_total_mb - sv.mem_free_mb) / 1024).toFixed(1), totalGb = (sv.mem_total_mb / 1024).toFixed(0);
+      row(sl, 'Memory', usedGb + ' of ' + totalGb + ' GB in use', '', '');
+      row(sl, 'Disk', sv.disk_used_gb + ' of ' + sv.disk_total_gb + ' GB used', '', '');
+      var br = row(sl, 'Battery', sv.battery != null ? Math.round(sv.battery) + '%' : 'unknown',
+                   sv.on_power ? 'Plugged in, held at 75–80% to spare the battery.' : 'On battery: unplugged or a power cut. It shuts down cleanly at 10%.', '');
+      pill(br.querySelector('.p-row-top'), sv.on_power ? 'plugged in' : 'on battery', sv.on_power ? 'ok' : 'bad');
+      var up = Math.floor((sv.uptime_s || 0) / 3600);
+      var run = sv.running || {}, parts = [['bot', 'bot'], ['browser', 'browser'], ['ollama', 'local model']]
+        .map(function(p){ return p[1] + (run[p[0]] ? ' running' : ' stopped'); }).join(', ');
+      row(sl, 'Up for', up >= 48 ? Math.floor(up / 24) + ' days' : up + ' hours', parts + '.', '');
+      if(sv.age_s > 180){ sc.appendChild(el('p', 'msg bad', 'These numbers are ' + Math.round(sv.age_s / 60) + ' minutes old.')); }
+    }
     /* the data repo */
     var repo = h.data_repo || {}, c = card(root, 'Data repo');
     var list = rows(c);
