@@ -418,9 +418,11 @@
     return got;
   }
   var edgeTimers = [];
+  /* Unfolding sends a burst of resize events, one or more a frame for half a second. Measuring forces the whole
+     page to lay out, so it happens at most once a frame (Amil, Dec 17: "it freezes when I unfold sometimes"). */
+  var edgeFrame = 0;
   function edgesSoon(){
-    edges();
-    requestAnimationFrame(edges);
+    if(!edgeFrame){ edgeFrame = requestAnimationFrame(function(){ edgeFrame = 0; edges(); }); }
     edgeTimers.forEach(clearTimeout);
     edgeTimers = [150, 400, 800, 1500, 3000].map(function(ms){ return setTimeout(edges, ms); });
   }

@@ -449,9 +449,11 @@
     }
     function size(){
       W = Math.max(1, page.clientWidth); H = Math.max(1, page.clientHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      /* under 7 million pixels a canvas, and a new size only when it changed (see notes-ink.js: unfolding froze) */
+      dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(7e6 / (W * H)));
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      cv.width = base.width = Math.round(W * dpr); cv.height = base.height = Math.round(H * dpr);
+      var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+      if(cv.width !== pw || cv.height !== ph){ cv.width = base.width = pw; cv.height = base.height = ph; }
       zoomChip.textContent = Math.round(view.k * 100) + '%';
       refresh();
     }
@@ -1039,8 +1041,11 @@
     });
 
     /* once the workbook is closed, stop watching the page */
-    var ro = window.ResizeObserver ? new ResizeObserver(function(){ if(open){ size(); } }) : null;
-    if(ro){ ro.observe(page); } else{ window.addEventListener('resize', function(){ if(open){ size(); } }); }
+    /* a fold resizes the page every frame for half a second: size once it settles */
+    var foldT = 0;
+    function sizeLater(){ clearTimeout(foldT); foldT = setTimeout(function(){ if(open){ size(); } }, 120); }
+    var ro = window.ResizeObserver ? new ResizeObserver(sizeLater) : null;
+    if(ro){ ro.observe(page); } else{ window.addEventListener('resize', sizeLater); }
     /* a theme switch repaints the ink in the new colors */
     var mo = new MutationObserver(function(){
       if(!document.contains(pane)){ mo.disconnect(); if(ro){ ro.disconnect(); } return; }

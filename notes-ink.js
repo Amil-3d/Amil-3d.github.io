@@ -351,12 +351,21 @@
     function useW(){ return Math.max(1, vw - padL - padR); }
     function midX(){ return padL + useW() / 2; }
     function fitFor(m){ return clamp((useW() - 12) / (m ? m.w : maxW), 0.05, 8); }
+    /* The canvas's sharpness, kept under INK_PX pixels a canvas. Unfolded, at 3x, two full-screen canvases were over
+       20 million pixels; iOS stalls (and can blank a canvas) when that much is made again and again. */
+    var INK_PX = 7e6;
+    function inkScale(w, h){ return Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(INK_PX / Math.max(1, w * h))); }
     function size(){
       var keep = lay.length ? currentIndex() : 0, wy = -view.y / view.k;
       var r = host.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 3);
       vw = Math.max(1, r.width); vh = Math.max(1, r.height);
-      [base, live].forEach(function(c){ c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr); c.style.width = vw + 'px'; c.style.height = vh + 'px'; });
+      dpr = inkScale(vw, vh);
+      var pw = Math.round(vw * dpr), ph = Math.round(vh * dpr);
+      /* a new size for a canvas throws its picture away and asks iOS for new memory, so only when it really changed */
+      [base, live].forEach(function(c){
+        if(c.width !== pw || c.height !== ph){ c.width = pw; c.height = ph; }
+        c.style.width = vw + 'px'; c.style.height = vh + 'px';
+      });
       insets();
       fit = fitFor(lay[keep] && lay[keep].m);
       /* the stage can be measured before it has its final size: while he hasn't zoomed, the page keeps filling it */
@@ -1231,8 +1240,13 @@
     host.addEventListener('keydown', key);
     host.addEventListener('keyup', function(e){ if(e.key === ' '){ spaceDown = false; } });
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n){ document.addEventListener(n, stop, opts); });
-    var ro = window.ResizeObserver ? new ResizeObserver(function(){ size(); placeText(); }) : null;
-    if(ro){ ro.observe(host); } else { window.addEventListener('resize', size); }
+    /* Unfolding resizes the stage every frame for about half a second: fit the page once it has settled
+       (Amil, Dec 17: "it freezes when I unfold sometimes") */
+    var foldT = 0;
+    function settled(){ foldT = 0; size(); placeText(); }
+    function sizeLater(){ clearTimeout(foldT); foldT = setTimeout(settled, 120); }
+    var ro = window.ResizeObserver ? new ResizeObserver(sizeLater) : null;
+    if(ro){ ro.observe(host); } else { window.addEventListener('resize', sizeLater); }
     /* the theme, and the island strip: the app sets --left/--right on the page after it turns, which does not resize
        the stage, so the page is fitted again here */
     var mo = new MutationObserver(function(){
@@ -1262,7 +1276,7 @@
       destroy: function(){
         commitText(); dropSel();
         ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n){ document.removeEventListener(n, stop, opts); });
-        if(ro){ ro.disconnect(); } mo.disconnect();
+        if(ro){ ro.disconnect(); } else { window.removeEventListener('resize', sizeLater); } mo.disconnect(); clearTimeout(foldT);
         Object.keys(caches).forEach(drop);
         Object.keys(bgs).forEach(function(pid){ var b = bgs[pid]; if(b.img.close){ try{ b.img.close(); }catch(e){} } });
         cancelAnimationFrame(frame); stopInertia();
