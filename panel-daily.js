@@ -331,6 +331,17 @@
              function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.'); });
       c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
+      /* how the site looks on this device: kept by look.js, the same choice as the phone app and the portfolio
+         (it was dropped by mistake in the Dec 16 cleanup; Amil wants the magenta switch back) */
+      if(window.Look){
+        c = P.card(body, 'Look');
+        var looks = P.rows(c);
+        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
+                  function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
+        switchRow(looks, 'Magenta', 'A touch of magenta beside the green in the Clean look. Off is green, black and white.', window.Look.third(), 'Magenta',
+                  function(on){ window.Look.setThird(on); showSwitches(); });
+      }
+
       if(w.zone){
         var z = w.zone, zones = (z.choices || []).map(function(o){ return [o.zone, o.label]; });
         if(!zones.some(function(o){ return o[0] === z.zone; })){ zones.unshift([z.zone, z.label]); }

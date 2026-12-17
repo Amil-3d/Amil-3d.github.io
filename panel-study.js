@@ -160,7 +160,7 @@
       list = P.rows(c);
       var f = d.feed || {};
       P.row(list, 'Calendar', f.at ? P.when(f.at) : 'not read yet',
-            !f.set ? 'No Canvas feed is set on Render.' : 'Read once a day for tests and quizzes. Free, no model.',
+            !f.set ? 'No Canvas feed is set in the bot\'s settings.' : 'Read once a day for tests and quizzes. Free, no model.',
             f.at ? (f.ok ? f.found + ' tests and quizzes on it' : 'It did not answer last time') : '');
       var s = d.syllabus || {};
       P.row(list, 'Syllabi', s.running ? 'reading now' : (s.at ? P.when(s.at) : 'not read yet'),

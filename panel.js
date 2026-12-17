@@ -241,7 +241,7 @@
       if(e.message === 'signed out'){ return; }
       if($('app').hidden){
         $('gate').hidden = false;
-        /* signed in but the bot is starting up (Render takes up to a minute): try again by itself for 90 s */
+        /* signed in but the bot is starting up (a restart after an update, or the Render backup waking up): try again by itself for 90 s */
         if(Login.has() && (load.tries || 0) < 18){
           load.tries = (load.tries || 0) + 1;
           form.say('Waking the bot. This can take up to a minute; you are still signed in.', false);
@@ -322,8 +322,8 @@
     var s = h.settings || {};
     c = card(root, 'Settings file');
     c.appendChild(el('p', 'p-note', s.source === 'file'
-      ? 'Read from settings/switches.json when the bot last started. A switch that is not in the file keeps its Render setting.'
-      : 'Using the Render settings, because ' + (s.why || 'the file was not read') + '.'));
+      ? 'Read from settings/switches.json when the bot last started. A switch that is not in the file keeps the bot's own setting.'
+      : 'Using the bot's own settings, because ' + (s.why || 'the file was not read') + '.'));
     list = rows(c);
     (s.switches || []).forEach(function(w){
       var r = row(list, w.name.replace(/_/g, ' '), w.value, w.note || '', 'from ' + w.from);
