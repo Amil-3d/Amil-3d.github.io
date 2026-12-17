@@ -4,7 +4,12 @@
    - After that the bot remembers this device for 30 days. What the page keeps is the device's own
      token, in this browser only. Signing out throws it away here and on the bot. */
 window.AssistantLogin = (function(){
-  var API = 'https://nia-bot-uvyk.onrender.com';
+  /* The bot runs on the MateBook, with Render as the backup that takes over when the MateBook is down.
+     Only one of them answers at a time: try the one that answered last, and the other one when it
+     cannot be reached at all. */
+  var HOSTS = ['https://matebook.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
+  var API = HOSTS[0];
+  try{ var lastHost = localStorage.getItem('assistant-host'); if(HOSTS.indexOf(lastHost) >= 0){ API = lastHost; } }catch(e){}
   var KEY = 'assistant-device';
   var token = null;
   try{ token = localStorage.getItem(KEY); }catch(e){}
@@ -28,8 +33,18 @@ window.AssistantLogin = (function(){
       options.body = JSON.stringify(options.json);
       delete options.json;
     }
-    return fetch(API + path, options).then(function(r){
+    function answer(r){
       return r.json().catch(function(){ return {}; }).then(function(body){ return { status: r.status, body: body }; });
+    }
+    var tried = API;
+    return fetch(tried + path, options).then(answer, function(error){
+      /* no answer at all (not an error reply): that host is down, so the other one is the live copy */
+      var other = HOSTS[1 - HOSTS.indexOf(tried)];
+      return fetch(other + path, options).then(function(r){
+        API = other;
+        try{ localStorage.setItem('assistant-host', other); }catch(e){}
+        return answer(r);
+      }, function(){ throw error; });
     });
   }
   function minutes(seconds){
@@ -121,6 +136,6 @@ window.AssistantLogin = (function(){
     return sent;
   }
 
-  return { api: API, call: call, wire: wire, signOut: signOut, forget: function(){ remember(null); },
+  return { get api(){ return API; }, call: call, wire: wire, signOut: signOut, forget: function(){ remember(null); },
            has: function(){ return !!token; }, minutes: minutes };
 })();

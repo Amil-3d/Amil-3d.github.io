@@ -351,6 +351,15 @@
         none.value = ''; none.disabled = true; none.selected = true;
         watch.insertBefore(none, watch.firstChild);
       }
+
+      if(w.precheck){   /* only where the bot has a local model (the MateBook) */
+        c = P.card(body, 'Pre-check');
+        var preOpts = [['on', 'On'], ['off', 'Off']];
+        if(w.precheck === 'shadow'){ preOpts.splice(1, 0, ['shadow', 'Watch only']); }   /* gone once it is on or off */
+        picker(c, 'Local model before each check-in run', preOpts, w.precheck,
+               function(v, s){ setSwitch('heartbeat_precheck', v, s, v === 'on' ? 'The pre-check now skips quiet check-in runs.' : v === 'off' ? 'The pre-check is off.' : 'The pre-check only watches.'); });
+        c.appendChild(el('p', 'p-row-meta', 'A small model on the MateBook looks at what changed before each half-hour check-in run and skips the Sonnet run when nothing is new. Watch only logs what it would skip.'));
+      }
     });
   }
 
