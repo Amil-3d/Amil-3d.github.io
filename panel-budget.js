@@ -264,7 +264,7 @@
       items = el('ul', 'p-rows p-budget-items');
       items.hidden = !open;
       cat.items.forEach(function(it){
-        P.row(items, it.desc, money(it.cents), '', dayText(it.day) + (it.pending ? ' · pending' : ''));
+        P.row(items, it.desc, money(it.cents), '', dayText(it.day) + (it.pending ? ' · pending' : '') + (it.guessed ? ' · category guessed' : ''));
       });
       if(cat.count > cat.items.length){ items.appendChild(el('li', 'p-row-meta', (cat.count - cat.items.length) + ' older ones not shown.')); }
       show.addEventListener('click', function(){ show.setAttribute('aria-expanded', s.open[cat.name] ? 'true' : 'false'); });
