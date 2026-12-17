@@ -697,3 +697,9 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .p-stars-note{margin:0 0 0 6px}
 .p-todo-line{font-size:18px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion: reduce){ .p-deck{scroll-behavior:auto} }
+
+/* The Texts view (panel-texts.js): the whole thread, with the Now view's bubbles */
+.p-texts-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.p-texts-find{flex:1;min-width:0}
+.p-texts-older{display:block;margin:0 auto 10px}
+.p-texts-media{margin-top:4px;font-size:12px;font-style:italic;color:var(--p-ink-3);white-space:normal}
