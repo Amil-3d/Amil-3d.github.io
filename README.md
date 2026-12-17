@@ -79,13 +79,17 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: four tabs and More
-  at the bottom (Home, Day, Study, Notes, More; Mail, Money (only when the money watch is on), a new idea and the switches
-  are in More, with the drafts count on More and a switch for scratch paper's periodic table; flashcards and scratch paper are rows in Study). No chat on the phone: texting does the
-  same, so Home has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker docked above the tabs. Home is the Now view with the tracker
-  and to-dos under Next due, a row for drafts or cards only when something is waiting, and one money row. Same login,
-  same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat, Settings, Files,
-  the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to `--fs-2xl` in
-  `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
+  at the bottom (Home, Day, Productivity, Money, More; Dec 17: Notes, flashcards, scratch paper and Internships are rows
+  in Productivity, and Money is its own tab and also a tile on Home. Mail, a new idea and the switches are in More, with
+  the drafts count on More and a switch for scratch paper's periodic table). No chat on the phone: texting does the
+  same, so the Now view has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker
+  docked above the tabs. Home fits one screen with no scrolling (Dec 17): the next thing due (a tap opens the full Now
+  view), the newsletter's headlines turning in a box (a tap opens the item's synopsis with a button to open the full
+  page; `GET /panel/newsletter`), the tracker now, the to-dos, and tiles for money, drafts waiting, internships, the
+  assistant and pins. `fit()` in `phone.js` takes to-do rows and then tiles off the bottom until nothing scrolls. Same
+  login, same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat,
+  Settings, Files, the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to
+  `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
   450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and four keys a row in the slot picker. 600px and
   up: Home, Day, Study, Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about
