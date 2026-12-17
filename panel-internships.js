@@ -9,8 +9,8 @@
    Like the rest of the panel it holds no data: everything is read from the bot (/panel/internships), every change
    is a press of an internships button, so it lands in the log, and every name and note is put on the page as text.
    Everything here is copy only: nothing fills in, submits or sends an application.
-   Sorting (Amil, Dec 17: "Make it sort by due date too, and sort it by how much I'd like it"): by due date (the bot's
-   default), by how much he'd like it (stars he can set, or the bot's guess from the field) or by tier. The bot keeps
+   Sorting (Amil, Dec 17: "Make it sort by due date too, and sort it by how much I'd like it"): by a best-bet score (the default since Dec 17: his stars 40, how soon it is due 35, his odds by tier 25), by due date,
+   by how much he'd like it (stars he can set, or the bot's guess from the field) or by tier. The bot keeps
    one internship on his to-do list, the top one (Amil, Dec 17); the To-do card shows which and lets him switch it. */
 (function(){
   var P = window.Panel, el = P.el;
@@ -28,7 +28,7 @@
     return true;
   }
   function day(text){ return text ? P.when(text) : ''; }
-  var SORT_NAMES = { due: 'Due date', like: "I'd like it", tier: 'Tier' };
+  var SORT_NAMES = { best: 'Best bet', due: 'Due date', like: "I'd like it", tier: 'Tier' };
   function dueText(r){ return r.deadline ? 'due ' + day(r.deadline) : ''; }
   function stars(s, r, parent){
     /* 1 to 5 stars: a tap sets his own, a tap on his own number puts the bot's guess back */
@@ -261,6 +261,7 @@
     stars(s, r, card);
 
     var facts = el('dl', 'p-job-facts');
+    fact(facts, 'Score', typeof r.score === 'number' ? r.score + ' of 100: ' + (r.score_why || '') : '');
     fact(facts, 'Due', r.deadline ? day(r.deadline) : '');
     fact(facts, 'When', r.when);
     fact(facts, 'Freshmen', r.freshman);
@@ -374,7 +375,7 @@
     var list = P.rows(holder);
     shown.forEach(function(r){
       var sub = [r.role, r.place].filter(Boolean).join(' · ');
-      var meta = [r.tier, '★'.repeat(r.interest || 0), r.applied ? 'Applied ' + day(r.applied) : dueText(r) || r.when, r.follow_up ? 'follow up ' + day(r.follow_up) : ''].filter(Boolean).join(' · ');
+      var meta = [s.data.sort === 'best' && typeof r.score === 'number' ? 'Score ' + r.score : '', r.tier, '★'.repeat(r.interest || 0), r.applied ? 'Applied ' + day(r.applied) : dueText(r) || r.when, r.follow_up ? 'follow up ' + day(r.follow_up) : ''].filter(Boolean).join(' · ');
       var li = P.row(list, r.company, '', sub, meta);
       var top = li.querySelector('.p-row-top');
       P.pill(top, r.status, kind(r.status));
@@ -400,7 +401,8 @@
       b.setAttribute('aria-pressed', d.sort === how ? 'true' : 'false');
     });
     c.appendChild(sorts);
-    c.appendChild(el('p', 'p-row-meta', d.sort === 'like' ? 'The ones you\'d like most first, then the soonest due.' :
+    c.appendChild(el('p', 'p-row-meta', d.sort === 'best' ? 'A score out of 100: how much you\'d like it counts 40, how soon it\'s due 35 (open with no date is medium), your odds 25 (Safety, then Target, then Reach). Applied and finished ones go last.' :
+      d.sort === 'like' ? 'The ones you\'d like most first, then the soonest due.' :
       d.sort === 'tier' ? 'Target first, then Reach, then Safety.' :
       'Soonest due first, then the ones open with no date, then the rest. Applied and finished ones go last.'));
     var tiers = el('div', 'p-chips p-job-status');
