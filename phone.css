@@ -516,6 +516,13 @@ html.side-strip .wb-full .wb-bar{padding-top:8px;padding-left:calc(8px + max(var
 .hm-now{font-size:var(--fs-md);font-weight:600;margin-top:2px}
 .hm-todos .card-body{padding-top:0;padding-bottom:4px}
 .hm-todos .todo{min-height:42px;padding-top:6px;padding-bottom:6px}
+.hm-todos .card-head{gap:4px}
+.hm-todos .card-head h3{flex:1}
+.hm-plus{width:44px;height:44px;margin:-6px 0;border:0;border-radius:var(--radius);background:none;color:var(--accent);font-size:26px;line-height:1;font-weight:500}
+.hm-plus[aria-expanded="true"]{transform:rotate(45deg)}
+.hm-plus:active{background:var(--accent-soft)}
+.hm-todos .hm-add{margin:0 0 6px}
+.hm-news-wait .hm-news-title{min-height:0;color:var(--ink-2);font-weight:500}
 .hm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hm-tile{
   display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left;cursor:pointer;font:inherit;color:inherit;

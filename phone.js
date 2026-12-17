@@ -295,7 +295,7 @@
     var dueBox = add(root, el('div', 'hm-due')).lastChild, newsBox = add(root, el('div', 'hm-news')).lastChild;
     var dayBox = add(root, el('div', 'stack hm-day')).lastChild, tiles = add(root, el('div', 'hm-tiles')).lastChild;
     skeleton(dayBox);
-    var today = null, todoMost = 5, timers = [];
+    var today = null, todoMost = 5, timers = [], adding = null;   /* adding: the Home to-do box while it is open */
     state.leave = function(){ timers.forEach(function(t){ clearInterval(t); }); };
     function every(f, ms){ var t = setInterval(function(){ if(!alive()){ clearInterval(t); return; } f(); }, ms); timers.push(t); }
 
@@ -304,11 +304,12 @@
     function fit(){
       if(!alive() || window.innerWidth >= 600){ return; }
       tiles.querySelectorAll('.hm-tile').forEach(function(t){ t.hidden = false; });
-      if(today && todoMost < 5){ drawTodos(5); }   /* start from the most each time, then take off what does not fit */
-      while(over() && today && todoMost > 2 && drawTodos(todoMost - 1)){}
+      var rows = today && !adding;   /* while he types a to-do, only tiles go, never the box he is typing in */
+      if(rows && todoMost < 5){ drawTodos(5); }   /* start from the most each time, then take off what does not fit */
+      while(over() && rows && todoMost > 2 && drawTodos(todoMost - 1)){}
       var shown = Array.prototype.slice.call(tiles.querySelectorAll('.hm-tile'));
       while(over() && shown.length > 2){ shown.pop().hidden = true; }
-      while(over() && today && todoMost > 1 && drawTodos(todoMost - 1)){}
+      while(over() && rows && todoMost > 1 && drawTodos(todoMost - 1)){}
     }
 
     /* ---------- the next thing due, from the Now view's own numbers ---------- */
@@ -344,7 +345,15 @@
 
     /* ---------- the newsletter: headlines turning in a box; a tap opens the reading page ---------- */
     ask('/panel/newsletter').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on || !(r.body.items || []).length){ return; }
+      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      if(!(r.body.items || []).length){
+        /* Amil, Dec 17: "where is the news thing?" Until the first morning report brings headlines, the box still
+           shows, so he knows where they will be. */
+        var w = add(add(newsBox, el('section', 'card hm-news-card hm-news-wait')).lastChild, el('div', 'card-body')).lastChild;
+        add(w, add(el('div', 'hm-news-head'), el('span', 'label accent', 'Newsletter')), el('div', 'hm-news-title', 'First headlines come with your next morning report.'));
+        fit();
+        return;
+      }
       newsState.items = r.body.items; newsState.day = r.body.day;
       var at = 0, b = tapCard(newsBox, function(){ newsState.at = at; go('news'); }, 'hm-news-card');
       var dots = el('span', 'hm-dots'), title = el('div', 'hm-news-title');
@@ -379,11 +388,52 @@
         var open = t.todos.filter(function(i){ return i.open; });
         var c = card(dayBox, 'To-dos · ' + (open.length ? open.length + ' open' : 'all done'), open.length > most ? '+ ' + (open.length - most) + ' more' : 'All', function(){ go('day'); });
         c.parentNode.classList.add('hm-todos');
-        if(!open.length){ c.appendChild(el('p', 'empty', t.todos.length ? 'All done.' : 'Nothing on the list.')); }
+        /* Amil, Dec 17: "let me add todo items there in the homepage just have a small + button". It adds to today's
+           row through the same todo_add button as the Day page. */
+        var head = c.parentNode.querySelector('.card-head'), plus = el('button', 'hm-plus', '+');
+        plus.type = 'button'; plus.setAttribute('aria-label', adding ? 'Close the new to-do box' : 'Add a to-do');
+        plus.setAttribute('aria-expanded', adding ? 'true' : 'false');
+        plus.addEventListener('click', function(){ openAdd(!adding); });
+        head.insertBefore(plus, head.querySelector('.more'));
+        if(adding){ addBox(c, t); }
+        if(!open.length && !adding){ c.appendChild(el('p', 'empty', t.todos.length ? 'All done.' : 'Nothing on the list.')); }
         var list = add(c, el('ul', 'list')).lastChild;
         open.slice(0, most).forEach(function(item){ todoRow(list, t, item, function(){ go('home'); }); });
       }
       return true;
+    }
+    function openAdd(on){
+      adding = on ? { text: adding ? adding.text : '' } : null;
+      drawTodos(todoMost);
+      if(on){ while(over() && todoMost > 1 && drawTodos(todoMost - 1)){} }   /* room for the box, still one screen */
+      fit();
+      if(on && over() && todoMost > 0){ drawTodos(0); }   /* a small phone on a busy day: the box alone, "+ n more" */
+      var input = dayBox.querySelector('.hm-add .input');
+      if(input){ input.focus(); }
+    }
+    function addBox(c, t){
+      var form = add(c, el('form', 'inline-add hm-add')).lastChild, input = el('input', 'input'), btn = el('button', 'btn main', 'Add');
+      input.type = 'text'; input.placeholder = 'New to-do for today'; input.maxLength = 120; input.enterKeyHint = 'done';
+      input.setAttribute('aria-label', 'New to-do for today'); input.value = adding.text;
+      input.addEventListener('input', function(){ if(adding){ adding.text = input.value; } });
+      input.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ openAdd(false); } });
+      btn.type = 'submit';
+      add(form, input, btn);
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        var text = input.value.trim();
+        if(!text){ input.focus(); return; }
+        if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
+        press('todo_add', { day: t.day, item: text }, btn).then(function(r){
+          if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
+          if(r.status !== 200 || !alive()){ return; }
+          adding = null;
+          return ask('/panel/today').then(function(r2){
+            if(!alive() || r2.status !== 200){ return; }
+            today = r2.body; drawTodos(5); fit();
+          });
+        }).catch(function(){});
+      });
     }
     ask('/panel/today').then(function(r){
       if(!alive()){ return; }
