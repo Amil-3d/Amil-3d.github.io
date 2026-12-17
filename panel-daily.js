@@ -369,6 +369,13 @@
                function(v, s){ setSwitch('heartbeat_precheck', v, s, v === 'on' ? 'The pre-check now skips quiet check-in runs.' : v === 'off' ? 'The pre-check is off.' : 'The pre-check only watches.'); });
         c.appendChild(el('p', 'p-row-meta', 'A small model on the MateBook looks at what changed before each half-hour check-in run and skips the Sonnet run when nothing is new. Watch only logs what it would skip.'));
       }
+      if(w.art){   /* only where the bot knows the Mac's art service (Dec 17) */
+        c = P.card(body, 'Themed backgrounds');
+        picker(c, 'Art behind the morning card and health chart', [['on', 'On'], ['off', 'Off']], w.art,
+               function(v, s){ setSwitch('art', v, s, v === 'on' ? 'Themed backgrounds are on from tomorrow morning.' : 'Themed backgrounds are off.'); });
+        c.appendChild(el('p', 'p-row-meta', 'The Mac makes a background early each morning while the bot is idle (holidays, Japan, finals, a locked-in streak, break, a rough night). Every word and number is still drawn by code. If the Mac is busy or down, the normal card goes out.' +
+          (w.art_last ? ' Last: ' + w.art_last + '.' : '')));
+      }
     });
   }
 

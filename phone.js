@@ -1806,6 +1806,13 @@
           if(w.precheck !== v){ setSwitch('heartbeat_precheck', v, b, v === 'on' ? 'Pre-check is on.' : v === 'off' ? 'Pre-check is off.' : 'Pre-check only watches.'); }
         }, 'inset');
       }
+      if(w.art){   /* only where the bot knows the Mac's art service (Dec 17) */
+        var ali = add(list, el('li', 'padded')).lastChild;
+        add(ali, el('div', 'item-title', 'Themed backgrounds'), el('div', 'item-sub', 'Art from the Mac behind the morning card. Words stay drawn by code.'));
+        chips(ali, [['on', 'On'], ['off', 'Off']], w.art, function(v, b){
+          if(w.art !== v){ setSwitch('art', v, b, v === 'on' ? 'Themed backgrounds are on.' : 'Themed backgrounds are off.'); }
+        }, 'inset');
+      }
       if(w.zone){
         var z = w.zone;
         c = card(root, 'Time zone');
