@@ -18,29 +18,17 @@
   }
   var asked = (location.search.match(/[?&]look=(\w+)/) || [])[1];
   if(asked && LOOKS.indexOf(asked) >= 0){ set(asked); } else { apply(read()); }
-
-  /* The Clean look's third color (Dec 16, Amil): green, black and white plus magenta, switched on or off.
-     Green stays the main color (buttons, the open tab, money up); magenta marks only
-     the chip that's on and a faint wash on the top card. Kept as localStorage "third", on unless switched off. */
-  var TKEY = 'third';
-  function readT(){ try{ return localStorage.getItem(TKEY) !== 'off'; }catch(e){ return true; } }
-  function applyT(on){ if(on){ root.setAttribute('data-third', 'on'); } else { root.removeAttribute('data-third'); } return on; }
-  function setT(on){ applyT(on); try{ localStorage.setItem(TKEY, on ? 'on' : 'off'); }catch(e){} return on; }
-  var askedT = (location.search.match(/[?&]third=(on|off)/) || [])[1];
-  if(askedT){ setT(askedT === 'on'); } else { applyT(readT()); }
+  /* the magenta third color was removed for good (Dec 17, Amil): forget a saved choice */
+  try{ localStorage.removeItem('third'); }catch(e){}
 
   window.Look = {
     get: function(){ return root.getAttribute('data-look') || 'board'; },
     set: set,
     flip: function(){ return set(this.get() === 'clean' ? 'board' : 'clean'); },
-    name: function(v){ return (v || this.get()) === 'clean' ? 'Clean' : 'Board'; },
-    third: function(){ return root.getAttribute('data-third') === 'on'; },
-    setThird: setT,
-    flipThird: function(){ return setT(!this.third()); }
+    name: function(v){ return (v || this.get()) === 'clean' ? 'Clean' : 'Board'; }
   };
   /* another tab changed it: follow */
   window.addEventListener('storage', function(e){
     if(e.key === KEY){ apply(e.newValue || 'clean'); }
-    if(e.key === TKEY){ applyT(e.newValue !== 'off'); }
   });
 })();

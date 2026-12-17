@@ -68,21 +68,5 @@ html[data-look="clean"] .hero .l{padding-left:var(--s1)}
 .foot .look-btn{font:inherit;color:var(--muted);background:none;border:0;padding:0;margin-left:inherit;cursor:pointer}
 .foot .look-btn:hover{color:var(--accent)}
 
-/* ---------- the third color (Dec 16) ----------
-   Clean is green, black and white. With the third color on (look.js keeps localStorage "third", on by default)
-   magenta joins them, green's complement, used in two places only so it stays a touch and not a theme:
-   the chip, sub tab or filter that's on (a soft tint with magenta text), and a faint wash on the top card.
-   Green keeps every main job: the main button, the open tab, links, money going up. Warnings keep their
-   yellow and problems their red, since magenta can't be mistaken for either (Amil, Dec 16).
-   Switched off, Clean is green only. Board look is never touched. */
-:root[data-look="clean"]:not([data-theme="light"]){--accent-2:#e05bc4;--accent-2-soft:rgba(224,91,196,.15);--accent-2-line:rgba(224,91,196,.45)}
-:root[data-look="clean"][data-theme="light"]{--accent-2:#a3218c;--accent-2-soft:rgba(163,33,140,.08);--accent-2-line:rgba(163,33,140,.35)}
-
-/* the chip, sub tab or filter that's on */
-html[data-look="clean"][data-third="on"] :is(.chip[aria-pressed="true"],.p-subtab[aria-current="page"],.p-btn.p-chip[aria-pressed="true"],.flt button[aria-pressed="true"],.flt .tagf){
-  background:var(--accent-2-soft);border-color:var(--accent-2-line);color:var(--accent-2)}
-/* the top card: a faint wash from one corner (phone app only; the portfolio's top photo sits on plain black, Amil Dec 16) */
-html[data-look="clean"][data-third="on"] .pu-card.pu-hero{
-  background-image:radial-gradient(110% 80% at 100% 0%,var(--accent-2-soft),transparent 65%)}
 /* unslop item 14: things inside a card get a smaller corner, the card's corner minus its padding */
 html[data-look="clean"] .card-body :is(.btn,input,textarea,select,.key,.box){border-radius:max(6px,calc(var(--radius) - var(--pad)))}
