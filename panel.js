@@ -14,7 +14,7 @@
     { id: 'now', title: 'Now', views: [['now', 'Now']] },
     { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat']] },
     { id: 'inbox', title: 'Inbox', views: [['assistant/waiting', 'Waiting on you'], ['assistant/jobs', 'Long jobs']] },
-    { id: 'study', title: 'Study', views: [['study/plan', 'Schedule'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
+    { id: 'study', title: 'Productivity', views: [['study/plan', 'Schedule'], ['internships', 'Internships'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
     { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
