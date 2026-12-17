@@ -68,7 +68,7 @@ tabs under a page header that stays at the top. A button's result shows in that 
 | Area | Views (address after `#`) |
 | --- | --- |
 | Now | the Now view (`now`) |
-| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`). The morning report is only texted; the old `#assistant/morning` opens Day. |
+| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`: Claude or Local (Mac), one photo per message; also on the phone under More). The morning report is only texted; the old `#assistant/morning` opens Day. |
 | Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`: the form only when the Claude app task is connected, otherwise "Not connected."). Its count is the drafts waiting on a yes. |
 | Productivity | Schedule (`study/plan`), Internships (`internships`), Library, Pinned, Archive (`study/...`), Notes (`notes`). The area's id is still `study`, so old addresses work |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |

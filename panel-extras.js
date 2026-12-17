@@ -78,8 +78,22 @@
   }
 
   /* ---------- Chat ---------- */
+  /* Claude or Local (Amil, Dec 17). Claude is the default each time the chat opens: the same as texting me. Local is
+     the small model on his Mac, through the bot (his devices never reach the Mac): no tools, nothing sent or changed,
+     and a yes typed for Local is not a yes. Local is only offered while the bot runs at home. One photo per message
+     (homework pictures); it is read as a file and sent to the bot as text, never shown here as a picture, so the
+     page's rules on images stay as they are. */
+  function readPhoto(f){
+    return new Promise(function(done, fail){
+      var reader = new FileReader();
+      reader.onload = function(){ done(String(reader.result).replace(/^data:[^,]*,/, '')); };
+      reader.onerror = function(){ fail(new Error('unreadable')); };
+      reader.readAsDataURL(f);
+    });
+  }
   function chat(body, alive){
     var timer = null, list = null, typing = null, input = null, go = null, shown = -1;
+    var model = 'claude', photo = null, most = 15 * 1024 * 1024, seg = null, chip = null, pick = null, segNote = null;
     function draw(messages, busy){
       if(messages.length !== shown){
         list.textContent = '';
@@ -87,59 +101,125 @@
         messages.forEach(function(m){
           var row = el('div', 'p-msg ' + (m.who === 'you' ? 'you' : 'bot'));
           var bubble = el('div', 'p-bubble');
-          if(m.who === 'you'){ bubble.textContent = m.text; } else { bubble.appendChild(rich(m.text, false)); }
+          if(m.photo){ bubble.appendChild(el('div', 'p-chat-photo', '📷 Photo')); }
+          if(m.who === 'you'){ if(m.text){ bubble.appendChild(document.createTextNode(m.text)); } }
+          else { bubble.appendChild(rich(m.text, false)); }
           row.appendChild(bubble);
-          row.appendChild(el('div', 'p-msg-at', P.when(m.at)));
+          row.appendChild(el('div', 'p-msg-at', (m.model === 'local' ? 'Local · ' : '') + P.when(m.at)));
           list.appendChild(row);
         });
         shown = messages.length;
         list.scrollTop = list.scrollHeight;
       }
+      typing.textContent = model === 'local' ? 'Thinking on the Mac…' : 'Thinking…';
       typing.hidden = !busy;
       go.disabled = !!busy;
       clearTimeout(timer);
       if(busy){ timer = setTimeout(look, 2500); }
+    }
+    function setModel(m){
+      model = m;
+      Array.prototype.forEach.call(seg.children, function(x){ x.setAttribute('aria-pressed', x.dataset.model === m ? 'true' : 'false'); });
+      segNote.textContent = m === 'local'
+        ? 'Local: the small model on your Mac. Free, private, no tools: it can\'t text, send, look things up or change anything, and a yes here is not a yes.'
+        : 'Claude: the same as texting me. A yes here counts, and jobs still report back by text.';
+      input.placeholder = m === 'local' ? 'Message the Mac' : 'Message';
+    }
+    function showPhoto(){
+      chip.textContent = '';
+      chip.hidden = !photo;
+      if(!photo){ return; }
+      chip.appendChild(el('span', '', '📷 ' + (photo.name || 'Photo')));
+      var x = el('button', 'p-btn quiet p-chat-x', 'Remove');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Remove the photo');
+      x.addEventListener('click', function(){ photo = null; pick.value = ''; showPhoto(); });
+      chip.appendChild(x);
     }
     function look(){
       if(!alive()){ return; }
       P.ask('/panel/chat').then(function(r){
         if(!alive()){ return; }
         if(r.status !== 200){ P.say('The chat could not be read just now.', true); return; }
+        if(r.body.most_photo){ most = r.body.most_photo; }
+        seg.hidden = !r.body.local;
+        if(!r.body.local && model === 'local'){ setModel('claude'); }
         draw(r.body.messages, r.body.busy);
       }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
     }
     function send(){
       var text = input.value.trim();
-      if(!text || go.disabled){ return; }
-      P.press('chat_send', { text: text }, go).then(function(r){
+      if((!text && !photo) || go.disabled){ return; }
+      if(photo && photo.size > most){ P.say('That photo is over 15 MB.', true); return; }
+      go.disabled = true;
+      var ready = photo ? readPhoto(photo) : Promise.resolve('');
+      ready.then(function(data){
+        var args = { text: text, model: model };
+        if(data){ args.photo = data; }
+        if(data){ P.say('Sending the photo…'); }
+        return P.press('chat_send', args, go);
+      }).then(function(r){
         if(r.status !== 200){ return; }
         if(r.body.started === false){ P.say(r.body.why || 'That did not send.', true); return; }
         P.say('');
         input.value = '';
+        photo = null; pick.value = ''; showPhoto();
         draw(r.body.messages, true);
-      }).catch(function(){});
+      }).catch(function(e){
+        go.disabled = false;
+        if(e && e.message === 'unreadable'){ P.say('That photo could not be read.', true); }
+      });
     }
     body.textContent = '';
     var c = P.card(body, 'Chat');
-    c.appendChild(el('p', 'p-note', 'The same as texting me: a yes here counts, and jobs still report back by text.'));
+    seg = el('div', 'p-seg p-chat-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Who answers');
+    seg.hidden = true;
+    [['claude', 'Claude'], ['local', 'Local (Mac)']].forEach(function(o){
+      var b = P.button(seg, o[1], 'p-seg-btn', function(){ setModel(o[0]); input.focus(); });
+      b.dataset.model = o[0];
+    });
+    c.appendChild(seg);
+    segNote = el('p', 'p-note');
+    c.appendChild(segNote);
     list = el('div', 'p-chat');
     list.setAttribute('aria-live', 'polite');
     c.appendChild(list);
     typing = el('p', 'p-empty p-typing', 'Thinking…');
     typing.hidden = true;
     c.appendChild(typing);
+    chip = el('div', 'p-chat-chip');
+    chip.hidden = true;
+    c.appendChild(chip);
     var form = el('form', 'p-chat-form');
+    pick = el('input', 'p-drop-input');
+    pick.type = 'file';
+    pick.accept = 'image/*';
+    pick.setAttribute('aria-hidden', 'true');
+    pick.tabIndex = -1;
+    pick.addEventListener('change', function(){ photo = pick.files && pick.files[0] || null; showPhoto(); });
+    var add = el('button', 'p-btn quiet p-chat-add', 'Photo');
+    add.type = 'button';
+    add.setAttribute('aria-label', 'Add a photo');
+    add.addEventListener('click', function(){ pick.click(); });
     input = el('textarea', 'p-input p-chat-input');
     input.rows = 2;
-    input.placeholder = 'Message';
     input.setAttribute('aria-label', 'Message to the Assistant');
     go = el('button', 'p-btn main', 'Send');
     go.type = 'submit';
+    form.appendChild(add);
     form.appendChild(input);
     form.appendChild(go);
+    form.appendChild(pick);
     form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
     input.addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); send(); } });
+    input.addEventListener('paste', function(e){
+      var items = (e.clipboardData && e.clipboardData.files) || [];
+      if(items.length && /^image\//.test(items[0].type)){ e.preventDefault(); photo = items[0]; showPhoto(); }
+    });
     c.appendChild(form);
+    setModel('claude');
     var a = el('div', 'p-actions'), armed = 0;
     var clear = P.button(a, 'Clear the chat', 'quiet p-link', function(b){
       if(Date.now() - armed > 4000){ armed = Date.now(); clear.textContent = 'Tap again to clear'; setTimeout(function(){ clear.textContent = 'Clear the chat'; }, 4100); return; }
