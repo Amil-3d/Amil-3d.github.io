@@ -81,6 +81,8 @@
     if(r.why){ part(li, 'Why', r.why); }
     if(r.offer){ part(li, 'Offered', r.offer); }
     part(li, 'Then', r.did);
+    if(r.precheck){ part(li, 'Pre-check', guessText(r.precheck)); }
+    if(r.kind === 'sent'){ voteRow(li, r, w); }
     if(w.snapshots && r.wrote){
       var a = el('div', 'p-actions'), box = null;
       var b = P.button(a, 'What it saw', 'quiet p-link', function(){
@@ -97,6 +99,39 @@
       li.appendChild(a);
     }
     list.appendChild(li);
+  }
+  /* The local pre-check's guess for this run (shadow or on), kept by the bot's labels.py */
+  function guessText(g){
+    var sure = (typeof g.p_no === 'number') ? ' (' + Math.round(g.p_no * 100) + '% sure it was nothing)' : '';
+    var said = g.guess === 'skip' ? 'Would have skipped this run' : 'Would have let this run happen';
+    return said + sure + (g.why ? ': ' + g.why : '') + (g.mode === 'shadow' ? '. Shadow mode, nothing was skipped.' : '.');
+  }
+  /* "Was this worth texting me?" His 👍/👎 on one check-in, through the checkin_vote button. A second tap on the
+     same thumb takes it off. Also shows whether he answered within the hour, which the bot works out itself. */
+  function voteRow(li, r, w){
+    var row = el('div', 'p-actions p-vote');
+    row.appendChild(el('span', 'p-run-label', 'Worth it?'));
+    var up = P.button(row, '👍', r.vote === 'up' ? 'main' : 'quiet', function(b){ send(r.vote === 'up' ? 'clear' : 'up', b); });
+    var down = P.button(row, '👎', r.vote === 'down' ? 'main' : 'quiet', function(b){ send(r.vote === 'down' ? 'clear' : 'down', b); });
+    up.setAttribute('aria-label', 'Worth texting me');
+    down.setAttribute('aria-label', 'Not worth texting me');
+    up.setAttribute('aria-pressed', r.vote === 'up' ? 'true' : 'false');
+    down.setAttribute('aria-pressed', r.vote === 'down' ? 'true' : 'false');
+    var ans = {reply: 'You replied within the hour.', reaction: 'You reacted within the hour.',
+               none: 'No answer within the hour.', unknown: ''}[r.answered || 'unknown'];
+    if(ans){ row.appendChild(el('span', 'p-row-sub', ans)); }
+    li.appendChild(row);
+    function send(vote, b){
+      P.press('checkin_vote', { day: w.day, run: r.slot.slice(0, 2) + ':' + r.slot.slice(2), vote: vote }, b).then(function(x){
+        if(told(x, vote === 'clear' ? 'Rating taken off.' : 'Thanks, noted.')){
+          r.vote = vote === 'clear' ? '' : vote;
+          up.className = up.className.replace(/\b(main|quiet)\b/, r.vote === 'up' ? 'main' : 'quiet');
+          down.className = down.className.replace(/\b(main|quiet)\b/, r.vote === 'down' ? 'main' : 'quiet');
+          up.setAttribute('aria-pressed', r.vote === 'up' ? 'true' : 'false');
+          down.setAttribute('aria-pressed', r.vote === 'down' ? 'true' : 'false');
+        }
+      }).catch(function(){});
+    }
   }
   function part(li, label, text){
     var d = el('div', 'p-run-part');

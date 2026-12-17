@@ -260,6 +260,7 @@ a.p-pill{text-decoration:none}
 .p-run-text{margin:8px 0 4px}
 .p-run-part{display:flex;gap:10px;margin-top:6px;color:var(--p-ink-2)}
 .p-run-label{flex:none;width:56px;font-size:var(--p-fs-1);color:var(--p-ink-3);padding-top:2px}
+.p-runs .p-vote{align-items:center;gap:8px;margin-top:8px}
 .p-runs .p-actions{margin-top:4px}
 .p-snap{margin:6px 0 0;padding:12px;max-height:60vh;overflow:auto;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);font-family:var(--p-mono);font-size:var(--p-fs-2);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .p-amount{align-items:center;margin-top:0}
