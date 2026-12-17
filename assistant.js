@@ -1,7 +1,10 @@
 /* Assistant page. Holds no data: everything shown is fetched from the bot.
    Every value from the bot is put on the page as text, never as HTML. */
 (function(){
-  var API = 'https://nia-bot-uvyk.onrender.com';
+  /* The bot runs on the MateBook, with Render as the backup; only one answers at a time (see assistant-login.js) */
+  var HOSTS = ['https://matebook.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
+  var API = HOSTS[0];
+  try{ var lastHost = localStorage.getItem('assistant-host'); if(HOSTS.indexOf(lastHost) >= 0){ API = lastHost; } }catch(e){}
   var refreshTimer = null;
 
   function $(id){ return document.getElementById(id); }
@@ -40,8 +43,17 @@
     options.mode = 'cors';
     options.cache = 'no-store';
     options.credentials = 'omit';
-    return fetch(API + path, options).then(function(r){
+    function answer(r){
       return r.json().catch(function(){ return {}; }).then(function(body){ return { status: r.status, body: body }; });
+    }
+    var tried = API;
+    return fetch(tried + path, options).then(answer, function(error){
+      var other = HOSTS[1 - HOSTS.indexOf(tried)];   /* no answer at all: the other host is the live copy */
+      return fetch(other + path, options).then(function(r){
+        API = other;
+        try{ localStorage.setItem('assistant-host', other); }catch(e){}
+        return answer(r);
+      }, function(){ throw error; });
     });
   }
 

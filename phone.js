@@ -1704,6 +1704,15 @@
       chips(li, [['on', 'On'], ['off', 'Off']], w.inbox_watch, function(v, b){   /* any other mode: neither chip is on */
         if(w.inbox_watch !== v){ setSwitch('inbox_watch', v, b, 'The inbox watch is ' + v + '.'); }
       }, 'inset');
+      if(w.precheck){   /* only where the bot has a local model (the MateBook) */
+        var pli = add(list, el('li', 'padded')).lastChild;
+        add(pli, el('div', 'item-title', 'Pre-check'), el('div', 'item-sub', 'Skips a check-in run when the local model sees nothing new.'));
+        var preOpts = [['on', 'On'], ['off', 'Off']];
+        if(w.precheck === 'shadow'){ preOpts.splice(1, 0, ['shadow', 'Watch only']); }   /* gone once it is on or off */
+        chips(pli, preOpts, w.precheck, function(v, b){
+          if(w.precheck !== v){ setSwitch('heartbeat_precheck', v, b, v === 'on' ? 'Pre-check is on.' : v === 'off' ? 'Pre-check is off.' : 'Pre-check only watches.'); }
+        }, 'inset');
+      }
       if(w.zone){
         var z = w.zone;
         c = card(root, 'Time zone');
