@@ -227,12 +227,30 @@
           if(s.why){ sub.push(s.why); }
           if(s.since){ sub.push('since ' + new Date(s.since * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})); }
         }
+        if(s.id === 'lab:switch'){   /* the lab kill switch (Amil, Dec 18): off stops every lab run, jobs go to Claude */
+          side = s.state === 'off' ? 'lab off' : 'lab on';
+          if(s.since){ sub.push('since ' + new Date(s.since * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})); }
+          if(s.by){ sub.push('by ' + s.by); }
+        }
         if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
         if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
         if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
-        if(s.why && s.id !== 'bot:route'){ sub.push(s.why); }   /* the bot's row: "last restart: update to be68ac7" */
+        if(s.why && s.id !== 'bot:route' && s.id !== 'lab:switch'){ sub.push(s.why); }   /* the bot's row: "last restart: update to be68ac7" */
         var li = P.row(sl, s.name, '', sub.join(' · '), HOSTS[s.host] || '');
-        P.pill(li.querySelector('.p-row-top'), side, s.id === 'bot:route' ? '' : s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '');
+        var kind = s.id === 'bot:route' ? '' : s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '';
+        if(s.id === 'lab:switch'){ kind = s.state === 'off' ? '' : 'ok'; }
+        P.pill(li.querySelector('.p-row-top'), side, kind);
+        if(s.id === 'lab:switch'){
+          var next = s.state === 'off' ? 'on' : 'off';
+          /* off stops runs: tap twice (or hold); on just lets the lab run again */
+          var go = function(b){
+            P.press('lab_switch', { state: next }, b).then(function(r){
+              if(r && r.status === 200){ b.textContent = next === 'off' ? 'Turning off…' : 'Turning on…'; b.disabled = true; }
+            }).catch(function(){});
+          };
+          if(next === 'off'){ P.twice(li, 'Turn lab off', 'Tap again to stop every lab run', 'danger', go); }
+          else { P.button(li, 'Turn lab on', '', go); }
+        }
         if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
       });
       explain(sc, 'link');
