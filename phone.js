@@ -493,7 +493,8 @@
      "Next due" and Assistant tile. */
   page('now', 'Now', 'home', function(root){
     if(!window.Pulse){ unread(root); return; }
-    var stop = window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: false, wide: true, noChat: true });
+    var stop = window.Pulse.mount(add(root, el('div', 'home-now')).lastChild, { ask: ask, press: press, compact: false, wide: true, noChat: true,
+      openTailnet: function(){ go('tailnet'); } });
     state.leave = function(){ if(typeof stop === 'function'){ stop(); } };
   }, 'home');
 
