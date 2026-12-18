@@ -1,0 +1,579 @@
+/* The Local AI lab (Amil, Dec 18): what the home machines are doing, on which machine, and why.
+   Three views, all read only, all from the bot after the login (the site never reaches a machine):
+     Now      /panel/lab/now      every thread's current step, downloads and copies, builds, services, memory against
+                                  each cap, the bot's own jobs, and one feed of every event (filter by machine and thread)
+     Live run /panel/lab          the three machines, the Mac to MateBook link, the big-model run going now, and a
+                                  "why it's slow right now" line the bot works out from the numbers
+     History  /panel/lab/history  every past run as a sortable row; a row opens its log and a chart (/panel/lab/run)
+   Learn mode: every number has a plain-English line on hover, and the Learn switch shows them all on the page.
+   Every value from the bot is put on the page as text, never as HTML. Charts are drawn as SVG elements. */
+(function(){
+  var P = window.Panel;
+  var timer = null;
+  var LEARN_KEY = 'labLearn';
+  var HOSTS = { mac: 'Mac', matebook: 'MateBook', desktop: 'Desktop', laptop: 'Laptop', cloud: 'Cloud' };
+
+  /* One line each, plain English: what the number is and why it changes the speed */
+  var LEARN = {
+    state: 'What the machine is busy with: idle, a bot job (the bot always goes first), a benchmark run, or holding model layers for another machine (rpc-server).',
+    ram: 'Memory in use out of the total. A model runs fast only while all of it that is needed sits in memory.',
+    reserved: 'Memory the MateBook keeps back for model layers (rpc-server, MemoryMin). Nothing else may take it, so a pooled model never gets pushed out.',
+    swap: 'Memory spilled to the disk because RAM ran out. Any swap during a run makes it much slower.',
+    cpu: 'How busy the processor is. On the MateBook the model layers run on the CPU, so near 100% means it is the bottleneck.',
+    gpu: 'How busy the Mac\'s graphics chip is. Near 100% means the run is limited by compute, which is the best case.',
+    temp: 'The chip\'s temperature in °C. Hot chips slow themselves down (throttling) to stay safe.',
+    throttle: 'The chip is slowing itself down because of heat or power. Every token takes longer until it cools.',
+    ssd: 'How fast the disk is being read. With SSD streaming, the parts of the model that do not fit in memory are read from disk for every word.',
+    ssd_pct: 'Share of the time the run waits on the SSD (an estimate from the read speed against the fastest seen). High means the disk, not the chip, sets the speed.',
+    wired: 'The GPU memory limit on the Mac (iogpu.wired_limit_mb): how much RAM the GPU may lock for the model. Higher fits more, but leaves less for macOS and the bot.',
+    link: 'How the Mac and the MateBook talk: a Thunderbolt cable (fast, under 1 ms) or Tailscale over Wi-Fi (slower, a few ms). In a pool every word crosses it.',
+    ping: 'Time for one message to reach the other machine and come back. A pooled model pays this on every word, so lower is faster.',
+    traffic: 'Data moving between the machines right now. Pooled runs send the in-between results of each layer across the link.',
+    rpc: 'The RPC hop: the Mac sends part of each step to another machine\'s rpc-server and waits for the answer. It adds memory, but every word pays the trip.',
+    model: 'The model file being tested.',
+    quant: 'Quantization: how many bits each weight is squeezed to. Fewer bits means a smaller file that loads and streams faster, with a little less quality.',
+    active: 'Active parameters: how many of the model\'s weights are used for each word. A mixture-of-experts model has many weights but uses only a few experts per word, so it runs like a much smaller model.',
+    experts: 'Expert count: how many experts the model uses for each word. Fewer experts (quick mode) is faster but can be less accurate.',
+    mode: 'Quick mode uses fewer experts, no thinking and a short context, for small sorting jobs. Quality mode uses all experts and thinks, for screening.',
+    layers: 'Which machine holds which part of the model. Layers on another machine save memory here but add the RPC hop.',
+    toks: 'Tokens per second while writing the answer. A token is about three quarters of a word.',
+    ttft: 'Time to first word: how long before the answer starts. Mostly the time to read the prompt.',
+    prompt: 'Prompt time: reading the whole prompt before writing anything. Longer prompts and slower memory make it longer.',
+    wall: 'Total time for one job, start to finish. The goal is under 2 minutes for a screening job.',
+    budget: 'The 2-minute budget for one screening job.',
+    agree: 'How often the local model gave the same answer as Sonnet (screening) or the answer key (inbox, pre-check).',
+    peak: 'The most memory each machine used during the run.',
+    round: 'The test round: 1 in RAM on the Mac, 2 streaming from the Mac\'s SSD, 3 pooled with the MateBook, 4 pooled plus SSD, 5 quick and quality modes.',
+    bot: 'The bot\'s own jobs. They always go first: a run pauses or redoes its job when the bot needs the model.',
+    cap: 'A memory limit set on a service. If it reaches the cap, that service is slowed or restarted, not the bot.',
+    why: 'Worked out from the numbers above, checked in order: bot job, offline machine, heat, swapping, prompt reading, SSD, the link, the MateBook CPU, the GPU.'
+  };
+
+  function learnOn(){ try{ return localStorage.getItem(LEARN_KEY) === '1'; }catch(e){ return false; } }
+  function setLearn(on){ try{ localStorage.setItem(LEARN_KEY, on ? '1' : '0'); }catch(e){} }
+
+  /* A label with its explanation on hover, and under it when Learn is on */
+  function term(parent, text, key, tag){
+    var n = P.el(tag || 'span', 'lab-term', text);
+    if(key && LEARN[key]){
+      n.title = LEARN[key];
+      n.tabIndex = 0;
+      n.dataset.learn = key;
+    }
+    parent.appendChild(n);
+    return n;
+  }
+  function explain(parent, key){
+    if(learnOn() && LEARN[key]){ parent.appendChild(P.el('div', 'lab-learn', LEARN[key])); }
+  }
+  /* One "label: value" line of a card */
+  function stat(parent, label, value, key, bad){
+    var line = P.el('div', 'lab-stat' + (bad ? ' bad' : ''));
+    term(line, label, key);
+    line.appendChild(P.el('span', 'lab-val', value == null || value === '' ? '–' : value));
+    parent.appendChild(line);
+    explain(parent, key);
+    return line;
+  }
+  function gb(x){ return x == null ? null : (+x).toFixed(x >= 10 ? 0 : 1) + ' GB'; }
+  function pct(x){ return x == null ? null : Math.round(x) + '%'; }
+  function secs(s){
+    if(s == null){ return ''; }
+    s = Math.max(0, Math.round(s));
+    if(s < 90){ return s + ' s'; }
+    if(s < 5400){ return Math.round(s / 60) + ' min'; }
+    if(s < 172800){ return (s / 3600).toFixed(s < 36000 ? 1 : 0) + ' h'; }
+    return Math.round(s / 86400) + ' days';
+  }
+  function ago(iso){
+    var t = Date.parse(iso);
+    return isNaN(t) ? '' : secs((Date.now() - t) / 1000) + ' ago';
+  }
+  function clock(iso){
+    var d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+  function meter(parent, value, max, full){
+    var m = document.createElement('progress');
+    m.className = 'p-meter' + (full ? ' full' : '');
+    m.max = max || 1;
+    m.value = Math.max(0, Math.min(value || 0, max || 1));
+    parent.appendChild(m);
+    return m;
+  }
+  function learnSwitch(root, redraw){
+    var bar = P.el('div', 'lab-bar');
+    var lab = P.el('span', 'lab-learn-label', 'Learn mode');
+    bar.appendChild(lab);
+    P.toggle(bar, learnOn(), 'Learn mode: show what every number means', function(on){ setLearn(on); redraw(); });
+    root.appendChild(bar);
+    return bar;
+  }
+
+  /* Polls while this view is on screen; stops by itself when he leaves it or the tab is hidden */
+  function poll(root, ms, fn){
+    clearTimeout(timer);
+    function go(){
+      if(!document.body.contains(root)){ return; }
+      if(document.visibilityState !== 'visible'){ timer = setTimeout(go, 3000); return; }
+      fn().then(function(next){ timer = setTimeout(go, next || ms); }, function(){ timer = setTimeout(go, ms * 3); });
+    }
+    go();
+  }
+
+  /* ---------- Now ---------- */
+  function renderNow(root){
+    var top = P.el('div', 'lab-top');
+    root.appendChild(top);
+    var body = P.el('div', 'p-stack');
+    root.appendChild(body);
+    var filter = { host: '', thread: '' };
+    var last = null;
+    learnSwitch(top, function(){ if(last){ draw(last); } });
+    var note = P.el('p', 'p-empty', 'Loading…');
+    body.appendChild(note);
+
+    function draw(d){
+      last = d;
+      body.textContent = '';
+      if(!d.on){
+        body.appendChild(P.el('p', 'p-empty', 'No numbers from the home machines yet. The lab sampler on the MateBook writes them; on the Render backup there are none.'));
+      }
+      if(d.stale){ body.appendChild(P.el('p', 'msg bad', 'These numbers are ' + secs(d.age_s) + ' old: the MateBook\'s sampler may be stopped.')); }
+
+      /* needs you, first */
+      var needs = d.needs_you || [];
+      if(needs.length){
+        var nc = P.card(body, 'Needs you');
+        nc.classList.add('lab-needs');
+        var nl = P.rows(nc);
+        needs.forEach(function(n){
+          var li = P.row(nl, n.what, ago(n.since), n.title, n.texted ? 'Texted you' : 'The bot texts you once');
+          P.pill(li.querySelector('.p-row-top'), 'needs you', 'bad');
+        });
+      }
+
+      /* threads */
+      var threads = d.threads || [];
+      var tc = P.card(body, 'Project work');
+      if(!threads.length){ tc.appendChild(P.el('p', 'p-empty', 'No thread has written a status yet.')); }
+      threads.forEach(function(t){
+        var box = P.el('div', 'lab-thread');
+        var head = P.el('div', 'p-row-top');
+        head.appendChild(P.el('span', 'p-row-main', t.title));
+        var kind = t.needs_you.length ? ['needs you', 'bad'] : t.state === 'failed' ? ['failed', 'bad'] :
+          t.state === 'done' ? ['done', 'ok'] : t.state === 'idle' ? ['idle', ''] : ['working', 'ok'];
+        P.pill(head, kind[0], kind[1]);
+        box.appendChild(head);
+        if(t.step){ box.appendChild(P.el('div', 'lab-step', t.step)); }
+        var meta = [];
+        if(t.hosts.length){ meta.push(t.hosts.map(function(h){ return HOSTS[h] || h; }).join(', ')); }
+        if(t.updated){ meta.push('updated ' + ago(t.updated)); }
+        box.appendChild(P.el('div', 'p-row-meta', meta.join(' · ')));
+        if(t.done.length){ box.appendChild(P.el('div', 'lab-list', 'Done: ' + t.done.slice(-4).join('; '))); }
+        if(t.next.length){ box.appendChild(P.el('div', 'lab-list', 'Next: ' + t.next.join('; '))); }
+        t.needs_you.forEach(function(n){ box.appendChild(P.el('div', 'lab-need', 'Needs you: ' + n.what)); });
+        tc.appendChild(box);
+      });
+
+      /* downloads, copies, builds, installs */
+      var tasks = [];
+      threads.forEach(function(t){ (t.tasks || []).forEach(function(x){ tasks.push([t, x]); }); });
+      var moving = tasks.filter(function(p){ return p[1].kind === 'download' || p[1].kind === 'copy'; });
+      var making = tasks.filter(function(p){ return p[1].kind !== 'download' && p[1].kind !== 'copy'; });
+      var dc = P.card(body, 'Downloads and copies');
+      if(!moving.length){ dc.appendChild(P.el('p', 'p-empty', 'None right now.')); }
+      moving.forEach(function(p){
+        var x = p[1], line = P.el('div', 'lab-task');
+        var head = P.el('div', 'p-row-top');
+        head.appendChild(P.el('span', 'p-row-main', x.name + ' (' + (x.kind === 'copy' ? 'copy' : 'download') + ', ' + (HOSTS[x.host] || x.host || '') + ')'));
+        P.pill(head, x.state, x.state === 'failed' ? 'bad' : x.state === 'done' ? 'ok' : '');
+        line.appendChild(head);
+        if(x.bytes_total){ meter(line, x.state === 'done' ? x.bytes_total : x.bytes_done, x.bytes_total); }
+        var bits = [];
+        if(x.bytes_done != null){ bits.push(gb(x.bytes_done / 1e9) + (x.bytes_total ? ' of ' + gb(x.bytes_total / 1e9) : '')); }
+        if(x.pct != null){ bits.push(x.pct + '%'); }
+        if(x.speed_mbs != null && x.state === 'running'){ bits.push(x.speed_mbs + ' MB/s'); }
+        if(x.eta_s != null && x.state === 'running'){ bits.push(secs(x.eta_s) + ' left'); }
+        bits.push(p[0].title);
+        line.appendChild(P.el('div', 'p-row-meta', bits.join(' · ')));
+        dc.appendChild(line);
+      });
+      var bc = P.card(body, 'Builds and installs');
+      if(!making.length){ bc.appendChild(P.el('p', 'p-empty', 'None right now.')); }
+      making.forEach(function(p){
+        var x = p[1], line = P.el('div', 'lab-task');
+        var head = P.el('div', 'p-row-top');
+        head.appendChild(P.el('span', 'p-row-main', x.name));
+        P.pill(head, x.state === 'running' ? 'running' : x.state, x.state === 'failed' ? 'bad' : x.state === 'done' ? 'ok' : '');
+        line.appendChild(head);
+        line.appendChild(P.el('div', 'p-row-meta', [HOSTS[x.host] || x.host, x.kind, p[0].title,
+          x.ended ? 'ended ' + ago(x.ended) : x.started ? 'started ' + ago(x.started) : ''].filter(Boolean).join(' · ')));
+        if((x.log_tail || []).length){ line.appendChild(P.el('pre', 'lab-log', x.log_tail.join('\n'))); }
+        bc.appendChild(line);
+      });
+
+      /* services */
+      var sc = P.card(body, 'Services');
+      var sl = P.rows(sc);
+      (d.services || []).forEach(function(s){
+        var side = s.up == null ? 'unknown' : s.up ? 'up' : (s.installed === false ? 'not installed' : 'down');
+        var sub = [];
+        if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
+        if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
+        if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
+        var li = P.row(sl, s.name, '', sub.join(' · '), HOSTS[s.host] || '');
+        P.pill(li.querySelector('.p-row-top'), side, s.up ? 'ok' : s.up === false && s.installed !== false ? 'bad' : '');
+        if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
+      });
+      explain(sc, 'link');
+
+      /* memory against each cap */
+      var mc = P.card(body, 'Memory');
+      (d.memory || []).forEach(function(m){
+        var line = P.el('div', 'lab-task');
+        var head = P.el('div', 'p-row-top');
+        term(head, m.name, m.reserved ? 'reserved' : m.name.indexOf(' in use') > 0 ? 'ram' : 'cap', 'span').classList.add('p-row-main');
+        head.appendChild(P.el('span', 'p-row-side', (m.used_gb == null ? '–' : (+m.used_gb).toFixed(1)) + ' of ' + (m.cap_gb == null ? '–' : (+m.cap_gb).toFixed(1)) + ' GB' +
+          (m.reserved && m.up === false ? ' (not running)' : '')));
+        line.appendChild(head);
+        meter(line, m.used_gb, m.cap_gb, m.pct != null && m.pct >= 90 && !m.reserved);
+        if(m.pct != null && m.pct >= 90 && !m.reserved){ line.appendChild(P.el('div', 'msg bad', 'Close to its cap.')); }
+        mc.appendChild(line);
+      });
+      explain(mc, 'reserved');
+      explain(mc, 'cap');
+
+      /* the bot's own jobs */
+      var bot = d.bot || { now: [], recent: [] };
+      var jc = P.card(body, 'Bot activity');
+      explain(jc, 'bot');
+      var jl = P.rows(jc);
+      bot.now.forEach(function(j){
+        var li = P.row(jl, j.job, 'running ' + secs(j.for_s), j.where, '');
+        P.pill(li.querySelector('.p-row-top'), 'now', 'ok');
+      });
+      if(bot.heartbeat){ P.row(jl, 'Heartbeat', bot.heartbeat.run, bot.heartbeat.where + (bot.heartbeat.decision ? ' · ' + bot.heartbeat.decision : ''), 'latest run'); }
+      bot.recent.slice(0, 12).forEach(function(j){
+        P.row(jl, j.job, j.ms != null ? (j.ms / 1000).toFixed(1) + ' s' : (j.status || ''),
+              j.where + (j.model ? ' · ' + j.model : '') + (j.ok === false ? ' · no answer' : ''),
+              j.at ? ago(new Date(j.at * 1000).toISOString()) : '');
+      });
+      if(!bot.now.length && !bot.recent.length && !bot.heartbeat){ jc.appendChild(P.el('p', 'p-empty', 'No bot jobs since it started.')); }
+
+      /* the feed */
+      var fc = P.card(body, 'Activity');
+      var bar = P.el('div', 'lab-filters');
+      var hostSel = select(bar, 'Machine', [['', 'All machines']].concat(Object.keys(HOSTS).map(function(h){ return [h, HOSTS[h]]; })), filter.host, function(v){ filter.host = v; draw(last); });
+      var threadOpts = [['', 'All threads'], ['bot', 'Bot']].concat(threads.map(function(t){ return [t.slug, t.title]; }));
+      select(bar, 'Thread', threadOpts, filter.thread, function(v){ filter.thread = v; draw(last); });
+      fc.appendChild(bar);
+      var list = P.el('ul', 'lab-feed');
+      var shown = 0;
+      (d.feed || []).forEach(function(f){
+        if(filter.host && f.host !== filter.host){ return; }
+        if(filter.thread && f.thread !== filter.thread){ return; }
+        if(shown++ >= 120){ return; }
+        var li = P.el('li', 'lab-feed-line' + (f.kind === 'change' ? ' change' : ''));
+        li.appendChild(P.el('time', '', clock(f.ts)));
+        li.appendChild(P.el('span', 'lab-feed-where', [HOSTS[f.host] || '', f.thread && f.thread !== 'bot' ? f.thread : f.thread === 'bot' ? 'bot' : ''].filter(Boolean).join(' · ')));
+        li.appendChild(P.el('span', 'lab-feed-text', f.text));
+        list.appendChild(li);
+      });
+      if(!shown){ fc.appendChild(P.el('p', 'p-empty', 'Nothing yet.')); }
+      fc.appendChild(list);
+      hostSel = null;
+    }
+    poll(root, 5000, function(){
+      return P.ask('/panel/lab/now').then(function(r){
+        if(r.status !== 200){ note.textContent = 'The lab could not be read just now.'; return 15000; }
+        draw(r.body);
+        var busy = (r.body.threads || []).some(function(t){ return (t.tasks || []).some(function(x){ return x.state === 'running'; }); });
+        return busy ? 4000 : 10000;
+      });
+    });
+  }
+
+  function select(parent, label, options, value, onChange){
+    var s = document.createElement('select');
+    s.className = 'p-input lab-select';
+    s.setAttribute('aria-label', label);
+    options.forEach(function(o){
+      var op = document.createElement('option');
+      op.value = o[0];
+      op.textContent = o[1];
+      if(o[0] === value){ op.selected = true; }
+      s.appendChild(op);
+    });
+    s.addEventListener('change', function(){ onChange(s.value); });
+    parent.appendChild(s);
+    return s;
+  }
+
+  /* ---------- Live run ---------- */
+  var STATES = { idle: 'Idle', bot_job: 'Bot job', f_run: 'Benchmark run', rpc_server: 'rpc-server' };
+  function machineCard(parent, name, h, key){
+    var c = P.card(parent, name);
+    c.classList.add('lab-machine');
+    h = h || {};
+    if(h.online === false){ c.appendChild(P.el('p', 'msg bad', 'Offline' + (h.why ? ' (' + h.why + ')' : ''))); return c; }
+    if(h.online == null){ c.appendChild(P.el('p', 'p-empty', h.why === 'not set up' ? 'Not set up yet.' : 'Unknown.')); return c; }
+    stat(c, 'Doing', STATES[h.state] || h.state || 'Idle', 'state');
+    stat(c, 'Memory', h.ram_used_gb != null ? (+h.ram_used_gb).toFixed(1) + ' of ' + gb(h.ram_total_gb) : null, 'ram');
+    if(h.ram_total_gb){ meter(c, h.ram_used_gb, h.ram_total_gb, h.ram_used_gb / h.ram_total_gb > .92); }
+    if(key === 'matebook'){
+      stat(c, 'Reserved for models', h.rpc_server ? (h.rpc_used_gb != null ? (+h.rpc_used_gb).toFixed(1) : '–') + ' used of ' + gb(h.reserved_gb) : 'rpc-server not running', 'reserved');
+    }
+    stat(c, 'Swap', gb(h.swap_gb), 'swap', h.swap_gb >= 1);
+    stat(c, 'CPU', pct(h.cpu_pct), 'cpu', h.cpu_pct >= 90);
+    if(key !== 'matebook'){ stat(c, 'GPU', pct(h.gpu_pct), 'gpu'); }
+    stat(c, 'Temperature', h.temp_c != null ? Math.round(h.temp_c) + ' °C' : null, 'temp', h.temp_c >= 90);
+    stat(c, 'Throttling', h.throttling ? 'yes' : 'no', 'throttle', h.throttling);
+    stat(c, 'SSD reads', h.ssd_read_mbs != null ? h.ssd_read_mbs + ' MB/s' : null, 'ssd');
+    if(key === 'mac'){
+      stat(c, 'GPU memory limit', h.wired_default ? 'default' : h.wired_limit_mb ? h.wired_limit_mb + ' MB' : null, 'wired');
+    }
+    return c;
+  }
+
+  function renderLive(root){
+    var top = P.el('div', 'lab-top');
+    root.appendChild(top);
+    var body = P.el('div', 'p-stack');
+    root.appendChild(body);
+    var last = null;
+    learnSwitch(top, function(){ if(last){ draw(last); } });
+    body.appendChild(P.el('p', 'p-empty', 'Loading…'));
+    function draw(d){
+      last = d;
+      body.textContent = '';
+      if(!d.on){ body.appendChild(P.el('p', 'p-empty', 'No numbers from the home machines yet.')); return; }
+      var why = P.el('section', 'p-card lab-why');
+      term(why, 'Why it\'s slow right now', 'why', 'h2');
+      why.appendChild(P.el('p', 'lab-why-line', d.why || ''));
+      if(d.stale){ why.appendChild(P.el('p', 'msg bad', 'Numbers are ' + secs(d.age_s) + ' old.')); }
+      explain(why, 'why');
+      body.appendChild(why);
+
+      var r = d.run;
+      var rc = P.card(body, r ? 'Current run' : 'No run going');
+      if(r){
+        var s = r.settings || {};
+        stat(rc, 'Model', s.model, 'model');
+        stat(rc, 'Round', s.round, 'round');
+        stat(rc, 'Quantization', s.quant, 'quant');
+        stat(rc, 'Active parameters', s.active_params_b != null ? s.active_params_b + 'B of ' + (s.total_params_b || '?') + 'B' : null, 'active');
+        stat(rc, 'Mode', s.mode, 'mode');
+        stat(rc, 'Experts used', s.expert_count != null ? s.expert_count + (s.expert_count_default ? ' of default ' + s.expert_count_default : '') : null, 'experts');
+        stat(rc, 'GPU memory limit', s.wired_limit_mb ? s.wired_limit_mb + ' MB' : 'default', 'wired');
+        var place = s.placement || {};
+        var parts = Object.keys(place).map(function(k){ return (HOSTS[k] || k) + ': ' + place[k]; });
+        stat(rc, 'Layers', parts.join(' · '), 'layers');
+        stat(rc, 'Tokens per second now', r.tok_s_now != null ? r.tok_s_now : null, 'toks');
+        var mac = (d.hosts || {}).mac || {};
+        stat(rc, 'SSD busy', pct(mac.ssd_busy_pct), 'ssd_pct');
+        var job = r.job || {};
+        stat(rc, 'Job', job.job_n ? job.job_n + ' of ' + job.job_total + ' (' + job.job_set + ')' : r.jobs_done + ' done', 'wall');
+        if(r.job_elapsed_s != null){
+          var budget = d.budget_s || 120;
+          var line = stat(rc, 'Time on this job', secs(r.job_elapsed_s) + ' of ' + secs(budget), 'budget', r.job_elapsed_s > budget);
+          meter(rc, r.job_elapsed_s, budget, r.job_elapsed_s > budget);
+          line = null;
+        }
+        if(r.agree_so_far && r.agree_so_far[1]){ stat(rc, 'Agrees so far', r.agree_so_far[0] + ' of ' + r.agree_so_far[1], 'agree'); }
+        (r.notes || []).forEach(function(n){ rc.appendChild(P.el('div', 'p-row-meta', 'Note: ' + n.text)); });
+      } else {
+        rc.appendChild(P.el('p', 'p-empty', d.bot_busy ? 'The bot is using the local model right now.' : 'Nothing is running. The machines below are idle or serving the bot.'));
+      }
+
+      var L = d.link || {};
+      var lc = P.card(body, 'Mac to MateBook link');
+      stat(lc, 'Link', L.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale', 'link');
+      stat(lc, 'Ping', L.ping_ms != null ? L.ping_ms + ' ms' : 'no answer', 'ping', L.ping_ms == null);
+      stat(lc, 'Traffic', L.rx_mbs != null ? 'in ' + L.rx_mbs + ' MB/s, out ' + L.tx_mbs + ' MB/s' + (L.shared ? ' (all tailnet traffic)' : '') : null, 'traffic');
+      explain(lc, 'rpc');
+
+      var grid = P.el('div', 'lab-grid');
+      body.appendChild(grid);
+      var hosts = d.hosts || {};
+      machineCard(grid, 'Mac (amil-ai)', hosts.mac, 'mac');
+      machineCard(grid, 'MateBook', hosts.matebook, 'matebook');
+      machineCard(grid, 'Desktop', hosts.desktop, 'desktop');
+    }
+    poll(root, 3000, function(){
+      return P.ask('/panel/lab').then(function(r){
+        if(r.status !== 200){ return 15000; }
+        draw(r.body);
+        return r.body.run ? 3000 : 15000;
+      });
+    });
+  }
+
+  /* ---------- History ---------- */
+  var COLUMNS = [
+    ['started', 'When', 'round'], ['round', 'Round', 'round'], ['model', 'Model', 'model'], ['quant', 'Quant', 'quant'],
+    ['mode', 'Mode', 'mode'], ['expert_count', 'Experts', 'experts'], ['link', 'Link', 'link'],
+    ['wired_limit_mb', 'GPU limit', 'wired'], ['median_wall_ms', 'Median time', 'wall'], ['median_tok_s', 'Tok/s', 'toks'],
+    ['agree_rate', 'Agrees', 'agree'], ['status', 'Status', '']
+  ];
+  function cell(row, key){
+    var v = row[key];
+    if(v == null){ return ''; }
+    if(key === 'started'){ var d = new Date(v); return isNaN(d) ? v : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    if(key === 'median_wall_ms'){ return (v / 1000).toFixed(1) + ' s'; }
+    if(key === 'agree_rate'){ return Math.round(v * 100) + '%'; }
+    if(key === 'median_tok_s'){ return (+v).toFixed(1); }
+    return String(v);
+  }
+  function renderHistory(root){
+    var top = P.el('div', 'lab-top');
+    root.appendChild(top);
+    var body = P.el('div', 'p-stack');
+    root.appendChild(body);
+    var sort = { key: 'started', down: true }, rows = [], picked = null;
+    learnSwitch(top, function(){ draw(); });
+    function draw(){
+      body.textContent = '';
+      var c = P.card(body, 'Every run');
+      if(!rows.length){ c.appendChild(P.el('p', 'p-empty', 'No runs yet.')); return; }
+      c.appendChild(P.el('p', 'p-note', 'Under 2 minutes per job is the goal. Tap a row for its log and chart. Full logs are kept 90 days, then only this row.'));
+      var wrap = P.el('div', 'lab-table-wrap');
+      var table = P.el('table', 'lab-table');
+      var head = P.el('tr');
+      COLUMNS.forEach(function(col){
+        var th = P.el('th');
+        var b = P.el('button', 'lab-sort', col[1] + (sort.key === col[0] ? (sort.down ? ' ▾' : ' ▴') : ''));
+        b.type = 'button';
+        if(LEARN[col[2]]){ b.title = LEARN[col[2]]; }
+        b.addEventListener('click', function(){ sort = { key: col[0], down: sort.key === col[0] ? !sort.down : true }; draw(); });
+        th.appendChild(b);
+        head.appendChild(th);
+      });
+      var thead = P.el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tb = P.el('tbody');
+      rows.slice().sort(function(a, b){
+        var x = a[sort.key], y = b[sort.key];
+        if(x == null){ return 1; } if(y == null){ return -1; }
+        return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1);
+      }).forEach(function(r){
+        var tr = P.el('tr', (r.median_wall_ms != null && r.median_wall_ms <= 120000 ? 'lab-under' : '') + (picked === r.run_id ? ' picked' : ''));
+        COLUMNS.forEach(function(col){ tr.appendChild(P.el('td', '', cell(r, col[0]))); });
+        tr.tabIndex = 0;
+        tr.addEventListener('click', function(){ open(r); });
+        tr.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ open(r); } });
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      wrap.appendChild(table);
+      c.appendChild(wrap);
+      if(learnOn()){ COLUMNS.forEach(function(col){ if(LEARN[col[2]]){ c.appendChild(P.el('div', 'lab-learn', col[1] + ': ' + LEARN[col[2]])); } }); }
+      var under = rows.filter(function(r){ return r.median_wall_ms != null && r.median_wall_ms <= 120000; });
+      if(under.length){
+        var best = under.slice().sort(function(a, b){ return (b.total_params_b || 0) - (a.total_params_b || 0); })[0];
+        c.appendChild(P.el('p', 'p-note lab-best', 'Largest setup under 2 minutes: ' + best.model + (best.quant ? ' ' + best.quant : '') + ', round ' + best.round + '.'));
+      }
+      detail = P.el('div', 'p-stack');
+      body.appendChild(detail);
+      if(picked){ var r0 = rows.filter(function(r){ return r.run_id === picked; })[0]; if(r0){ open(r0, true); } }
+    }
+    var detail = null;
+    function open(r, again){
+      picked = r.run_id;
+      if(!again){ draw(); return; }
+      detail.textContent = '';
+      var c = P.card(detail, r.model + ' · round ' + r.round);
+      if(!r.log){ c.appendChild(P.el('p', 'p-empty', 'Only the summary row is kept for runs older than 90 days.')); return; }
+      c.appendChild(P.el('p', 'p-empty', 'Loading…'));
+      P.ask('/panel/lab/run?id=' + encodeURIComponent(r.run_id)).then(function(x){
+        c.lastChild.remove();
+        if(x.status !== 200){ c.appendChild(P.el('p', 'p-empty', 'Its log could not be read.')); return; }
+        var run = x.body, s = run.settings || {};
+        stat(c, 'Flags', s.flags, '');
+        stat(c, 'Layers', Object.keys(s.placement || {}).map(function(k){ return (HOSTS[k] || k) + ': ' + s.placement[k]; }).join(' · '), 'layers');
+        stat(c, 'Link', s.link, 'link');
+        stat(c, 'GPU memory limit', s.wired_limit_mb ? s.wired_limit_mb + ' MB' : 'default', 'wired');
+        if(run.end){
+          stat(c, 'Peak memory', Object.keys(run.end.peak_ram_gb || {}).map(function(k){ return (HOSTS[k] || k) + ' ' + gb(run.end.peak_ram_gb[k]); }).join(', '), 'peak');
+          stat(c, 'Hottest', Object.keys(run.end.max_temp_c || {}).map(function(k){ return (HOSTS[k] || k) + ' ' + Math.round(run.end.max_temp_c[k]) + ' °C'; }).join(', '), 'temp');
+          stat(c, 'Throttled', run.end.throttled ? 'yes' : 'no', 'throttle', run.end.throttled);
+          stat(c, 'Bot slowed', run.end.bot_slowed ? 'yes' : 'no', 'bot', run.end.bot_slowed);
+        }
+        chart(c, run.series || [], 'tok_s', 'Tokens per second', 'toks');
+        chart(c, run.series || [], 'mac_ssd_mbs', 'Mac SSD reads (MB/s)', 'ssd');
+        var jl = P.rows(c);
+        (run.jobs || []).forEach(function(j){
+          var v = j.verdict && typeof j.verdict === 'object' ? j.verdict.decision + (j.verdict.reason ? ': ' + j.verdict.reason : '') : (j.verdict || '');
+          var li = P.row(jl, (j.job_set || 'job') + ' ' + j.job_n, j.wall_ms != null ? (j.wall_ms / 1000).toFixed(1) + ' s' : '',
+            v, [j.tok_s != null ? j.tok_s + ' tok/s' : '', j.ttft_ms != null ? 'first word ' + (j.ttft_ms / 1000).toFixed(1) + ' s' : '',
+                j.prompt_ms != null ? 'prompt ' + (j.prompt_ms / 1000).toFixed(1) + ' s' : '', j.ssd_read_pct != null ? j.ssd_read_pct + '% from SSD' : '',
+                j.bot_preempted ? 'bot went first' : '', j.redo ? 'redone' : ''].filter(Boolean).join(' · '));
+          if(j.agree != null){ P.pill(li.querySelector('.p-row-top'), j.agree ? 'agrees' : 'differs', j.agree ? 'ok' : 'bad'); }
+        });
+        (run.notes || []).forEach(function(n){ c.appendChild(P.el('div', 'p-row-meta', 'Note: ' + n.text)); });
+        (run.bot_jobs || []).forEach(function(b){ c.appendChild(P.el('div', 'p-row-meta', 'Bot job: ' + b.what + (b.waited_s != null ? ', run waited ' + b.waited_s + ' s' : ''))); });
+      }).catch(function(){});
+    }
+    function load(){
+      return P.ask('/panel/lab/history').then(function(r){
+        rows = r.status === 200 ? (r.body.rows || []) : [];
+        draw();
+      });
+    }
+    body.appendChild(P.el('p', 'p-empty', 'Loading…'));
+    load().catch(function(){ body.textContent = ''; body.appendChild(P.el('p', 'p-empty', 'The bot did not answer.')); });
+  }
+
+  /* A small line chart as SVG elements: one series over the run's time */
+  function chart(parent, series, key, title, learn){
+    var pts = series.filter(function(p){ return p[key] != null; });
+    var box = P.el('div', 'lab-chart');
+    term(box, title, learn, 'div');
+    explain(box, learn);
+    parent.appendChild(box);
+    if(pts.length < 2){ box.appendChild(P.el('p', 'p-empty', 'Not enough samples.')); return; }
+    var ns = 'http://www.w3.org/2000/svg', W = 600, H = 140, pad = 28;
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', title);
+    var t0 = Date.parse(pts[0].ts), t1 = Date.parse(pts[pts.length - 1].ts) || t0 + 1;
+    var max = Math.max.apply(null, pts.map(function(p){ return p[key]; })) || 1;
+    var d = pts.map(function(p, i){
+      var x = pad + (W - pad - 6) * ((Date.parse(p.ts) - t0) / Math.max(1, t1 - t0));
+      var y = H - 18 - (H - 30) * (p[key] / max);
+      return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }).join(' ');
+    var axis = document.createElementNS(ns, 'path');
+    axis.setAttribute('d', 'M' + pad + ' 8 V' + (H - 18) + ' H' + (W - 6));
+    axis.setAttribute('class', 'lab-axis');
+    svg.appendChild(axis);
+    var line = document.createElementNS(ns, 'path');
+    line.setAttribute('d', d);
+    line.setAttribute('class', 'lab-line');
+    svg.appendChild(line);
+    [[max, 14], [0, H - 18]].forEach(function(l){
+      var t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', 2); t.setAttribute('y', l[1]);
+      t.setAttribute('class', 'lab-tick');
+      t.textContent = Math.round(l[0]);
+      svg.appendChild(t);
+    });
+    var end = document.createElementNS(ns, 'text');
+    end.setAttribute('x', W - 6); end.setAttribute('y', H - 2);
+    end.setAttribute('text-anchor', 'end');
+    end.setAttribute('class', 'lab-tick');
+    end.textContent = secs((t1 - t0) / 1000);
+    svg.appendChild(end);
+    box.appendChild(svg);
+  }
+
+  P.section({ id: 'lab', render: function(root){
+    clearTimeout(timer);
+    var view = (location.hash.split('/')[1] || 'now');
+    if(view === 'live'){ renderLive(root); }
+    else if(view === 'history'){ renderHistory(root); }
+    else { renderNow(root); }
+  }});
+})();

@@ -62,7 +62,7 @@ No changes to any file in this repo.
 `assistant.html` is the public project page with the view-only private dashboard. `panel.html` is the control
 panel. Both hold no data, no keys and nothing private: after the login they ask the bot for everything.
 
-`panel.html` is made for a desk first (1280 to 1920px): a rail on the left with seven areas, and each area's views as
+`panel.html` is made for a desk first (1280 to 1920px): a rail on the left with eight areas, and each area's views as
 tabs under a page header that stays at the top. A button's result shows in that header. Cards sit in columns up to
 1280px wide (Notes and the Ideas board use the whole window). On a phone the rail becomes a bar across the top.
 
@@ -145,6 +145,12 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
+- `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
+  progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
+  activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the link between them, the
+  big-model run going now and a "why it's slow right now" line) and History (every run, sortable, with its log and a
+  chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
+  and `/panel/lab/run`; the machines are reached only by the bot.
 - `panel-internships.js` is Productivity's Internships tab: his whole summer internship tracker (every company or program
   with its odds, role, place, when to apply, status, applied and follow-up dates, contact, notes and link), the count
   toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break
