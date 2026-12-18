@@ -616,6 +616,7 @@ html.p-book-open{overflow:hidden}
 .p-tab[data-id="inbox"]{--i:url("icons/inbox.svg")}
 .p-tab[data-id="study"]{--i:url("icons/study.svg")}
 .p-tab[data-id="money"]{--i:url("icons/money.svg")}
+.p-tab[data-id="lab"]{--i:url("icons/lab.svg")}
 .p-tab[data-id="files"]{--i:url("icons/files.svg")}
 .p-tab[data-id="settings"]{--i:url("icons/settings.svg")}
 .p-btn.p-theme{font-size:0}
