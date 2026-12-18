@@ -217,13 +217,16 @@
       var sc = P.card(body, 'Services');
       var sl = P.rows(sc);
       (d.services || []).forEach(function(s){
-        var side = s.up == null ? 'unknown' : s.up ? 'up' : (s.installed === false ? 'not installed' : 'down');
+        if(s.id === 'mac:rpc-server'){ return; }   /* the Mac is the main node and never runs one */
+        /* not meant to run right now (the desktop's rpc-server outside a run): grey, so red means something stopped */
+        var idle = !s.up && (s.idle || s.id === 'desktop:rpc-server');
+        var side = idle ? 'not in use' : s.up == null ? 'unknown' : s.up ? 'up' : (s.installed === false ? 'not installed' : 'down');
         var sub = [];
         if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
         if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
         if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
         var li = P.row(sl, s.name, '', sub.join(' · '), HOSTS[s.host] || '');
-        P.pill(li.querySelector('.p-row-top'), side, s.up ? 'ok' : s.up === false && s.installed !== false ? 'bad' : '');
+        P.pill(li.querySelector('.p-row-top'), side, s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '');
         if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
       });
       explain(sc, 'link');
