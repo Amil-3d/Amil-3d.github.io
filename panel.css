@@ -753,3 +753,45 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .p-texts-find{flex:1;min-width:0}
 .p-texts-older{display:block;margin:0 auto 10px}
 .p-texts-media{margin-top:4px;font-size:12px;font-style:italic;color:var(--p-ink-3);white-space:normal}
+
+/* The Local AI lab (panel-lab.js, Dec 18): the Now tab, the live run, the history table, learn mode */
+.lab-top{display:flex;justify-content:flex-end;margin:0 0 8px}
+.lab-bar{display:flex;align-items:center;gap:8px}
+.lab-learn-label{color:var(--p-ink-2);font-size:var(--p-fs-2)}
+.lab-term[title]{text-decoration:underline dotted var(--p-line-strong);text-underline-offset:3px;cursor:help}
+.lab-learn{color:var(--p-ink-3);font-size:var(--p-fs-1);margin:2px 0 8px}
+.lab-stat{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--p-line)}
+.lab-stat .lab-val{font-family:var(--p-mono);text-align:right;overflow-wrap:anywhere}
+.lab-stat.bad .lab-val{color:var(--p-bad)}
+.lab-grid{display:grid;gap:var(--p-gap);grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.lab-why .lab-why-line{font-size:var(--p-fs-4);margin:0}
+.lab-needs{border-color:var(--p-bad)}
+.lab-thread,.lab-task{padding:10px 0;border-bottom:1px solid var(--p-line)}
+.lab-thread:last-child,.lab-task:last-child{border-bottom:0}
+.lab-step{margin:4px 0 2px}
+.lab-list{color:var(--p-ink-2);font-size:var(--p-fs-2);margin-top:4px}
+.lab-need{color:var(--p-bad);font-size:var(--p-fs-2);margin-top:4px}
+.lab-task .p-meter{margin:6px 0 4px}
+.lab-log{font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-2);background:var(--p-bg);border:1px solid var(--p-line);border-radius:4px;padding:6px 8px;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}
+.lab-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.lab-select{width:auto;min-width:0}
+.lab-feed{list-style:none;margin:0;padding:0;max-height:420px;overflow-y:auto}
+.lab-feed-line{display:grid;grid-template-columns:auto auto 1fr;gap:10px;padding:4px 0;border-bottom:1px solid var(--p-line);font-size:var(--p-fs-2)}
+.lab-feed-line time{font-family:var(--p-mono);color:var(--p-ink-3)}
+.lab-feed-where{color:var(--p-ink-3)}
+.lab-feed-line.change .lab-feed-text{color:var(--p-accent-ink)}
+.lab-table-wrap{overflow-x:auto}
+.lab-table{width:100%;border-collapse:collapse;font-size:var(--p-fs-2)}
+.lab-table th,.lab-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--p-line);white-space:nowrap}
+.lab-table td{font-family:var(--p-mono)}
+.lab-table tbody tr{cursor:pointer}
+.lab-table tbody tr:hover,.lab-table tbody tr.picked{background:var(--p-surface-2,var(--p-bg))}
+.lab-table tr.lab-under td:first-child{border-left:2px solid var(--p-accent)}
+.lab-sort{background:none;border:0;color:var(--p-ink-2);font:inherit;padding:0;cursor:pointer}
+.lab-best{margin-top:10px}
+.lab-chart{margin:12px 0}
+.lab-chart svg{width:100%;height:auto;display:block}
+.lab-axis{fill:none;stroke:var(--p-line-strong);stroke-width:1}
+.lab-line{fill:none;stroke:var(--p-accent);stroke-width:1.5}
+.lab-tick{fill:var(--p-ink-3);font-size:10px;font-family:var(--p-mono)}
+@media (max-width:640px){.lab-feed-line{grid-template-columns:auto 1fr}.lab-feed-where{display:none}}
