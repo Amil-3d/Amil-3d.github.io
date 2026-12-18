@@ -19,13 +19,17 @@
     ram: 'Memory in use out of the total. A model runs fast only while all of it that is needed sits in memory.',
     reserved: 'Memory the MateBook keeps back for model layers (rpc-server, MemoryMin). Nothing else may take it, so a pooled model never gets pushed out.',
     swap: 'Memory spilled to the disk because RAM ran out. Any swap during a run makes it much slower.',
-    cpu: 'How busy the processor is. On the MateBook the model layers run on the CPU, so near 100% means it is the bottleneck.',
+    cpu: 'How busy the processor is. The MateBook\'s model layers run on its Iris Xe graphics or on its CPU, depending on the backend the run uses; on the CPU backend, near 100% here means the MateBook is the bottleneck.',
+    backend: 'Where the MateBook works on its model layers: the Iris Xe graphics (SYCL or Vulkan backend) or the CPU. Each run tries both and keeps the faster one.',
     gpu: 'How busy the Mac\'s graphics chip is. Near 100% means the run is limited by compute, which is the best case.',
     temp: 'The chip\'s temperature in °C. Hot chips slow themselves down (throttling) to stay safe.',
     throttle: 'The chip is slowing itself down because of heat or power. Every token takes longer until it cools.',
     ssd: 'How fast the disk is being read. With SSD streaming, the parts of the model that do not fit in memory are read from disk for every word.',
     ssd_pct: 'Share of the time the run waits on the SSD (an estimate from the read speed against the fastest seen). High means the disk, not the chip, sets the speed.',
-    wired: 'The GPU memory limit on the Mac (iogpu.wired_limit_mb): how much RAM the GPU may lock for the model. Higher fits more, but leaves less for macOS and the bot.',
+    wired: 'The GPU memory limit on the Mac (iogpu.wired_limit_mb): how much RAM the GPU may lock for the model. Higher fits more, but leaves less for macOS and the bot. "default" means macOS picks it (about two thirds of RAM).',
+    control: 'Whether the Mac and the MateBook can start and stop lab runs on each other by themselves, with a key that may only run the lab\'s own scripts, so the desktop does not have to be on.',
+    conn: 'How each laptop reaches the internet and the other: Thunderbolt (a cable between them), Ethernet, Wi-Fi or the iPhone over USB.',
+    health: 'The bot\'s own speed now against the baseline taken before the lab took more memory. Replies must stay under 10 s, jobs on time and logins working, or the lab gives memory back.',
     link: 'How the Mac and the MateBook talk: a Thunderbolt cable (fast, under 1 ms) or Tailscale over Wi-Fi (slower, a few ms). In a pool every word crosses it.',
     ping: 'Time for one message to reach the other machine and come back. A pooled model pays this on every word, so lower is faster.',
     traffic: 'Data moving between the machines right now. Pooled runs send the in-between results of each layer across the link.',
@@ -35,15 +39,18 @@
     active: 'Active parameters: how many of the model\'s weights are used for each word. A mixture-of-experts model has many weights but uses only a few experts per word, so it runs like a much smaller model.',
     experts: 'Expert count: how many experts the model uses for each word. Fewer experts (quick mode) is faster but can be less accurate.',
     mode: 'Quick mode uses fewer experts, no thinking and a short context, for small sorting jobs. Quality mode uses all experts and thinks, for screening.',
-    layers: 'Which machine holds which part of the model. Layers on another machine save memory here but add the RPC hop.',
+    layers: 'Which machine holds which part of the model. Layers on another machine save memory here but add the RPC hop. The MateBook runs its layers on Iris Xe or the CPU, depending on the backend in use.',
     toks: 'Tokens per second while writing the answer. A token is about three quarters of a word.',
     ttft: 'Time to first word: how long before the answer starts. Mostly the time to read the prompt.',
     prompt: 'Prompt time: reading the whole prompt before writing anything. Longer prompts and slower memory make it longer.',
     wall: 'Total time for one job, start to finish. The goal is under 2 minutes for a screening job.',
     budget: 'The 2-minute budget for one screening job.',
-    agree: 'How often the local model gave the same answer as Sonnet (screening) or the answer key (inbox, pre-check).',
+    agree: 'How many answers matched, out of the jobs checked: Sonnet\'s answer for screening, the answer key for inbox and pre-check (6/10 means 6 of 10 matched).',
+    set: 'Which test set the run used: screening (real heartbeat runs, long prompts), inbox (sorting mail, short) or pre-check (is a check-in needed, short).',
+    engine: 'The program running the model: llama.cpp (the main one), ik_llama.cpp (a fork with smaller trellis quants like IQ2_KT) or mesh-llm (machines sharing a model over a private mesh).',
+    when: 'When the run started, in your own time zone.',
     peak: 'The most memory each machine used during the run.',
-    round: 'The test round: 1 in RAM on the Mac, 2 streaming from the Mac\'s SSD, 3 pooled with the MateBook, 4 pooled plus SSD, 5 quick and quality modes.',
+    round: 'The test round: 0 the runner\'s smoke tests (a few jobs to prove the runner, logs and limits work; not results), 1 in RAM on the Mac, 2 streaming from the Mac\'s SSD, 3 pooled with the MateBook, 4 pooled plus SSD, 5 quick and quality modes, 8 mesh-llm, 9 ik_llama.cpp trellis quants.',
     bot: 'The bot\'s own jobs. They always go first: a run pauses or redoes its job when the bot needs the model.',
     cap: 'A memory limit set on a service. If it reaches the cap, that service is slowed or restarted, not the bot.',
     why: 'Worked out from the numbers above, checked in order: bot job, offline machine, heat, swapping, prompt reading, SSD, the link, the MateBook CPU, the GPU.'
@@ -223,6 +230,42 @@
         body.appendChild(P.el('p', 'p-note', 'Tailscale: ' + upN + ' of ' + tn.length + ' devices online' +
           (off.length ? ' · offline: ' + off.join(', ') : '') + '. The full list is under More on the phone.'));
       }
+
+      /* the lab's links and the bot's health (Amil, Dec 18 morning) */
+      var lc = P.card(body, 'Links and bot health');
+      var ll = P.rows(lc);
+      (d.checks || []).forEach(function(k){
+        var li = P.row(ll, k.label, '', k.detail || '', k.at ? 'checked ' + ago(k.at) : '');
+        li.querySelector('.p-row-main').title = k.id === 'control' ? LEARN.control : '';
+        P.pill(li.querySelector('.p-row-top'), k.ok ? 'ok' : 'failing', k.ok ? 'ok' : 'bad');
+      });
+      if(!(d.checks || []).some(function(k){ return k.id === 'control'; })){
+        P.pill(P.row(ll, 'Mac ↔ MateBook control', '', 'Not set up yet: the desktop is still needed to start lab runs on the Mac.', '').querySelector('.p-row-top'), 'not yet', '');
+      }
+      var cn = d.connections || {}, lk = d.link || {};
+      var conn = ['MateBook: ' + (cn.matebook || 'unknown'), 'Mac: ' + (cn.mac || (cn.mac === null ? 'offline' : 'unknown'))];
+      var between = lk.kind ? 'Between them: ' + (lk.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale over Wi-Fi') + (lk.ping_ms != null ? ', ' + lk.ping_ms + ' ms' : '') : '';
+      P.row(ll, 'Connections', '', conn.join(' · '), between).querySelector('.p-row-main').title = LEARN.conn;
+      var rv = d.reservation || {};
+      var rli = P.row(ll, 'MateBook reservation', rv.gb ? gb(rv.gb) : 'none', rv.rpc_up ? 'for rpc-server' + (rv.used_gb != null ? ', holding ' + gb(rv.used_gb) + ' now' : '') : 'rpc-server is stopped, nothing kept back', '');
+      rli.querySelector('.p-row-main').title = LEARN.reserved;
+      var h = d.bot_health || {}, hb = h.baseline || {}, hn = h.now || {};
+      if(hb.at || hn.at){
+        var bits = [], slow = false;
+        [['reply_s', 'replies'], ['heartbeat_s', 'heartbeat'], ['inbox_s', 'inbox watch']].forEach(function(k){
+          if(hn[k[0]] == null && hb[k[0]] == null){ return; }
+          bits.push(k[1] + ' ' + (hn[k[0]] != null ? (+hn[k[0]]).toFixed(1) + ' s' : '–') + (hb[k[0]] != null ? ' (baseline ' + (+hb[k[0]]).toFixed(1) + ' s)' : ''));
+        });
+        if(hn.reply_s != null && hn.reply_s > 10){ slow = true; }
+        var login = hn.login_ok != null ? hn.login_ok : hb.login_ok;
+        if(login != null){ bits.push(login ? 'logins working' : 'a login failed'); }
+        var hli = P.row(ll, 'Bot health vs baseline', '', bits.join(' · '), (hn.at ? 'measured ' + ago(hn.at) : 'baseline only, ' + ago(hb.at)));
+        hli.querySelector('.p-row-main').title = LEARN.health;
+        P.pill(hli.querySelector('.p-row-top'), slow || login === false ? 'needs a look' : 'ok', slow || login === false ? 'bad' : 'ok');
+      } else {
+        P.row(ll, 'Bot health vs baseline', '', 'No baseline yet: it is recorded before the lab takes more memory.', '');
+      }
+      explain(lc, 'control'); explain(lc, 'conn'); explain(lc, 'health');
 
       /* services */
       var sc = P.card(body, 'Services');
@@ -449,13 +492,21 @@
 
   /* ---------- History ---------- */
   var COLUMNS = [
-    ['started', 'When', 'round'], ['round', 'Round', 'round'], ['model', 'Model', 'model'], ['quant', 'Quant', 'quant'],
-    ['mode', 'Mode', 'mode'], ['expert_count', 'Experts', 'experts'], ['link', 'Link', 'link'],
-    ['wired_limit_mb', 'GPU limit', 'wired'], ['median_wall_ms', 'Median time', 'wall'], ['median_tok_s', 'Tok/s', 'toks'],
-    ['agree_rate', 'Agrees', 'agree'], ['status', 'Status', '']
+    ['started', 'When', 'when'], ['round', 'Round', 'round'], ['model', 'Model', 'model'], ['quant', 'Quant', 'quant'],
+    ['engine', 'Engine', 'engine'], ['job_set', 'Test set', 'set'], ['mode', 'Mode', 'mode'], ['expert_count', 'Experts', 'experts'],
+    ['link', 'Link', 'link'], ['wired_limit_mb', 'GPU limit', 'wired'], ['median_wall_ms', 'Median time', 'wall'],
+    ['median_tok_s', 'Tok/s', 'toks'], ['agree_rate', 'Agrees', 'agree'], ['status', 'Status', '']
   ];
+  /* a run counts for "largest under 2 minutes" only when it finished clean and is not a round 0 smoke test */
+  function clean(r){ return (r.status === 'ok' || r.status === 'done') && +r.round !== 0; }
+  function under2(r){ return clean(r) && r.median_wall_ms != null && r.median_wall_ms <= 120000; }
   function cell(row, key){
     var v = row[key];
+    if(key === 'wired_limit_mb'){ return v == null ? '' : +v === 0 ? 'default' : (v / 1024).toFixed(v % 1024 ? 1 : 0) + ' GB'; }
+    if(key === 'agree_rate' && row.agree_of){ return row.agree_n + '/' + row.agree_of; }
+    if(key === 'round' && v != null && +v === 0){ return '0 (smoke test)'; }
+    if(key === 'job_set' && v){ return String(v).replace('precheck', 'pre-check'); }
+    if(key === 'status' && v === 'too_slow'){ return 'too slow'; }
     if(v == null){ return ''; }
     if(key === 'started'){ var d = new Date(v); return isNaN(d) ? v : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     if(key === 'median_wall_ms'){ return (v / 1000).toFixed(1) + ' s'; }
@@ -496,7 +547,7 @@
         if(x == null){ return 1; } if(y == null){ return -1; }
         return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1);
       }).forEach(function(r){
-        var tr = P.el('tr', (r.median_wall_ms != null && r.median_wall_ms <= 120000 ? 'lab-under' : '') + (picked === r.run_id ? ' picked' : ''));
+        var tr = P.el('tr', (under2(r) ? 'lab-under' : '') + (+r.round === 0 ? ' lab-smoke' : '') + (picked === r.run_id ? ' picked' : ''));
         COLUMNS.forEach(function(col){ tr.appendChild(P.el('td', '', cell(r, col[0]))); });
         tr.tabIndex = 0;
         tr.addEventListener('click', function(){ open(r); });
@@ -507,10 +558,13 @@
       wrap.appendChild(table);
       c.appendChild(wrap);
       if(learnOn()){ COLUMNS.forEach(function(col){ if(LEARN[col[2]]){ c.appendChild(P.el('div', 'lab-learn', col[1] + ': ' + LEARN[col[2]])); } }); }
-      var under = rows.filter(function(r){ return r.median_wall_ms != null && r.median_wall_ms <= 120000; });
+      if(rows.some(function(r){ return +r.round === 0; })){
+        c.appendChild(P.el('p', 'p-note', 'Round 0 rows are the runner\'s smoke tests: a few jobs to prove the runner, logging and limits work before round 1. They are not results and never count below.'));
+      }
+      var under = rows.filter(under2);
       if(under.length){
         var best = under.slice().sort(function(a, b){ return (b.total_params_b || 0) - (a.total_params_b || 0); })[0];
-        c.appendChild(P.el('p', 'p-note lab-best', 'Largest setup under 2 minutes: ' + best.model + (best.quant ? ' ' + best.quant : '') + ', round ' + best.round + '.'));
+        c.appendChild(P.el('p', 'p-note lab-best', 'Largest setup under 2 minutes (finished runs only): ' + best.model + (best.quant ? ' ' + best.quant : '') + ', round ' + best.round + (best.engine && best.engine !== 'llama.cpp' ? ', ' + best.engine : '') + '.'));
       }
       detail = P.el('div', 'p-stack');
       body.appendChild(detail);
@@ -532,6 +586,9 @@
         stat(c, 'Layers', Object.keys(s.placement || {}).map(function(k){ return (HOSTS[k] || k) + ': ' + s.placement[k]; }).join(' · '), 'layers');
         stat(c, 'Link', s.link, 'link');
         stat(c, 'GPU memory limit', s.wired_limit_mb ? s.wired_limit_mb + ' MB' : 'default', 'wired');
+        stat(c, 'Engine', s.engine || r.engine || 'llama.cpp', 'engine');
+        if(s.matebook_backend){ stat(c, 'MateBook backend', { cpu: 'CPU', sycl: 'Iris Xe (SYCL)', vulkan: 'Iris Xe (Vulkan)' }[s.matebook_backend] || s.matebook_backend, 'backend'); }
+        if(s.expert_count != null){ stat(c, 'Experts', s.expert_count + (s.expert_count_default ? ' of default ' + s.expert_count_default : ''), 'experts'); }
         if(run.end){
           stat(c, 'Peak memory', Object.keys(run.end.peak_ram_gb || {}).map(function(k){ return (HOSTS[k] || k) + ' ' + gb(run.end.peak_ram_gb[k]); }).join(', '), 'peak');
           stat(c, 'Hottest', Object.keys(run.end.max_temp_c || {}).map(function(k){ return (HOSTS[k] || k) + ' ' + Math.round(run.end.max_temp_c[k]) + ' °C'; }).join(', '), 'temp');
@@ -547,7 +604,8 @@
             v, [j.tok_s != null ? j.tok_s + ' tok/s' : '', j.ttft_ms != null ? 'first word ' + (j.ttft_ms / 1000).toFixed(1) + ' s' : '',
                 j.prompt_ms != null ? 'prompt ' + (j.prompt_ms / 1000).toFixed(1) + ' s' : '', j.ssd_read_pct != null ? j.ssd_read_pct + '% from SSD' : '',
                 j.bot_preempted ? 'bot went first' : '', j.redo ? 'redone' : ''].filter(Boolean).join(' · '));
-          if(j.agree != null){ P.pill(li.querySelector('.p-row-top'), j.agree ? 'agrees' : 'differs', j.agree ? 'ok' : 'bad'); }
+          if(j.status === 'too_slow'){ P.pill(li.querySelector('.p-row-top'), 'too slow', ''); }
+          else if(j.agree != null){ P.pill(li.querySelector('.p-row-top'), j.agree ? 'agrees' : 'differs', j.agree ? 'ok' : 'bad'); }
         });
         (run.notes || []).forEach(function(n){ c.appendChild(P.el('div', 'p-row-meta', 'Note: ' + n.text)); });
         (run.bot_jobs || []).forEach(function(b){ c.appendChild(P.el('div', 'p-row-meta', 'Bot job: ' + b.what + (b.waited_s != null ? ', run waited ' + b.waited_s + ' s' : ''))); });

@@ -788,6 +788,7 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .lab-table tbody tr{cursor:pointer}
 .lab-table tbody tr:hover,.lab-table tbody tr.picked{background:var(--p-surface-2,var(--p-bg))}
 .lab-table tr.lab-under td:first-child{border-left:2px solid var(--p-accent)}
+.lab-table tr.lab-smoke td{color:var(--p-ink-3)}
 .lab-sort{background:none;border:0;color:var(--p-ink-2);font:inherit;padding:0;cursor:pointer}
 .lab-best{margin-top:10px}
 .lab-chart{margin:12px 0}
