@@ -291,6 +291,20 @@ window.Pulse = (function(){
           if(why){ add(p, el('div', 'pu-why', why)); }
         }
       } else if(hb && hb.error){ line('off', 'The check-in log could not be read just now.'); }
+      /* his Tailscale devices, one small line (Amil, Dec 18); the whole list is under More on the phone */
+      var net = line('off', 'Tailscale: checking devices…', '');
+      opts.ask('/panel/tailnet').then(function(r){
+        if(!alive() || !net.isConnected){ return; }
+        var all = r.status === 200 && Array.isArray(r.body.devices) ? r.body.devices : [];
+        if(!all.length){ net.parentNode.remove(); return; }
+        var up = all.filter(function(x){ return x.online; }).length;
+        var off = all.filter(function(x){ return !x.online; }).map(function(x){ return x.name; });
+        net.parentNode.firstChild.className = 'pu-dot' + (off.length ? ' off' : '');
+        net.textContent = 'Tailscale: ' + up + ' of ' + all.length + ' devices online';
+        add(net, el('small', '', (off.length ? 'Offline: ' + off.join(', ') + '. ' : '') +
+          (r.body.stale ? 'Not updated for a while. ' : '') + (opts.openTailnet ? '' : 'The full list is under More on the phone.')));
+        if(opts.openTailnet){ net.style.cursor = 'pointer'; net.addEventListener('click', opts.openTailnet); }
+      }).catch(function(){ if(net.isConnected){ net.parentNode.remove(); } });
       if(!busy && !d.paused){ list.insertBefore(add(el('li'), el('span', 'pu-dot'), add(el('p', '', 'Idle and watching.'), el('small', '', 'Nothing running right now.'))), list.firstChild); }
       dot.className = 'pu-dot' + (d.paused ? ' bad' : busy ? ' busy' : '');
     }
