@@ -230,6 +230,7 @@
         if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
         if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
         if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
+        if(s.why && s.id !== 'bot:route'){ sub.push(s.why); }   /* the bot's row: "last restart: update to be68ac7" */
         var li = P.row(sl, s.name, '', sub.join(' · '), HOSTS[s.host] || '');
         P.pill(li.querySelector('.p-row-top'), side, s.id === 'bot:route' ? '' : s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '');
         if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
