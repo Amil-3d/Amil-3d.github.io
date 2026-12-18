@@ -36,6 +36,7 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 
 ## Files
 
+- `CLAUDE.md` — read first if you are a coding agent: how the pages reach the bot and the rules
 - `index.html` — home page: intro, featured figure, project index (cards on desktop, rows on phones)
 - `project.html` — one page per project (photos, video, notes, skills), picked by `?p=`
 - `about.html` — About page (intro and skills)
