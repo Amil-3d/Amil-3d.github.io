@@ -82,7 +82,7 @@
     if(r.offer){ part(li, 'Offered', r.offer); }
     part(li, 'Then', r.did);
     if(r.precheck){ part(li, 'Pre-check', guessText(r.precheck)); }
-    if(r.kind === 'sent'){ voteRow(li, r, w); }
+    if(r.votable && r.kind === 'sent'){ voteRow(li, r, w); }
     if(w.snapshots && r.wrote){
       var a = el('div', 'p-actions'), box = null;
       var b = P.button(a, 'What it saw', 'quiet p-link', function(){
