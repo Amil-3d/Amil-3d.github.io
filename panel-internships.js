@@ -210,32 +210,37 @@
     var box = el('div', 'p-job-help');
     var h = r.help || {};
     if(h.job){
-      box.appendChild(el('p', 'p-row-meta', 'Tailored answers asked for ' + day(h.at) + '. You get a text when they\'re back.'));
+      // The answers show right here on the card once they're back (Amil, Dec 17: "i want them to show in the
+      // internship page"), with no Read button to press first.
+      var line = el('p', 'p-row-meta', 'Tailored answers asked for ' + day(h.at) + '. Checking…');
+      box.appendChild(line);
       var a = el('div', 'p-actions');
-      P.button(a, 'Read them', 'quiet', function(b){
-        b.disabled = true;
-        P.ask('/panel/jobs?id=' + encodeURIComponent(h.job)).then(function(res){
-          b.disabled = false;
-          if(res.status !== 200){ P.say('That job could not be read.', true); return; }
-          var j = res.body;
-          if(j.status !== 'done' || !j.text){ P.say(j.status === 'late' ? 'It is taking longer than usual.' : 'Not back yet.'); return; }
-          var old = box.querySelector('.p-copy'); if(old){ old.remove(); }
-          textBlock(box, 'Tailored answers (drafts)', j.text, 'The tailored answers');
-        }).catch(function(){ b.disabled = false; });
-      });
       if(s.data.help_ready){ P.twice(a, 'Ask again', 'Tap again to ask again', 'quiet', function(b){ askHelp(s, r, b); }); }
       box.appendChild(a);
+      P.ask('/panel/jobs?id=' + encodeURIComponent(h.job)).then(function(res){
+        if(res.status !== 200){ line.textContent = 'Tailored answers asked for ' + day(h.at) + '. They could not be read right now.'; return; }
+        var j = res.body;
+        if(j.status === 'done' && j.text){
+          line.textContent = 'Tailored answers, back ' + day(j.done_at) + '. Drafts to copy: check them against the real form.';
+          textBlock(box, 'Tailored answers (drafts)', j.text, 'The tailored answers');
+          box.appendChild(a);
+        } else if(j.status === 'late'){
+          line.textContent = 'Tailored answers asked for ' + day(h.at) + '. Taking longer than usual; they show here when they\'re back.';
+        } else {
+          line.textContent = 'Tailored answers asked for ' + day(h.at) + '. They show here when they\'re back, and you get a text.';
+        }
+      }).catch(function(){ line.textContent = 'Tailored answers asked for ' + day(h.at) + '. They could not be read right now.'; });
     } else if(s.data.help_ready){
       var a2 = el('div', 'p-actions');
       P.button(a2, 'Get tailored answers', '', function(b){ askHelp(s, r, b); });
       box.appendChild(a2);
-      box.appendChild(el('p', 'p-row-meta', 'Reads the posting and drafts answers to its questions, resume tweaks and a short cover letter in your voice. Nothing is sent or filled in anywhere.'));
+      box.appendChild(el('p', 'p-row-meta', 'Reads the posting and drafts answers to its questions, resume tweaks and a short cover letter in your voice. They show right here. Nothing is sent or filled in anywhere.'));
     }
     card.appendChild(box);
   }
   function askHelp(s, r, b){
     P.press('internships_help', { id: r.id }, b).then(function(res){
-      if(told(res, 'Asked. You get a text when the answers are back.')){ s.at = r.id; load(s); }
+      if(told(res, 'Asked. The answers show on this card when they\'re back.')){ s.at = r.id; load(s); }
     }).catch(function(){});
   }
 
