@@ -43,6 +43,7 @@
     table: 'M3 5v14h18V5h-4v5H7V5zM3 14.5h18M7 10v9M12 10v9M17 10v9',
     brief: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18',   /* Internships */
     reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+    net: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 8v4M12 12l-6 4M12 12l6 4',   /* Tailscale devices */
     dots: 'M5 12h.01M12 12h.01M19 12h.01',   /* a row's ⋯ menu */
     plus: 'M12 5v14M5 12h14',
     up: 'M12 19V6M6 11.5l6-6 6 6',   /* send, in the chat */
@@ -842,6 +843,7 @@
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
+    var nets = item('net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
@@ -880,6 +882,11 @@
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
+    ask('/panel/tailnet').then(function(r){
+      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      var all = r.body.devices, up = all.filter(function(d){ return d.online; }).length;
+      nets.textContent = up + ' of ' + all.length + ' on';
+    }).catch(function(){});
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
@@ -887,6 +894,43 @@
       setBadge('more', n);
     }).catch(function(){});
   });
+
+  /* ---------- Tailscale devices (Amil, Dec 18) ---------- */
+  function ago(iso){
+    var t = Date.parse(iso || '');
+    if(isNaN(t)){ return ''; }
+    var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if(m < 60){ return m + ' min ago'; }
+    if(m < 48 * 60){ return Math.round(m / 60) + ' h ago'; }
+    return Math.round(m / 1440) + ' days ago';
+  }
+  page('tailnet', 'Tailscale devices', 'more', function(root, alive){
+    skeleton(root, 2);
+    ask('/panel/tailnet').then(function(r){
+      if(!alive()){ return; }
+      root.textContent = '';
+      if(r.status !== 200){ unread(root); return; }
+      var d = r.body;
+      if(!d.on){ root.appendChild(el('p', 'empty center', 'The MateBook has not reported yet. On the Render backup there is no list.')); return; }
+      var up = d.devices.filter(function(x){ return x.online; }).length;
+      var c = card(root, up + ' of ' + d.devices.length + ' online');
+      var list = add(c, el('ul', 'list')).lastChild;
+      d.devices.forEach(function(x){
+        var sub = [x.os];
+        if(x.self){ sub.push('this is the server'); }
+        else if(x.online){ sub.push(x.how || 'connected'); }
+        else if(x.last_seen){ sub.push('last seen ' + ago(x.last_seen)); }
+        if(x.exit_node){ sub.push('your exit node now'); } else if(x.offers_exit){ sub.push('can be an exit node'); }
+        if(x.key_expires){ sub.push('key runs out ' + dayText(x.key_expires)); }
+        if(x.ip){ sub.push(x.ip); }
+        add(list, add(el('li'), add(el('div', 'item'),
+          add(el('div', 'item-main'), el('div', 'item-title', x.name), el('div', 'item-sub', sub.filter(Boolean).join(' · '))),
+          el('span', 'pill ' + (x.online ? 'ok' : ''), x.online ? 'online' : 'offline'))));
+      });
+      if(d.stale){ root.appendChild(el('p', 'meta', 'This list is a few minutes old: the MateBook has not reported since.')); }
+      else { root.appendChild(el('p', 'meta', 'As the MateBook sees them right now.')); }
+    }).catch(function(e){ if(alive()){ failed(root, e); } });
+  }, 'more');
 
   /* ---------- Money ---------- */
   var moneyMonth = '';

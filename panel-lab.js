@@ -213,6 +213,15 @@
         bc.appendChild(line);
       });
 
+      /* his Tailscale devices, small (Amil, Dec 18): the whole list is in the phone's More tab */
+      var tn = d.tailnet || [];
+      if(tn.length){
+        var upN = tn.filter(function(x){ return x.online; }).length;
+        var off = tn.filter(function(x){ return !x.online; }).map(function(x){ return x.name; });
+        body.appendChild(P.el('p', 'p-note', 'Tailscale: ' + upN + ' of ' + tn.length + ' devices online' +
+          (off.length ? ' · offline: ' + off.join(', ') : '') + '. The full list is under More on the phone.'));
+      }
+
       /* services */
       var sc = P.card(body, 'Services');
       var sl = P.rows(sc);
