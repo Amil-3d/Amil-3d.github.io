@@ -48,6 +48,15 @@
     while(i < lines.length){
       var line = lines[i];
       if(line.trim() === ''){ i++; continue; }
+      /* ``` code blocks (Dec 18), as text */
+      if(/^\s*```/.test(line)){
+        var code = [];
+        i++;
+        while(i < lines.length && !/^\s*```/.test(lines[i])){ code.push(lines[i]); i++; }
+        i++;
+        box.appendChild(el('pre', 'p-rich-pre', code.join('\n')));
+        continue;
+      }
       if(/^\s*\|.*\|\s*$/.test(line)){
         var rows = [];
         while(i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){ rows.push(lines[i]); i++; }
@@ -67,7 +76,7 @@
         continue;
       }
       var p = el('p');
-      while(i < lines.length && lines[i].trim() !== '' && !BULLET.test(lines[i]) && !/^\s*\|.*\|\s*$/.test(lines[i])){
+      while(i < lines.length && lines[i].trim() !== '' && !BULLET.test(lines[i]) && !/^\s*\|.*\|\s*$/.test(lines[i]) && !/^\s*```/.test(lines[i])){
         if(p.childNodes.length){ p.appendChild(el('br')); }
         inline(p, lines[i]);
         i++;
@@ -92,49 +101,104 @@
     });
   }
   function chat(body, alive){
-    var timer = null, list = null, typing = null, input = null, go = null, shown = -1;
-    var model = 'claude', photo = null, most = 15 * 1024 * 1024, seg = null, chip = null, pick = null, segNote = null;
+    /* Dec 18 (Amil: "make the chat more like claude or chatgpt"): his messages are bubbles on the right, replies are
+       plain text across the card with a copy button, the day shows once as a divider, and one rounded box sits under
+       the chat: photo on the left, Claude / Local under the text, a round send button on the right. Enter sends,
+       Shift+Enter is a new line. New chat is at the top right of the card (click twice). */
+    var timer = null, list = null, typing = null, input = null, go = null, shown = -1, busyNow = false;
+    var model = 'claude', photo = null, most = 15 * 1024 * 1024, seg = null, chip = null, pick = null, segNote = null, only = null, down = null;
+    var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function day(stamp){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(stamp || ''); return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) : ''; }
+    function clock(stamp){
+      var m = / (\d{2}):(\d{2})/.exec(stamp || '');
+      if(!m){ return ''; }
+      var h = +m[1];
+      return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' AM' : ' PM');
+    }
+    function icon(d){
+      var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+      s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'square'); s.setAttribute('aria-hidden', 'true');
+      p.setAttribute('d', d); s.appendChild(p);
+      return s;
+    }
+    function round(cls, label, d){ var b = el('button', cls); b.type = 'button'; b.setAttribute('aria-label', label); b.title = label; b.appendChild(icon(d)); return b; }
+    function near(){ return list.scrollHeight - list.scrollTop - list.clientHeight < 120; }
+    function bottom(){ list.scrollTop = list.scrollHeight; }
+    function ready(){ go.disabled = busyNow || (!input.value.trim() && !photo); }
+    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; }
+    function copy(text, b){
+      if(!navigator.clipboard || !navigator.clipboard.writeText){ return; }
+      navigator.clipboard.writeText(text).then(function(){
+        b.classList.add('done'); P.say('Copied.');
+        setTimeout(function(){ b.classList.remove('done'); }, 1500);
+      }, function(){ P.say('Could not copy.', true); });
+    }
     function draw(messages, busy){
       if(messages.length !== shown){
+        var stick = shown < 0 || near();
         list.textContent = '';
-        if(!messages.length){ list.appendChild(el('p', 'p-empty', 'Nothing yet. Ask me anything you would text me.')); }
+        if(!messages.length){
+          var e = el('div', 'p-chat-empty');
+          e.appendChild(el('h3', '', 'What can I help with?'));
+          e.appendChild(el('p', 'p-note', 'Ask me anything you would text me.'));
+          list.appendChild(e);
+        }
+        var lastDay = '';
         messages.forEach(function(m){
-          var row = el('div', 'p-msg ' + (m.who === 'you' ? 'you' : 'bot'));
-          var bubble = el('div', 'p-bubble');
+          var dd = day(m.at);
+          if(dd && dd !== lastDay){ list.appendChild(el('div', 'p-chat-day', dd)); lastDay = dd; }
+          var you = m.who === 'you';
+          var row = el('div', 'p-msg ' + (you ? 'you' : 'bot'));
+          var bubble = el('div', you ? 'p-bubble' : 'p-msg-text');
           if(m.photo){ bubble.appendChild(el('div', 'p-chat-photo', '📷 Photo')); }
-          if(m.who === 'you'){ if(m.text){ bubble.appendChild(document.createTextNode(m.text)); } }
+          if(you){ if(m.text){ bubble.appendChild(document.createTextNode(m.text)); } }
           else { bubble.appendChild(rich(m.text, false)); }
           row.appendChild(bubble);
-          row.appendChild(el('div', 'p-msg-at', (m.model === 'local' ? 'Local · ' : '') + P.when(m.at)));
+          var foot = el('div', 'p-msg-foot');
+          if(!you){
+            var c = round('p-chat-copy', 'Copy', 'M9 9h11v11H9zM5 15H4V4h11v1');
+            c.addEventListener('click', function(){ copy(m.text || '', c); });
+            foot.appendChild(c);
+            if(m.model === 'local'){ foot.appendChild(el('span', 'p-chat-tag', 'Local')); }
+          }
+          foot.appendChild(el('span', 'p-msg-at', clock(m.at)));
+          row.appendChild(foot);
           list.appendChild(row);
         });
         shown = messages.length;
-        list.scrollTop = list.scrollHeight;
+        if(stick){ bottom(); }
       }
-      typing.textContent = model === 'local' ? 'Thinking on the Mac…' : 'Thinking…';
+      busyNow = !!busy;
       typing.hidden = !busy;
-      go.disabled = !!busy;
+      if(busy){ list.appendChild(typing); if(near()){ bottom(); } }
+      ready();
+      onScroll();
       clearTimeout(timer);
       if(busy){ timer = setTimeout(look, 2500); }
     }
+    function onScroll(){ down.hidden = near() || shown < 1; }
     function setModel(m){
       model = m;
       Array.prototype.forEach.call(seg.children, function(x){ x.setAttribute('aria-pressed', x.dataset.model === m ? 'true' : 'false'); });
       segNote.textContent = m === 'local'
-        ? 'Local: the small model on your Mac. Free, private, no tools: it can\'t text, send, look things up or change anything, and a yes here is not a yes.'
+        ? 'Local: the small model on your Mac. Free and private, but no tools, and a yes here is not a yes.'
         : 'Claude: the same as texting me. A yes here counts, and jobs still report back by text.';
-      input.placeholder = m === 'local' ? 'Message the Mac' : 'Message';
+      input.placeholder = m === 'local' ? 'Message the Mac' : 'Message Claude';
+      typing.setAttribute('aria-label', m === 'local' ? 'Thinking on the Mac' : 'Thinking');
     }
     function showPhoto(){
       chip.textContent = '';
       chip.hidden = !photo;
-      if(!photo){ return; }
-      chip.appendChild(el('span', '', '📷 ' + (photo.name || 'Photo')));
-      var x = el('button', 'p-btn quiet p-chat-x', 'Remove');
-      x.type = 'button';
-      x.setAttribute('aria-label', 'Remove the photo');
-      x.addEventListener('click', function(){ photo = null; pick.value = ''; showPhoto(); });
-      chip.appendChild(x);
+      if(photo){
+        chip.appendChild(el('span', '', '📷 ' + (photo.name || 'Photo')));
+        var x = el('button', 'p-chat-x', 'Remove');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Remove the photo');
+        x.addEventListener('click', function(){ photo = null; pick.value = ''; showPhoto(); });
+        chip.appendChild(x);
+      }
+      ready();
     }
     function look(){
       if(!alive()){ return; }
@@ -143,8 +207,9 @@
         if(r.status !== 200){ P.say('The chat could not be read just now.', true); return; }
         if(r.body.most_photo){ most = r.body.most_photo; }
         seg.hidden = !r.body.local;
+        only.hidden = !!r.body.local;
         if(!r.body.local && model === 'local'){ setModel('claude'); }
-        draw(r.body.messages, r.body.busy);
+        draw(r.body.messages || [], r.body.busy);
       }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
     }
     function send(){
@@ -152,84 +217,103 @@
       if((!text && !photo) || go.disabled){ return; }
       if(photo && photo.size > most){ P.say('That photo is over 15 MB.', true); return; }
       go.disabled = true;
-      var ready = photo ? readPhoto(photo) : Promise.resolve('');
-      ready.then(function(data){
+      var data = photo ? readPhoto(photo) : Promise.resolve('');
+      data.then(function(d){
         var args = { text: text, model: model };
-        if(data){ args.photo = data; }
-        if(data){ P.say('Sending the photo…'); }
+        if(d){ args.photo = d; P.say('Sending the photo…'); }
         return P.press('chat_send', args, go);
       }).then(function(r){
-        if(r.status !== 200){ return; }
-        if(r.body.started === false){ P.say(r.body.why || 'That did not send.', true); return; }
+        if(r.status !== 200){ ready(); return; }
+        if(r.body.started === false){ P.say(r.body.why || 'That did not send.', true); ready(); return; }
         P.say('');
-        input.value = '';
+        input.value = ''; grow();
         photo = null; pick.value = ''; showPhoto();
-        draw(r.body.messages, true);
+        shown = -1;   /* always show his new message at the bottom */
+        draw(r.body.messages || [], true);
+        input.focus();
       }).catch(function(e){
-        go.disabled = false;
+        ready();
         if(e && e.message === 'unreadable'){ P.say('That photo could not be read.', true); }
       });
     }
     body.textContent = '';
     var c = P.card(body, 'Chat');
-    seg = el('div', 'p-seg p-chat-seg');
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-label', 'Who answers');
-    seg.hidden = true;
-    [['claude', 'Claude'], ['local', 'Local (Mac)']].forEach(function(o){
-      var b = P.button(seg, o[1], 'p-seg-btn', function(){ setModel(o[0]); input.focus(); });
-      b.dataset.model = o[0];
+    c.classList.add('p-chat-card');
+    var armed = 0;
+    var fresh = P.button(c, 'New chat', 'quiet p-chat-new', function(b){
+      if(Date.now() - armed > 4000){ armed = Date.now(); fresh.textContent = 'Click again to clear'; fresh.classList.add('armed'); setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; fresh.textContent = 'New chat'; fresh.classList.remove('armed'); } }, 4100); return; }
+      armed = 0; fresh.textContent = 'New chat'; fresh.classList.remove('armed');
+      P.press('chat_clear', {}, b).then(function(r){
+        if(r.status === 200 && r.body.ok){ shown = -1; draw([], false); P.say('Cleared.'); input.focus(); }
+        else if(r.status === 200){ P.say(r.body.why || 'Not cleared.', true); }
+      }).catch(function(){});
     });
-    c.appendChild(seg);
-    segNote = el('p', 'p-note');
-    c.appendChild(segNote);
+    var wrap = el('div', 'p-chat-wrap');
     list = el('div', 'p-chat');
     list.setAttribute('aria-live', 'polite');
-    c.appendChild(list);
-    typing = el('p', 'p-empty p-typing', 'Thinking…');
+    list.addEventListener('scroll', onScroll, { passive: true });
+    wrap.appendChild(list);
+    down = round('p-chat-down', 'Go to the newest message', 'M12 5v13M6 12.5l6 6 6-6');
+    down.hidden = true;
+    down.addEventListener('click', function(){ list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }); });
+    wrap.appendChild(down);
+    c.appendChild(wrap);
+    typing = el('div', 'p-chat-typing');
+    for(var i = 0; i < 3; i++){ typing.appendChild(el('i')); }
     typing.hidden = true;
-    c.appendChild(typing);
+
+    var box = el('form', 'p-chat-box');
     chip = el('div', 'p-chat-chip');
     chip.hidden = true;
-    c.appendChild(chip);
-    var form = el('form', 'p-chat-form');
+    box.appendChild(chip);
+    input = el('textarea', 'p-chat-input');
+    input.rows = 1;
+    input.maxLength = 2000;
+    input.setAttribute('aria-label', 'Message to the Assistant');
+    box.appendChild(input);
     pick = el('input', 'p-drop-input');
     pick.type = 'file';
     pick.accept = 'image/*';
     pick.setAttribute('aria-hidden', 'true');
     pick.tabIndex = -1;
     pick.addEventListener('change', function(){ photo = pick.files && pick.files[0] || null; showPhoto(); });
-    var add = el('button', 'p-btn quiet p-chat-add', 'Photo');
-    add.type = 'button';
-    add.setAttribute('aria-label', 'Add a photo');
+    box.appendChild(pick);
+    var bar = el('div', 'p-chat-bar');
+    var add = round('p-chat-round', 'Add a photo', 'M12 5v14M5 12h14');
     add.addEventListener('click', function(){ pick.click(); });
-    input = el('textarea', 'p-input p-chat-input');
-    input.rows = 2;
-    input.setAttribute('aria-label', 'Message to the Assistant');
-    go = el('button', 'p-btn main', 'Send');
+    bar.appendChild(add);
+    seg = el('div', 'p-chat-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Who answers');
+    seg.hidden = true;
+    [['claude', 'Claude'], ['local', 'Local (Mac)']].forEach(function(o){
+      var b = el('button', 'p-chat-model', o[1]);
+      b.type = 'button';
+      b.dataset.model = o[0];
+      b.addEventListener('click', function(){ setModel(o[0]); input.focus(); });
+      seg.appendChild(b);
+    });
+    bar.appendChild(seg);
+    only = el('span', 'p-chat-name', 'Claude');
+    bar.appendChild(only);
+    go = round('p-chat-send', 'Send', 'M12 19V6M6 11.5l6-6 6 6');
     go.type = 'submit';
-    form.appendChild(add);
-    form.appendChild(input);
-    form.appendChild(go);
-    form.appendChild(pick);
-    form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
-    input.addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); send(); } });
+    bar.appendChild(go);
+    box.appendChild(bar);
+    box.addEventListener('submit', function(e){ e.preventDefault(); send(); });
+    input.addEventListener('input', function(){ grow(); ready(); });
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+    });
     input.addEventListener('paste', function(e){
       var items = (e.clipboardData && e.clipboardData.files) || [];
       if(items.length && /^image\//.test(items[0].type)){ e.preventDefault(); photo = items[0]; showPhoto(); }
     });
-    c.appendChild(form);
+    c.appendChild(box);
+    segNote = el('p', 'p-chat-about');
+    c.appendChild(segNote);
     setModel('claude');
-    var a = el('div', 'p-actions'), armed = 0;
-    var clear = P.button(a, 'Clear the chat', 'quiet p-link', function(b){
-      if(Date.now() - armed > 4000){ armed = Date.now(); clear.textContent = 'Tap again to clear'; setTimeout(function(){ clear.textContent = 'Clear the chat'; }, 4100); return; }
-      armed = 0;
-      P.press('chat_clear', {}, b).then(function(r){
-        if(r.status === 200 && r.body.ok){ shown = -1; draw([], false); P.say('Cleared.'); }
-        else if(r.status === 200){ P.say(r.body.why || 'Not cleared.', true); }
-      }).catch(function(){});
-    });
-    c.appendChild(a);
+    ready();
     look();
   }
 

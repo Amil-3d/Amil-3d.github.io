@@ -555,12 +555,78 @@ a.btn.news-open{display:flex;justify-content:center;text-decoration:none;margin-
 .chips.inset.job-chips .chip{flex:none}
 
 /* Chat (Dec 17): Claude or Local (Mac), with a photo */
-.chat-list{display:flex;flex-direction:column;gap:10px;margin:12px 0}
-.chat-msg{display:flex;flex-direction:column;max-width:88%}
-.chat-msg.you{align-self:flex-end;align-items:flex-end}
-.chat-msg.bot{align-self:flex-start;align-items:flex-start}
-.chat-bubble{padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
-.chat-msg.you .chat-bubble{background:var(--accent-soft);border-color:var(--accent)}
+/* ---------- Chat (Dec 18): laid out like the Claude and ChatGPT apps ----------
+   His messages are bubbles on the right; replies are plain text across the page. One box at the bottom stays above
+   the tabs (or on the keyboard while he types), with the photo button, Claude / Local and a round send button. */
+.page.snug{padding-bottom:calc(var(--tabs) + var(--bottom))}
+.pg-chat{gap:0;min-height:calc(100vh - var(--top) - 82px - var(--tabs) - var(--bottom));min-height:calc(100dvh - var(--top) - 82px - var(--tabs) - var(--bottom))}
+.chat-list{flex:1;display:flex;flex-direction:column;gap:18px;padding:4px 0 16px;max-width:760px;width:100%;margin:0 auto}
+.chat-msg{display:flex;flex-direction:column;min-width:0}
+.chat-msg.you{align-self:flex-end;align-items:flex-end;max-width:85%}
+.chat-msg.bot{align-self:stretch;align-items:flex-start}
+.chat-bubble{padding:9px 14px;border-radius:18px 18px 4px 18px;background:var(--accent-soft);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;cursor:default}
+.chat-text{width:100%;overflow-wrap:anywhere;line-height:1.55;color:var(--ink);-webkit-user-select:text;user-select:text}
+.chat-text p{margin:0 0 10px}
+.chat-text p:last-child{margin-bottom:0}
+.chat-text code,.chat-bubble code{font-family:var(--mono);font-size:.88em;padding:1px 5px;border-radius:4px;background:var(--surface);border:1px solid var(--hair)}
+.chat-pre{font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5;margin:0 0 10px;padding:10px 12px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--radius);overflow-x:auto;white-space:pre}
 .chat-photo{font-size:var(--fs-xs);color:var(--ink-3);margin-bottom:4px}
-.chat-at{font-size:var(--fs-xs);color:var(--ink-3);margin-top:3px}
-.chat-chip{display:flex;align-items:center;gap:12px;font-size:var(--fs-sm);color:var(--ink-2)}
+.chat-foot{display:flex;align-items:center;gap:6px;min-height:20px;margin-top:2px;font-size:var(--fs-xs);color:var(--ink-3)}
+.chat-msg.you .chat-foot{display:none}
+.chat-msg.you.timed .chat-foot{display:flex}
+.chat-at{font-family:var(--mono)}
+.chat-tag{padding:1px 7px;border:1px solid var(--hair);border-radius:999px;color:var(--ink-2)}
+.chat-copy{width:32px;height:32px;margin-left:-7px;border:0;background:none;padding:0;color:var(--ink-3);display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm)}
+.chat-copy svg{width:17px;height:17px}
+.chat-copy:active,.chat-copy.done{color:var(--accent)}
+.chat-day{align-self:center;font-size:var(--fs-xs);color:var(--ink-3);padding:2px 10px;border:1px solid var(--hair);border-radius:999px;background:var(--bg)}
+.chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 0}
+.chat-empty h2{margin:0;font-size:var(--fs-xl);font-weight:600;letter-spacing:-.025em}
+/* three dots while it thinks */
+.chat-typing{display:flex;gap:5px;padding:0 0 18px;max-width:760px;width:100%;margin:0 auto}
+.chat-typing[hidden]{display:none}
+.chat-typing i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);animation:chatdot 1.2s infinite ease-in-out}
+.chat-typing i:nth-child(2){animation-delay:.15s}
+.chat-typing i:nth-child(3){animation-delay:.3s}
+@keyframes chatdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+/* the box */
+.chat-dock{position:sticky;bottom:calc(var(--tabs) + var(--bottom));z-index:6;background:var(--bg);padding:6px 0 8px;max-width:760px;width:100%;margin:0 auto}
+.chat-box{border:1px solid var(--line);border-radius:22px;background:var(--surface);padding:6px 6px 6px 6px;display:flex;flex-direction:column}
+.chat-box:focus-within{border-color:var(--ink-3)}
+.chat-input{display:block;width:100%;min-height:44px;max-height:180px;padding:10px 10px 4px;border:0;background:none;color:var(--ink);
+  font:inherit;font-size:var(--fs-md);line-height:1.4;resize:none;outline:none;-webkit-appearance:none;appearance:none}
+.chat-input::placeholder{color:var(--ink-3)}
+.chat-bar{display:flex;align-items:center;gap:6px}
+.chat-round,.chat-send{flex:none;width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+.chat-round{border:1px solid var(--hair);background:none;color:var(--ink-2)}
+.chat-round:active{background:var(--hair)}
+.chat-round svg,.chat-send svg{width:20px;height:20px}
+.chat-send{margin-left:auto;border:0;background:var(--accent);color:var(--on-accent)}
+.chat-send:disabled{background:var(--hair);color:var(--ink-3)}
+.chat-models{display:flex;gap:2px;padding:2px;border:1px solid var(--hair);border-radius:999px}
+.chat-models[hidden],.chat-name[hidden]{display:none}
+.chat-model{min-height:34px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ink-3);font-size:var(--fs-sm);font-weight:500}
+.chat-model[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chat-name{font-size:var(--fs-sm);color:var(--ink-3);padding:0 6px}
+.chat-chip{display:flex;align-items:center;gap:10px;margin:4px 6px 2px;padding:6px 6px 6px 12px;align-self:flex-start;max-width:100%;
+  font-size:var(--fs-sm);color:var(--ink-2);border:1px solid var(--hair);border-radius:999px}
+.chat-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-x{border:0;background:none;color:var(--accent);font-size:var(--fs-sm);padding:0 6px;min-height:32px}
+.chat-about{margin:6px 4px 0;font-size:var(--fs-xs);color:var(--ink-3);text-align:center}
+.chat-down{position:absolute;left:50%;top:-46px;margin-left:-19px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+  display:flex;align-items:center;justify-content:center;padding:0}
+.chat-down[hidden]{display:none}
+.chat-down svg{width:18px;height:18px}
+/* New chat, in the top bar on the chat page */
+.top .top-act{flex:none;min-height:36px;padding:0 12px;font-size:var(--fs-sm);border-color:var(--hair);color:var(--ink-2);border-radius:999px}
+.top .top-act.armed{border-color:var(--bad);color:var(--bad)}
+/* while he types on a phone the tabs step aside and the box sits on the keyboard (--kb: what an iOS keyboard covers) */
+@media (max-width:699px){
+  body.chat-keyed .tabs{display:none}
+  body.chat-keyed .page.snug{padding-bottom:var(--bottom)}
+  body.chat-keyed .chat-dock{bottom:var(--kb,0px)}
+}
+@media (min-width:700px){
+  .pg-chat{min-height:calc(100dvh - var(--top) - 80px - var(--bottom))}
+  .chat-dock{padding-bottom:calc(12px + var(--bottom))}
+}
