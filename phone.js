@@ -1733,6 +1733,7 @@
     var modelRow = add(bar, el('div', 'chat-models')).lastChild;
     [['claude', 'Claude'], ['local', 'Local (Mac)']].forEach(function(o){
       var b = button(modelRow, o[1], 'chat-model', function(){ model = o[0]; press1(modelRow, b); note(); input.focus(); });
+      b.addEventListener('pointerdown', function(e){ if(document.activeElement === input){ e.preventDefault(); } });
       b.setAttribute('aria-pressed', o[0] === model ? 'true' : 'false');
     });
     modelRow.hidden = true;
@@ -1742,6 +1743,7 @@
     go.appendChild(icon('up'));
     go.addEventListener('click', function(){ send(); });
     bar.appendChild(go);
+    keep(go);
     var about = add(dock, el('p', 'chat-about')).lastChild;
 
     /* New chat in the top bar, only on this page */
@@ -1758,20 +1760,30 @@
       typing.setAttribute('aria-label', model === 'local' ? 'Thinking on the Mac' : 'Thinking');
     }
     function ready(){ go.disabled = busyNow || (!input.value.trim() && !photo); }
-    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; }
+    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; keyboard(); }
     input.addEventListener('input', function(){ grow(); ready(); });
     input.addEventListener('keydown', function(e){
       if(wide && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
     });
-    /* while typing on a phone the tabs step aside, so the box sits right on the keyboard */
-    input.addEventListener('focus', function(){ document.body.classList.add('chat-keyed'); setTimeout(keyboard, 300); });
+    /* While typing on a phone the tabs step aside and the box is pinned right on the keyboard (Dec 18: lifting a sticky
+       box left it floating mid-screen on iOS, with the chat showing under it). Fixed to the top of the visible area
+       less its own height works whether the keyboard shrinks the page (Android) or covers it (iOS). */
+    var phone = window.matchMedia ? matchMedia('(max-width:699px)') : { matches: true };
+    input.addEventListener('focus', function(){
+      var was = near();
+      document.body.classList.add('chat-keyed');
+      keyboard();
+      [120, 350, 700].forEach(function(ms){ setTimeout(function(){ keyboard(); if(was){ bottom(false); } }, ms); });
+    });
     input.addEventListener('blur', function(){ document.body.classList.remove('chat-keyed'); keyboard(); });
-    /* iOS keeps the page full height under the keyboard: lift the box by what the keyboard covers */
     function keyboard(){
-      var v = window.visualViewport, kb = 0;
-      if(v && document.body.classList.contains('chat-keyed')){ kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)); }
-      document.documentElement.style.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+      var v = window.visualViewport;
+      if(!v || !phone.matches || !document.body.classList.contains('chat-keyed')){ dock.style.top = ''; root.style.paddingBottom = ''; return; }
+      dock.style.top = Math.max(0, Math.round(v.offsetTop + v.height - dock.offsetHeight)) + 'px';
+      root.style.paddingBottom = dock.offsetHeight + 'px';
     }
+    /* Claude / Local and send keep the keyboard up */
+    function keep(b){ b.addEventListener('pointerdown', function(e){ if(document.activeElement === input){ e.preventDefault(); } }); }
     if(window.visualViewport){ visualViewport.addEventListener('resize', keyboard); visualViewport.addEventListener('scroll', keyboard); }
 
     function showPhoto(){
@@ -1912,7 +1924,7 @@
       window.removeEventListener('scroll', onScroll);
       if(window.visualViewport){ visualViewport.removeEventListener('resize', keyboard); visualViewport.removeEventListener('scroll', keyboard); }
       document.body.classList.remove('chat-keyed');
-      document.documentElement.style.removeProperty('--kb');
+      dock.style.top = ''; root.style.paddingBottom = '';
       if(fresh.parentNode){ fresh.parentNode.removeChild(fresh); }
     };
   }, 'more');
