@@ -89,6 +89,8 @@ window.AssistantLogin = (function(){
             say('Wrong code. ' + tries(r.body.tries_left) + '.', true);
           } else if(r.status === 429){
             say('Too many requests. Wait a minute.', true);
+          } else if(r.status === 503 && r.body.error === 'try_again'){   /* the bot is starting: the code still works */
+            say('The bot is starting up. Press Unlock again in a moment.', true);
           } else {
             step(false);
             say('That code ran out. Enter the password again for a new one.', true);

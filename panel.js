@@ -136,6 +136,7 @@
   function ask(path, options){
     return Login.call(path, options).then(function(r){
       if(r.status === 401){ signedOut('Your login ran out. Enter the password again.'); throw new Error('signed out'); }
+      if(r.status === 503 && r.body && r.body.error === 'try_again'){ say('The bot is starting up. Try again in a moment.', true); }
       return r;
     });
   }
