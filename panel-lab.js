@@ -85,6 +85,8 @@
     if(s < 172800){ return (s / 3600).toFixed(s < 36000 ? 1 : 0) + ' h'; }
     return Math.round(s / 86400) + ' days';
   }
+  /* failed is a real error (red); cancelled was stopped on purpose (grey); done is green (Amil, Dec 18) */
+  function tone(state){ return state === 'failed' ? 'bad' : state === 'done' ? 'ok' : ''; }
   function ago(iso){
     var t = Date.parse(iso);
     return isNaN(t) ? '' : secs((Date.now() - t) / 1000) + ' ago';
@@ -162,7 +164,7 @@
         var head = P.el('div', 'p-row-top');
         head.appendChild(P.el('span', 'p-row-main', t.title));
         var kind = t.needs_you.length ? ['needs you', 'bad'] : t.state === 'failed' ? ['failed', 'bad'] :
-          t.state === 'done' ? ['done', 'ok'] : t.state === 'idle' ? ['idle', ''] : ['working', 'ok'];
+          t.state === 'cancelled' ? ['cancelled', ''] : t.state === 'done' ? ['done', 'ok'] : t.state === 'idle' ? ['idle', ''] : ['working', 'ok'];
         P.pill(head, kind[0], kind[1]);
         box.appendChild(head);
         if(t.step){ box.appendChild(P.el('div', 'lab-step', t.step)); }
@@ -187,7 +189,7 @@
         var x = p[1], line = P.el('div', 'lab-task');
         var head = P.el('div', 'p-row-top');
         head.appendChild(P.el('span', 'p-row-main', x.name + ' (' + (x.kind === 'copy' ? 'copy' : 'download') + ', ' + (HOSTS[x.host] || x.host || '') + ')'));
-        P.pill(head, x.state, x.state === 'failed' ? 'bad' : x.state === 'done' ? 'ok' : '');
+        P.pill(head, x.state, tone(x.state));
         line.appendChild(head);
         if(x.bytes_total){ meter(line, x.state === 'done' ? x.bytes_total : x.bytes_done, x.bytes_total); }
         var bits = [];
@@ -205,7 +207,7 @@
         var x = p[1], line = P.el('div', 'lab-task');
         var head = P.el('div', 'p-row-top');
         head.appendChild(P.el('span', 'p-row-main', x.name));
-        P.pill(head, x.state === 'running' ? 'running' : x.state, x.state === 'failed' ? 'bad' : x.state === 'done' ? 'ok' : '');
+        P.pill(head, x.state, tone(x.state));
         line.appendChild(head);
         line.appendChild(P.el('div', 'p-row-meta', [HOSTS[x.host] || x.host, x.kind, p[0].title,
           x.ended ? 'ended ' + ago(x.ended) : x.started ? 'started ' + ago(x.started) : ''].filter(Boolean).join(' · ')));
