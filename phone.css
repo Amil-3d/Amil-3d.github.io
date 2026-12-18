@@ -294,6 +294,10 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .buys{list-style:none;margin:0 0 10px;padding:0}
 .buys li{display:flex;justify-content:space-between;gap:12px;padding:7px 0 7px 12px;border-left:2px solid var(--hair);font-size:var(--fs-sm)}
 .buys li span:first-child{min-width:0;overflow-wrap:anywhere;color:var(--ink-2)}
+.buys li.buy{display:block}
+.buy-top{display:flex;justify-content:space-between;gap:12px}
+.buy-top span:first-child{min-width:0;overflow-wrap:anywhere;color:var(--ink-2)}
+.buy-move{margin-top:6px;padding:4px 10px;font-size:var(--fs-xs)}
 
 /* ---------- tabs ---------- */
 .tabs{
