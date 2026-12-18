@@ -884,6 +884,43 @@
 
   /* ---------- Money ---------- */
   var moneyMonth = '';
+  /* Move (Amil, Dec 18): one tap puts a shop under another category for good. It is the same budget_word button as
+     the panel's "Stores you sorted": his word always beats the home model's guess, and the model learns from it. */
+  var BUILT_IN = ['food', 'groceries', 'gas', 'transport', 'subscriptions', 'shopping', 'people'];
+  function moveNames(categories){
+    var out = [];
+    categories.map(function(c){ return c.name; }).concat(BUILT_IN).forEach(function(n){
+      if(n && n !== 'other' && out.indexOf(n) < 0){ out.push(n); }
+    });
+    return out;
+  }
+  function storeWord(desc){
+    /* the shop's name up to its first number or #, so it matches every charge there */
+    var w = String(desc || '').split(/[0-9#*]/)[0].replace(/\s+/g, ' ').trim().toLowerCase();
+    return w.slice(0, 30).trim();
+  }
+  function buyRow(i, current, names){
+    var li = el('li', 'buy');
+    var top = add(el('div', 'buy-top'), el('span', '', dayText(i.day) + ' · ' + i.desc + (i.pending ? ' (pending)' : '') +
+      (i.guessed ? ' · guessed' : '')), el('span', 'item-side', money(i.cents)));
+    li.appendChild(top);
+    var word = storeWord(i.desc);
+    if(word.length >= 3){
+      var pick = null;
+      var move = button(li, 'Move', 'chip buy-move', function(){
+        if(pick){ pick.remove(); pick = null; move.setAttribute('aria-expanded', 'false'); return; }
+        move.setAttribute('aria-expanded', 'true');
+        pick = chips(li, names.filter(function(n){ return n !== current; }).map(function(n){ return [n, n]; }), '', function(name, b){
+          press('budget_word', { word: word, name: name }, b).then(function(r){
+            if(told(r, '"' + word + '" now goes under ' + name + '.')){ render(); }
+          }).catch(function(){});
+        }, 'inset');
+      });
+      move.setAttribute('aria-expanded', 'false');
+      move.setAttribute('aria-label', 'Move ' + word + ' to another category');
+    }
+    return li;
+  }
   page('money', 'Money', 'money', function(root, alive){
     skeleton(root, 3);
     ask('/panel/budget' + (moneyMonth ? '?month=' + moneyMonth : '')).then(function(r){
@@ -912,6 +949,7 @@
       if(!d.categories.length){ cats.appendChild(el('p', 'empty', 'No spending this month.')); }
       var most = Math.max.apply(null, d.categories.map(function(c){ return c.limit || c.spent; }).concat([1]));
       var list = add(cats, el('ul', 'list')).lastChild;
+      var names = moveNames(d.categories);
       d.categories.forEach(function(c){
         var li = add(list, el('li')).lastChild, b = el('button', 'cat');
         b.type = 'button';
@@ -921,11 +959,11 @@
         meter(b, c.spent, c.limit || most);
         var items = el('ul', 'buys');
         items.hidden = true;
-        c.items.forEach(function(i){ add(items, add(el('li'), el('span', '', dayText(i.day) + ' · ' + i.desc + (i.pending ? ' (pending)' : '')), el('span', 'item-side', money(i.cents)))); });
+        c.items.forEach(function(i){ items.appendChild(buyRow(i, c.name, names)); });
         b.addEventListener('click', function(){ items.hidden = !items.hidden; b.setAttribute('aria-expanded', items.hidden ? 'false' : 'true'); });
         add(li, b, c.items.length ? items : null);
       });
-      root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Budgets change in the full panel or by text.'));
+      root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Budgets change in the full panel or by text; Move puts a shop under another category for good.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
