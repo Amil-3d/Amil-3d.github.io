@@ -222,11 +222,16 @@
         var idle = !s.up && (s.idle || s.id === 'desktop:rpc-server');
         var side = idle ? 'not in use' : s.up == null ? 'unknown' : s.up ? 'up' : (s.installed === false ? 'not installed' : 'down');
         var sub = [];
+        if(s.id === 'bot:route'){   /* where the bot's own local-model jobs go now: Mac or Claude, and why */
+          side = s.route || 'unknown';
+          if(s.why){ sub.push(s.why); }
+          if(s.since){ sub.push('since ' + new Date(s.since * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})); }
+        }
         if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
         if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
         if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
         var li = P.row(sl, s.name, '', sub.join(' · '), HOSTS[s.host] || '');
-        P.pill(li.querySelector('.p-row-top'), side, s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '');
+        P.pill(li.querySelector('.p-row-top'), side, s.id === 'bot:route' ? '' : s.up ? 'ok' : !idle && s.up === false && s.installed !== false ? 'bad' : '');
         if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
       });
       explain(sc, 'link');
