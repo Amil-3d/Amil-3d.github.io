@@ -1654,13 +1654,14 @@
      tools, and a yes there is not a yes. The photo is read as a file and sent as text; it is never shown as a picture. */
   page('chat', 'Chat', 'more', function(root, alive){
     var model = 'claude', photo = null, most = 15 * 1024 * 1024, shown = -1, timer = null;
-    var modelRow = chips(root, [['claude', 'Claude'], ['local', 'Local (Mac)']], model, function(v, b, row){ model = v; press1(row, b); note(); }, 'inset');
-    modelRow.hidden = true;
-    var about = add(root, el('p', 'meta')).lastChild;
     var list = add(root, el('div', 'chat-list')).lastChild;
     list.setAttribute('aria-live', 'polite');
     var typing = add(root, el('p', 'meta', 'Thinking…')).lastChild;
     typing.hidden = true;
+    /* Claude / Local right above the message box, so it is in view at the bottom of a long chat (Dec 18) */
+    var modelRow = chips(root, [['claude', 'Claude'], ['local', 'Local (Mac)']], model, function(v, b, row){ model = v; press1(row, b); note(); }, 'inset');
+    modelRow.hidden = true;
+    var about = add(root, el('p', 'meta')).lastChild;
     var c = card(root);
     var chip = add(c, el('div', 'chat-chip')).lastChild;
     chip.hidden = true;
