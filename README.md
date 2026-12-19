@@ -150,7 +150,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the link between them, the
   big-model run going now and a "why it's slow right now" line) and History (every run, sortable, with its log and a
   chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
-  and `/panel/lab/run`; the machines are reached only by the bot.
+  and `/panel/lab/run`; the machines are reached only by the bot. Chat with Qwen (Dec 19) talks to the Mac's loaded
+  Qwen 35B through the bot: `qwen_send`, `qwen_stop` and `qwen_clear` presses, and `/panel/qwen` asked about three
+  times a second while it answers (thinking, words so far, tok/s). Busy and Mac offline are shown; it never uses Claude.
 - `panel-internships.js` is Productivity's Internships tab: his whole summer internship tracker (every company or program
   with its odds, role, place, when to apply, status, applied and follow-up dates, contact, notes and link), the count
   toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break

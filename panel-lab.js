@@ -5,6 +5,9 @@
      Live run /panel/lab          the three machines, the Mac to MateBook link, the big-model run going now, and a
                                   "why it's slow right now" line the bot works out from the numbers
      History  /panel/lab/history  every past run as a sortable row; a row opens its log and a chart (/panel/lab/run)
+     Chat     /panel/qwen         Chat with Qwen (Amil, Dec 19): the Mac's loaded model through the bot. Sends with
+                                  P.press('qwen_send'), and while it answers the page asks /panel/qwen about three times
+                                  a second for the words so far. Busy and Mac offline are shown, never a Claude answer.
    Learn mode: every number has a plain-English line on hover, and the Learn switch shows them all on the page.
    Every value from the bot is put on the page as text, never as HTML. Charts are drawn as SVG elements. */
 (function(){
@@ -670,11 +673,219 @@
     box.appendChild(svg);
   }
 
+  /* ---------- Chat with Qwen ---------- */
+  var chatTimer = null;
+  function renderChat(root){
+    clearTimeout(chatTimer);
+    var c = P.card(root, 'Chat with Qwen');
+    c.classList.add('p-chat-card');
+    var about = P.el('p', 'p-muted p-chat-about', 'Qwen 35B on the Mac, the same copy the inbox job keeps loaded. ' +
+      'It never loads a model for you and never falls back to Claude: the bot\'s own jobs go first.');
+    c.appendChild(about);
+    var status = P.el('div', 'qc-status');
+    var dot = P.el('span', 'p-pill');
+    var why = P.el('span', 'qc-why');
+    status.appendChild(dot); status.appendChild(why);
+    c.appendChild(status);
+    var wrap = P.el('div', 'p-chat-wrap');
+    var list = P.el('div', 'p-chat');
+    list.setAttribute('aria-live', 'polite');
+    wrap.appendChild(list);
+    c.appendChild(wrap);
+
+    var box = P.el('form', 'p-chat-box');
+    var input = P.el('textarea', 'p-chat-input');
+    input.rows = 1;
+    input.maxLength = 4000;
+    input.placeholder = 'Ask Qwen';
+    input.setAttribute('aria-label', 'Message to Qwen');
+    box.appendChild(input);
+    var bar = P.el('div', 'p-chat-bar');
+    var harder = false;
+    var hw = P.el('div', 'qc-harder');
+    var sw = P.el('button', 'p-switch');
+    sw.type = 'button';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', 'false');
+    sw.setAttribute('aria-label', 'Think harder');
+    sw.appendChild(P.el('span', 'p-switch-knob'));
+    sw.addEventListener('click', function(){ harder = !harder; sw.setAttribute('aria-checked', harder ? 'true' : 'false'); });
+    hw.appendChild(sw);
+    hw.appendChild(P.el('span', 'qc-harder-text', 'Think harder'));
+    bar.appendChild(hw);
+    var stop = P.el('button', 'p-btn qc-stop', 'Stop');
+    stop.type = 'button';
+    stop.hidden = true;
+    bar.appendChild(stop);
+    var clear = P.el('button', 'p-btn qc-clear', 'New chat');
+    clear.type = 'button';
+    bar.appendChild(clear);
+    var go = P.el('button', 'p-chat-send', '↑');
+    go.type = 'submit';
+    go.setAttribute('aria-label', 'Send');
+    go.title = 'Send';
+    bar.appendChild(go);
+    box.appendChild(bar);
+    c.appendChild(box);
+
+    var last = null, answering = false, sending = false, thinkTokens = 1024, harderTokens = 4096;
+    function alive(){ return document.body.contains(c); }
+    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; }
+    function canSend(){ go.disabled = sending || answering || !input.value.trim() || !(last && (last.current || (last.ready && last.ready.ok))); }
+    function near(){ return list.scrollHeight - list.scrollTop - list.clientHeight < 120; }
+    function speed(m){
+      var bits = [];
+      if(m.tok_s != null){ bits.push((Math.round(m.tok_s * 10) / 10) + ' tok/s'); }
+      if(m.seconds != null){ bits.push(secs(m.seconds)); }
+      if(m.think_harder){ bits.push('thought harder'); }
+      return bits.join(' · ');
+    }
+    function thinking(parent, text, open){
+      if(!text){ return; }
+      var d = P.el('details', 'qc-think');
+      if(open){ d.open = true; }
+      d.appendChild(P.el('summary', '', 'Thinking (' + text.length.toLocaleString() + ' characters)'));
+      d.appendChild(P.el('div', 'qc-think-text', text));
+      parent.appendChild(d);
+    }
+    function msg(m){
+      var you = m.who === 'you';
+      var n = P.el('div', 'p-msg ' + (you ? 'you' : 'bot'));
+      if(you){
+        n.appendChild(P.el('div', 'p-bubble', m.text));
+        if(m.think_harder){ var f = P.el('div', 'p-msg-foot'); f.appendChild(P.el('span', 'p-chat-tag', 'think harder')); n.appendChild(f); }
+        return n;
+      }
+      thinking(n, m.think, false);
+      if(m.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', m.text)); }
+      if(m.why){ n.appendChild(P.el('div', 'qc-stopped', m.why)); }
+      var foot = P.el('div', 'p-msg-foot');
+      var tag = P.el('span', 'p-chat-tag', 'Qwen (Mac)');
+      foot.appendChild(tag);
+      var sp = speed(m);
+      if(sp){ foot.appendChild(P.el('span', 'p-msg-at', sp)); }
+      n.appendChild(foot);
+      return n;
+    }
+    function live(cur){
+      var n = P.el('div', 'p-msg bot qc-live');
+      var words = { starting: 'Starting…', thinking: 'Thinking…', writing: 'Writing…', done: 'Done', stopped: 'Stopped' };
+      thinking(n, cur.think, cur.state === 'thinking');
+      if(cur.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', cur.text)); }
+      if(!cur.text && cur.state !== 'stopped'){
+        var t = P.el('div', 'p-chat-typing'); t.appendChild(P.el('i')); t.appendChild(P.el('i')); t.appendChild(P.el('i'));
+        n.appendChild(t);
+      }
+      if(cur.why){ n.appendChild(P.el('div', 'qc-stopped', cur.why)); }
+      var foot = P.el('div', 'p-msg-foot');
+      foot.appendChild(P.el('span', 'p-chat-tag', words[cur.state] || 'Working…'));
+      var bits = [];
+      if(cur.tok_s != null){ bits.push((Math.round(cur.tok_s * 10) / 10) + ' tok/s'); }
+      else if(cur.for_s > 1 && (cur.think || cur.text)){
+        /* a rough number while it streams: about 4 characters a token */
+        bits.push('about ' + Math.round(((cur.think || '').length + (cur.text || '').length) / 4 / cur.for_s) + ' tok/s');
+      }
+      if(cur.for_s != null){ bits.push(secs(cur.for_s)); }
+      if(cur.think_harder){ bits.push('thinking harder'); }
+      if(bits.length){ foot.appendChild(P.el('span', 'p-msg-at', bits.join(' · '))); }
+      n.appendChild(foot);
+      return n;
+    }
+    function showStatus(d){
+      var r = d.ready, kind = '', word = '', text = '';
+      if(d.current){ kind = 'ok'; word = 'Answering'; text = ''; }
+      else if(!r){ kind = ''; word = 'Checking'; }
+      else if(r.ok){ kind = 'ok'; word = 'Ready'; text = 'Thinking up to ' + thinkTokens.toLocaleString() + ' tokens, ' + harderTokens.toLocaleString() + ' with Think harder.'; }
+      else if(r.state === 'busy'){ kind = ''; word = 'Busy'; text = r.why; }
+      else if(r.state === 'not_loaded'){ kind = ''; word = 'Not loaded'; text = r.why; }
+      else { kind = 'bad'; word = 'Mac offline'; text = r.why; }
+      text = String(text || '').replace(/^(Mac offline|Busy):\s*/, '');
+      if(text){ text = text.charAt(0).toUpperCase() + text.slice(1); }
+      dot.className = 'p-pill ' + kind;
+      dot.textContent = word;
+      why.textContent = text || '';
+    }
+    function draw(d){
+      var stick = near();
+      var openThinks = [];
+      list.querySelectorAll('details.qc-think').forEach(function(x, i){ if(x.open){ openThinks.push(i); } });
+      list.textContent = '';
+      var ms = d.messages || [];
+      if(!ms.length && !d.current){
+        var e = P.el('div', 'p-chat-empty');
+        e.appendChild(P.el('h3', '', 'Ask Qwen anything'));
+        e.appendChild(P.el('p', 'p-muted', 'Kept in the bot\'s memory only, until New chat or a restart. No tools, no web.'));
+        list.appendChild(e);
+      }
+      ms.forEach(function(m){ list.appendChild(msg(m)); });
+      if(d.current){ list.appendChild(live(d.current)); }
+      list.querySelectorAll('details.qc-think').forEach(function(x, i){ if(openThinks.indexOf(i) >= 0){ x.open = true; } });
+      if(stick){ list.scrollTop = list.scrollHeight; }
+    }
+    function poll(){
+      if(!alive()){ return; }
+      P.ask('/panel/qwen').then(function(r){
+        if(!alive()){ return; }
+        if(r.status !== 200 || !r.body){ throw new Error('bad'); }
+        var d = r.body;
+        last = d;
+        if(d.think_tokens){ thinkTokens = d.think_tokens; }
+        if(d.think_harder_tokens){ harderTokens = d.think_harder_tokens; }
+        answering = !!d.current;
+        stop.hidden = !answering;
+        clear.disabled = answering;
+        showStatus(d);
+        draw(d);
+        canSend();
+        chatTimer = setTimeout(poll, answering ? 350 : 5000);
+      }).catch(function(e){
+        if(!alive() || e.message === 'signed out'){ return; }
+        dot.className = 'p-pill bad'; dot.textContent = 'Bot not answering';
+        why.textContent = 'The bot did not answer. Trying again.';
+        chatTimer = setTimeout(poll, 5000);
+      });
+    }
+    function send(){
+      var text = input.value.trim();
+      if(!text || sending || answering){ return; }
+      sending = true; canSend();
+      P.press('qwen_send', { text: text, think_harder: harder }, go).then(function(r){
+        sending = false;
+        if(r.status === 200 && r.body && r.body.started){
+          input.value = ''; grow();
+          clearTimeout(chatTimer); poll();
+        } else if(r.status === 200 && r.body){
+          P.say(r.body.why || 'Qwen could not take that.', true);
+          clearTimeout(chatTimer); poll();
+        }
+        canSend();
+      }, function(){ sending = false; canSend(); });
+    }
+    box.addEventListener('submit', function(e){ e.preventDefault(); send(); });
+    input.addEventListener('input', function(){ grow(); canSend(); });
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+    });
+    stop.addEventListener('click', function(){
+      P.press('qwen_stop', {}, stop).then(function(){ clearTimeout(chatTimer); poll(); }, function(){});
+    });
+    clear.addEventListener('click', function(){
+      P.press('qwen_clear', {}, clear).then(function(r){
+        if(r.status === 200 && r.body && r.body.ok === false && r.body.why){ P.say(r.body.why, true); }
+        clearTimeout(chatTimer); poll();
+      }, function(){});
+    });
+    canSend();
+    poll();
+  }
+
   P.section({ id: 'lab', render: function(root){
     clearTimeout(timer);
+    clearTimeout(chatTimer);
     var view = (location.hash.split('/')[1] || 'now');
     if(view === 'live'){ renderLive(root); }
     else if(view === 'history'){ renderHistory(root); }
+    else if(view === 'chat'){ renderChat(root); }
     else { renderNow(root); }
   }});
 })();
