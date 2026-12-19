@@ -10,7 +10,7 @@
   --p-bg:#000000; --p-surface:#0c0e0d; --p-line:#262b28; --p-line-strong:#3a403c; --p-rule:#3a403c;
   --p-ink:#ecede8; --p-ink-2:#b4b8b2; --p-ink-3:#9a9f99;
   --p-accent:#2fd968; --p-accent-ink:#2fd968; --p-accent-soft:#0d2617; --p-on-accent:#03140a;
-  --p-bad:#ff7a45; --p-bad-soft:#2a160d;
+  --p-bad:#ff7a45; --p-bad-soft:#2a160d; --p-on-bad:#000000;
   --p-pen-blue:#6aaeff; --p-pen-yellow:#f2d64b;   /* scratch pad pens */
   --p-grid:rgba(236,237,232,.11);                  /* the perfboard dots */
   /* sticky notes on the Ideas board */
@@ -38,7 +38,7 @@
   --p-bg:#f7f8fa; --p-surface:#ffffff; --p-line:#d5d9df; --p-line-strong:#8f96a0; --p-rule:#c9cdd4;
   --p-ink:#14161a; --p-ink-2:#3f444c; --p-ink-3:#5d636d;
   --p-accent:#007a31; --p-accent-ink:#007a31; --p-accent-soft:#e3f1e6; --p-on-accent:#ffffff;
-  --p-bad:#c2410c; --p-bad-soft:#fbeadf;
+  --p-bad:#c2410c; --p-bad-soft:#fbeadf; --p-on-bad:#ffffff;
   --p-pen-blue:#1d5fd1; --p-pen-yellow:#f5c400;
   --p-grid:rgba(20,22,26,.14);
   --p-note-yellow:#f7e9a6; --p-note-green:#cdeccf; --p-note-blue:#cfe2f5; --p-note-pink:#f6d3dc;
@@ -75,7 +75,7 @@ a{color:inherit}
 }
 .p-tab:hover{color:var(--p-ink)}
 .p-tab[aria-current="page"]{color:var(--p-accent-ink);border-bottom-color:var(--p-accent);font-weight:600}
-.p-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;background:var(--p-bad);color:#fff;
+.p-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;background:var(--p-bad);color:var(--p-on-bad);
   font:600 var(--p-fs-1)/18px var(--p-mono);text-align:center;border-radius:9px}
 .p-side,.p-book-bar,.p-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.p-nosel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}

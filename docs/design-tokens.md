@@ -34,6 +34,7 @@ Supporting colors:
 | `--hair` | Faint rules between rows | `#1f2321` | `#e1e4e9` |
 | `--accent-soft` | Tinted background behind accent content | `#0d2617` | `#e3f1e6` |
 | `--on-accent` | Text on a solid green fill | `#03140a` | `#ffffff` |
+| `--on-bad` | Text on a solid orange fill (phone app; `--p-on-bad` in the panel) | `#000000` | `#ffffff` |
 | `--grid` | Perfboard dots, 24 px apart | `rgba(236,237,232,.11)` | `rgba(20,22,26,.14)` |
 | `--trace` | The hero's board trace | `rgba(47,217,104,.55)` | `rgba(0,122,49,.45)` |
 
@@ -46,6 +47,7 @@ Contrast against `--bg`:
 | accent | 11.2:1 | 5.2:1 |
 | danger | 8.1:1 | 4.9:1 |
 | on-accent on accent | 10.1:1 | 5.5:1 |
+| on-bad on danger | 8.1:1 | 5.2:1 |
 
 Every pair passes WCAG AA for small text.
 
