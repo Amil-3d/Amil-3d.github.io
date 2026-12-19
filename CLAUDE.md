@@ -33,9 +33,8 @@ before touching panel features). The README here explains every page and file.
 - **Content-Security-Policy:** every page's `<meta>` CSP lists both bot hosts in `connect-src` (and
   `frame-src` on the panel and phone). Adding or changing a bot host means changing `HOSTS` and every CSP line
   together. Only Amil merges a CSP change.
-- **Merges:** Amil merges PRs himself unless he said otherwise for that PR. The one exception: the bot itself
-  may squash merge a panel-only PR on his texted yes (`site_change.py` in the bot repo). It refuses anything
-  that removes a file or touches the CSP line.
+- **Bot merges:** the bot may squash merge a panel-only PR on Amil's texted yes (`site_change.py` in the bot
+  repo). It refuses anything that removes a file or touches the CSP line.
 - **Check every edited `.js` file parses** before opening a PR (`node --check file.js`). One stray quote once
   blanked the whole panel.
 - **Look:** follow `docs/design-tokens.md` (green on black, no gradients, glow or all-caps labels);
