@@ -246,9 +246,14 @@
       var conn = ['MateBook: ' + (cn.matebook || 'unknown'), 'Mac: ' + (cn.mac || (cn.mac === null ? 'offline' : 'unknown'))];
       var between = lk.kind ? 'Between them: ' + (lk.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale over Wi-Fi') + (lk.ping_ms != null ? ', ' + lk.ping_ms + ' ms' : '') : '';
       P.row(ll, 'Connections', '', conn.join(' · '), between).querySelector('.p-row-main').title = LEARN.conn;
-      var rv = d.reservation || {};
-      var rli = P.row(ll, 'MateBook reservation', rv.gb ? gb(rv.gb) : 'none', rv.rpc_up ? 'for rpc-server' + (rv.used_gb != null ? ', holding ' + gb(rv.used_gb) + ' now' : '') : 'rpc-server is stopped, nothing kept back', '');
-      rli.querySelector('.p-row-main').title = LEARN.reserved;
+      /* what each machine is for (Dec 19: pooling is done, the MateBook is the server and the Mac the AI box) */
+      var roles = d.roles || {};
+      ['matebook', 'mac'].forEach(function(k){ if(roles[k]){ P.row(ll, HOSTS[k], '', roles[k], ''); } });
+      var rv = d.reservation;
+      if(rv && rv.rpc_up){
+        var rli = P.row(ll, 'MateBook reservation', rv.gb ? gb(rv.gb) : 'none', 'for rpc-server' + (rv.used_gb != null ? ', holding ' + gb(rv.used_gb) + ' now' : ''), '');
+        rli.querySelector('.p-row-main').title = LEARN.reserved;
+      }
       var h = d.bot_health || {}, hb = h.baseline || {}, hn = h.now || {};
       if(hb.at || hn.at){
         var bits = [], slow = false;
@@ -322,7 +327,7 @@
         if(m.pct != null && m.pct >= 90 && !m.reserved){ line.appendChild(P.el('div', 'msg bad', 'Close to its cap.')); }
         mc.appendChild(line);
       });
-      explain(mc, 'reserved');
+      if((d.memory || []).some(function(m){ return m.reserved; })){ explain(mc, 'reserved'); }
       explain(mc, 'cap');
 
       /* the bot's own jobs */
@@ -402,8 +407,8 @@
     stat(c, 'Doing', STATES[h.state] || h.state || 'Idle', 'state');
     stat(c, 'Memory', h.ram_used_gb != null ? (+h.ram_used_gb).toFixed(1) + ' of ' + gb(h.ram_total_gb) : null, 'ram');
     if(h.ram_total_gb){ meter(c, h.ram_used_gb, h.ram_total_gb, h.ram_used_gb / h.ram_total_gb > .92); }
-    if(key === 'matebook'){
-      stat(c, 'Reserved for models', h.rpc_server ? (h.rpc_used_gb != null ? (+h.rpc_used_gb).toFixed(1) : '–') + ' used of ' + gb(h.reserved_gb) : 'rpc-server not running', 'reserved');
+    if(key === 'matebook' && h.rpc_server){
+      stat(c, 'Reserved for models', (h.rpc_used_gb != null ? (+h.rpc_used_gb).toFixed(1) : '–') + ' used of ' + gb(h.reserved_gb), 'reserved');
     }
     stat(c, 'Swap', gb(h.swap_gb), 'swap', h.swap_gb >= 1);
     stat(c, 'CPU', pct(h.cpu_pct), 'cpu', h.cpu_pct >= 90);
