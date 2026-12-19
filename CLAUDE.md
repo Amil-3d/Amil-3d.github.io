@@ -32,7 +32,7 @@ before touching panel features). The README here explains every page and file.
 - **No keys, phone numbers, email addresses, private links or personal data** in this repo, ever.
 - **Content-Security-Policy:** every page's `<meta>` CSP lists both bot hosts in `connect-src` (and
   `frame-src` on the panel and phone). Adding or changing a bot host means changing `HOSTS` and every CSP line
-  together. Only Amil merges a CSP change.
+  together.
 - **Bot merges:** the bot may squash merge a panel-only PR on Amil's texted yes (`site_change.py` in the bot
   repo). It refuses anything that removes a file or touches the CSP line.
 - **Check every edited `.js` file parses** before opening a PR (`node --check file.js`). One stray quote once
