@@ -314,6 +314,25 @@
       if(w.unsaved){ c.appendChild(el('p', 'msg bad', 'The last change is in place but was not saved (' + w.unsaved + '), so a restart would lose it.')); }
       if(w.running.length){ c.appendChild(el('p', 'p-row-meta', 'Running now: ' + w.running.map(function(n){ return 'task #' + n; }).join(', '))); }
 
+      if(w.gaming && w.gaming.available){
+        var gm = w.gaming, gway = gm.state !== 'off';
+        c = P.card(body, 'Gaming mode');
+        c.appendChild(el('p', 'p-note', ({off: 'Moves the bot to the Mac, then reboots the desktop into Windows. Use Back to Linux there and the bot moves back by itself after a test job.',
+          going: 'Moving the bot to the Mac. The desktop reboots once the Mac has it.', reboot: 'The Mac has the bot. The desktop is rebooting into Windows.',
+          windows: 'In Windows. The Mac has the bot, with no alarms. Back to Linux brings it back.'})[gm.state] || gm.state));
+        var ga = el('div', 'p-actions');
+        if(gway){
+          P.button(ga, gm.state === 'windows' ? 'Stop waiting quietly' : 'Call it off', 'main', function(b){
+            P.press('gaming_mode', { on: false }, b).then(function(r){ told(r, 'Gaming mode is off.'); showSwitches(); }).catch(function(){});
+          });
+        } else {
+          twice(ga, 'Gaming mode', 'Tap again to start', 'main', function(b){
+            P.press('gaming_mode', { on: true }, b).then(function(r){ told(r, 'Moving the bot to the Mac first.'); showSwitches(); }).catch(function(){});
+          });
+        }
+        c.appendChild(ga);
+      }
+
       c = P.card(body, 'Heartbeat');
       var list = P.rows(c);
       /* On or Off; any other mode the bot reports shows as not on, says so, and a tap turns it on */

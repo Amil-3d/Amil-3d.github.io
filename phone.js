@@ -2003,6 +2003,24 @@
       }
       if(w.unsaved){ c.appendChild(el('p', 'note', 'The last change is in place but was not saved (' + w.unsaved + '), so a restart would lose it.')); }
 
+      if(w.gaming && w.gaming.available){
+        var gm = w.gaming, gway = gm.state !== 'off';
+        c = card(root, 'Gaming mode');
+        c.appendChild(el('p', 'note', ({off: 'Moves the bot to the Mac, then reboots the desktop into Windows. Use Back to Linux there and the bot moves back by itself after a test job.',
+          going: 'Moving the bot to the Mac. The desktop reboots once the Mac has it.', reboot: 'The Mac has the bot. The desktop is rebooting into Windows.',
+          windows: 'In Windows. The Mac has the bot, with no alarms. Back to Linux brings it back.'})[gm.state] || gm.state));
+        var ga = add(c, el('div', 'btns gap')).lastChild;
+        if(gway){
+          button(ga, gm.state === 'windows' ? 'Stop waiting quietly' : 'Call it off', 'wide', function(b){
+            press('gaming_mode', { on: false }, b).then(function(r){ told(r, 'Gaming mode is off.'); render(); }).catch(function(){});
+          });
+        } else {
+          twice(ga, 'Gaming mode', 'Tap again to start', 'go wide', function(b){
+            press('gaming_mode', { on: true }, b).then(function(r){ told(r, 'Moving the bot to the Mac first.'); render(); }).catch(function(){});
+          });
+        }
+      }
+
       c = card(root, 'Switches');
       var list = add(c, el('ul', 'list')).lastChild;
       function row(title, sub, on, onFlip){
