@@ -46,6 +46,11 @@
 }
 
 *{box-sizing:border-box}
+/* The page never rubber-bands or shows what is behind it (Amil, Dec 20), and nothing pushes it sideways. The phone's
+   notch, home bar and landscape edges are read here once; the rest of the file uses these names. */
+:root{--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px)}
+html,body{overscroll-behavior:none}
+body{overflow-x:clip;max-width:100vw}
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{
@@ -631,9 +636,9 @@ html.p-book-open{overflow:hidden}
 @media (max-width:699px){
   :root{--p-tabs:60px}
   .p-side{grid-template-areas:"brand . tools";padding-bottom:6px;border-bottom-color:var(--p-line)}
-  .p-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;
+  .p-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
     height:calc(var(--p-tabs) + env(safe-area-inset-bottom));padding:0 var(--right,0px) env(safe-area-inset-bottom) var(--left,0px);
-    background:var(--p-bg);border-top:1px solid var(--p-line-strong);overflow:visible}
+    background:var(--p-bg);border-top:1px solid var(--p-line-strong)}
   .p-tab{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:0;padding:0 2px;border:0;
     color:var(--p-ink-2);font-size:10.5px;font-weight:500;line-height:1.1;text-align:center;white-space:normal;overflow:hidden}
   .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:500}
@@ -797,7 +802,7 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .lab-line{fill:none;stroke:var(--p-accent);stroke-width:1.5}
 .lab-tick{fill:var(--p-ink-3);font-size:10px;font-family:var(--p-mono)}
 @media (max-width:640px){.lab-feed-line{grid-template-columns:auto 1fr}.lab-feed-where{display:none}}
-/* Chat with Qwen (panel-lab.js, Dec 19): reuses the main chat's look */
+/* Qwen chat details (panel-qchat.js, Dec 19/20): thinking, stopped lines */
 .qc-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:820px;margin:0 auto 10px;font-size:var(--p-fs-2);color:var(--p-ink-2)}
 .qc-harder{display:flex;align-items:center;gap:8px;font-size:var(--p-fs-2);color:var(--p-ink-2);padding-left:6px}
 .qc-stop,.qc-clear{min-height:32px;padding:0 12px;border-radius:999px;font-size:var(--p-fs-2)}
@@ -807,3 +812,73 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .qc-think summary{cursor:pointer;color:var(--p-ink-2)}
 .qc-think-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow-y:auto;margin-top:4px;line-height:1.5}
 .qc-stopped{margin-top:4px;font-size:var(--p-fs-2);color:var(--p-bad)}
+
+/* ---------- the Qwen chat (Amil, Dec 20): a chat app, not a page ----------
+   On a phone, while this view is open, the page is a fixed-height app: the top bar, the page header, the chat and the
+   tabs never move and only the message list scrolls. Its height is the visual viewport (panel-qchat.js sets --qc-vh),
+   so the box stays above the keyboard on iOS, and the tabs hide while the keyboard is up. From 700px it sits in the
+   page as a card with the history in a column. */
+.qc2{display:flex;flex-direction:column;min-width:0;width:100%;height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:380px}
+.qc2-top{display:flex;align-items:center;gap:8px;flex:none;padding:0 0 8px;min-width:0}
+.qc2-histbtn{display:none;min-height:34px;padding:0 14px;border-radius:999px;font-size:var(--p-fs-2)}
+.qc2-new{margin-left:auto;min-height:34px;padding:0 14px;border-radius:999px;font-size:var(--p-fs-2)}
+.qc2-lights{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0;font-size:var(--p-fs-1);color:var(--p-ink-3)}
+.qc2-light{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.qc2-light i{width:8px;height:8px;border-radius:50%;background:var(--p-line-strong)}
+.qc2-light.ok i{background:var(--p-accent)}
+.qc2-light.ok{color:var(--p-ink-2)}
+.qc2-body{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;border-top:1px solid var(--p-line);padding-top:10px}
+.qc2-scrim{display:none}
+.qc2-hist{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.qc2-hist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:var(--p-fs-2)}
+.qc2-new2{display:none;min-height:30px;padding:0 12px;border-radius:999px;font-size:var(--p-fs-2)}
+.qc2-chat{display:flex;align-items:stretch;border-radius:var(--p-radius-small)}
+.qc2-chat.on{background:var(--p-accent-soft)}
+.qc2-chat-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:7px 8px;border:0;background:none;color:var(--p-ink);font:inherit;text-align:left;cursor:pointer;min-height:var(--p-tap)}
+.qc2-chat-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--p-fs-3)}
+.qc2-chat-at{font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3)}
+.qc2-chat-del{flex:none;min-width:36px;border:0;background:none;color:var(--p-ink-3);font:inherit;cursor:pointer;opacity:.7}
+.qc2-chat-del.armed{color:var(--p-bad);opacity:1;font-size:var(--p-fs-2)}
+.qc2-chat:hover .qc2-chat-del{opacity:1}
+.qc2-main{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.qc2-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:18px;padding:4px 2px 12px;scrollbar-width:thin}
+.qc2-list > *{flex:none}
+.qc2-list .p-chat-empty{margin:auto 0}
+.qc2-down{position:absolute;left:50%;bottom:104px;margin-left:-17px;width:34px;height:34px;border-radius:50%;border:1px solid var(--p-line-strong);background:var(--p-surface);color:var(--p-ink-2);cursor:pointer}
+.qc2-down[hidden]{display:none}
+.qc2-box{flex:none;width:100%;max-width:820px;margin:8px auto 0}
+.qc2-copy{margin-left:auto;border:0;background:none;color:var(--p-ink-3);font:inherit;font-size:var(--p-fs-1);padding:4px 6px;min-height:28px;cursor:pointer}
+.qc2-copy:hover{color:var(--p-ink)}
+.qc2-list .p-msg-text,.qc2-list .p-bubble{overflow-wrap:anywhere;min-width:0}
+.qc2-list pre{max-width:100%;overflow-x:auto}
+.qc2-box .p-chat-input{font-size:16px}   /* 16px or more keeps iOS from zooming in on focus */
+
+@media (max-width:699px){
+  html.qc-app,body.qc-app{overflow:hidden;overscroll-behavior:none}
+  body.qc-app{position:fixed;top:0;left:0;right:0;height:var(--qc-vh,100dvh);display:flex;flex-direction:column;background-image:none}
+  body.qc-app .p-side{flex:none;position:relative}
+  body.qc-app .p-main{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px max(16px,var(--right)) 0 max(16px,var(--left));overflow:hidden}
+  body.qc-app #app{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+  body.qc-app .p-head{position:relative;top:auto;flex:none}
+  body.qc-app #view{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:calc(var(--p-tabs) + var(--bottom))}
+  body.qc-app.qc-keyed #view{padding-bottom:0}
+  body.qc-app.qc-keyed .p-tabs,body.qc-app.qc-keyed .p-head{display:none}
+  body.qc-app #view > .p-stack{flex:1;min-height:0;display:flex;flex-direction:column}
+  body.qc-app #appmsg{bottom:calc(var(--p-tabs) + var(--bottom) + 76px)}
+  .qc2{height:auto;min-height:0;flex:1}
+  .qc2-histbtn,.qc2-new2{display:inline-flex;align-items:center}
+  .qc2-new{display:none}
+  .qc2-top{flex-wrap:nowrap}
+  .qc2-lights{flex:1;flex-wrap:nowrap;overflow:hidden;justify-content:flex-end}
+  .qc2-body{display:block;border-top-color:var(--p-line)}
+  .qc2-main{height:100%}
+  .qc2-hist{position:absolute;z-index:6;top:0;bottom:0;left:0;width:min(300px,86%);padding:12px;background:var(--p-bg);border:1px solid var(--p-line-strong);border-radius:var(--p-radius);transform:translateX(calc(-100% - 20px));transition:transform .18s var(--p-ease);visibility:hidden}
+  body.qc-hist-open .qc2-hist{transform:none;visibility:visible}
+  body.qc-hist-open .qc2-scrim{display:block;position:absolute;z-index:5;inset:0;background:rgba(0,0,0,.45)}
+  .qc2-box{margin-bottom:max(6px,0px)}
+  .qc2-down{bottom:92px}
+  .qc2-list .p-msg.you{max-width:88%}
+}
+@media (max-width:699px) and (max-height:480px){   /* a phone on its side: the box and the list share a short screen */
+  body.qc-app .p-head{display:none}
+}

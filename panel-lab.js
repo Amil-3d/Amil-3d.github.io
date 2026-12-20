@@ -5,9 +5,7 @@
      Live run /panel/lab          the three machines, the Mac to MateBook link, the big-model run going now, and a
                                   "why it's slow right now" line the bot works out from the numbers
      History  /panel/lab/history  every past run as a sortable row; a row opens its log and a chart (/panel/lab/run)
-     Chat     /panel/qwen         Chat with Qwen (Amil, Dec 19): the Mac's loaded model through the bot. Sends with
-                                  P.press('qwen_send'), and while it answers the page asks /panel/qwen about three times
-                                  a second for the words so far. Busy and Mac offline are shown, never a Claude answer.
+     (The Chat with Qwen view moved to its own Qwen tab, panel-qchat.js, Dec 20.)
    Learn mode: every number has a plain-English line on hover, and the Learn switch shows them all on the page.
    Every value from the bot is put on the page as text, never as HTML. Charts are drawn as SVG elements. */
 (function(){
@@ -18,7 +16,7 @@
 
   /* One line each, plain English: what the number is and why it changes the speed */
   var LEARN = {
-    state: 'What the machine is busy with: idle, a bot job (the bot always goes first), a benchmark run, or holding model layers for another machine (rpc-server).',
+    state: 'What the machine is busy with: idle, a bot job (the bot always goes first), a benchmark run, or a lab run.',
     ram: 'Memory in use out of the total. A model runs fast only while all of it that is needed sits in memory.',
     reserved: 'Memory the MateBook keeps back for model layers (rpc-server, MemoryMin). Nothing else may take it, so a pooled model never gets pushed out.',
     swap: 'Memory spilled to the disk because RAM ran out. Any swap during a run makes it much slower.',
@@ -31,18 +29,13 @@
     ssd_pct: 'Share of the time the run waits on the SSD (an estimate from the read speed against the fastest seen). High means the disk, not the chip, sets the speed.',
     wired: 'The GPU memory limit on the Mac (iogpu.wired_limit_mb): how much RAM the GPU may lock for the model. Higher fits more, but leaves less for macOS and the bot. "default" means macOS picks it (about two thirds of RAM).',
     control: 'Whether the Mac and the MateBook can start and stop lab runs on each other by themselves, with a key that may only run the lab\'s own scripts, so the desktop does not have to be on.',
-    conn: 'How each laptop reaches the internet and the other: Thunderbolt (a cable between them), Ethernet, Wi-Fi or the iPhone over USB.',
+    conn: 'How each laptop reaches the internet: Ethernet, Wi-Fi or the iPhone over USB.',
     health: 'The bot\'s own speed now against the baseline taken before the lab took more memory. Replies must stay under 10 s, jobs on time and logins working, or the lab gives memory back.',
-    link: 'How the Mac and the MateBook talk: a Thunderbolt cable (fast, under 1 ms) or Tailscale over Wi-Fi (slower, a few ms). In a pool every word crosses it.',
-    ping: 'Time for one message to reach the other machine and come back. A pooled model pays this on every word, so lower is faster.',
-    traffic: 'Data moving between the machines right now. Pooled runs send the in-between results of each layer across the link.',
-    rpc: 'The RPC hop: the Mac sends part of each step to another machine\'s rpc-server and waits for the answer. It adds memory, but every word pays the trip.',
     model: 'The model file being tested.',
     quant: 'Quantization: how many bits each weight is squeezed to. Fewer bits means a smaller file that loads and streams faster, with a little less quality.',
     active: 'Active parameters: how many of the model\'s weights are used for each word. A mixture-of-experts model has many weights but uses only a few experts per word, so it runs like a much smaller model.',
     experts: 'Expert count: how many experts the model uses for each word. Fewer experts (quick mode) is faster but can be less accurate.',
     mode: 'Quick mode uses fewer experts, no thinking and a short context, for small sorting jobs. Quality mode uses all experts and thinks, for screening.',
-    layers: 'Which machine holds which part of the model. Layers on another machine save memory here but add the RPC hop. The MateBook runs its layers on Iris Xe or the CPU, depending on the backend in use.',
     toks: 'Tokens per second while writing the answer. A token is about three quarters of a word.',
     ttft: 'Time to first word: how long before the answer starts. Mostly the time to read the prompt.',
     prompt: 'Prompt time: reading the whole prompt before writing anything. Longer prompts and slower memory make it longer.',
@@ -245,18 +238,12 @@
       if(!(d.checks || []).some(function(k){ return k.id === 'control'; })){
         P.pill(P.row(ll, 'Mac ↔ MateBook control', '', 'Not set up yet: the desktop is still needed to start lab runs on the Mac.', '').querySelector('.p-row-top'), 'not yet', '');
       }
-      var cn = d.connections || {}, lk = d.link || {};
+      var cn = d.connections || {};
       var conn = ['MateBook: ' + (cn.matebook || 'unknown'), 'Mac: ' + (cn.mac || (cn.mac === null ? 'offline' : 'unknown'))];
-      var between = lk.kind ? 'Between them: ' + (lk.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale over Wi-Fi') + (lk.ping_ms != null ? ', ' + lk.ping_ms + ' ms' : '') : '';
-      P.row(ll, 'Connections', '', conn.join(' · '), between).querySelector('.p-row-main').title = LEARN.conn;
+      P.row(ll, 'Connections', '', conn.join(' · '), '').querySelector('.p-row-main').title = LEARN.conn;
       /* what each machine is for (Dec 19: pooling is done, the MateBook is the server and the Mac the AI box) */
       var roles = d.roles || {};
       ['matebook', 'mac'].forEach(function(k){ if(roles[k]){ P.row(ll, HOSTS[k], '', roles[k], ''); } });
-      var rv = d.reservation;
-      if(rv && rv.rpc_up){
-        var rli = P.row(ll, 'MateBook reservation', rv.gb ? gb(rv.gb) : 'none', 'for rpc-server' + (rv.used_gb != null ? ', holding ' + gb(rv.used_gb) + ' now' : ''), '');
-        rli.querySelector('.p-row-main').title = LEARN.reserved;
-      }
       var h = d.bot_health || {}, hb = h.baseline || {}, hn = h.now || {};
       if(hb.at || hn.at){
         var bits = [], slow = false;
@@ -279,9 +266,9 @@
       var sc = P.card(body, 'Services');
       var sl = P.rows(sc);
       (d.services || []).forEach(function(s){
-        if(s.id === 'mac:rpc-server'){ return; }   /* the Mac is the main node and never runs one */
-        /* not meant to run right now (the desktop's rpc-server outside a run): grey, so red means something stopped */
-        var idle = !s.up && (s.idle || s.id === 'desktop:rpc-server');
+        if(/rpc-server$/.test(s.id) || s.id === 'link'){ return; }   /* pooling is over: no rpc-server and no Mac to MateBook link */
+        /* not meant to run right now: grey, so red means something stopped */
+        var idle = !s.up && s.idle;
         var side = idle ? 'not in use' : s.up == null ? 'unknown' : s.up ? 'up' : (s.installed === false ? 'not installed' : 'down');
         var sub = [];
         if(s.id === 'bot:route'){   /* where the bot's own local-model jobs go now: Mac or Claude, and why */
@@ -294,7 +281,6 @@
           if(s.since){ sub.push('since ' + new Date(s.since * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})); }
           if(s.by){ sub.push('by ' + s.by); }
         }
-        if(s.id === 'link'){ sub.push(s.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale'); if(s.ping_ms != null){ sub.push(s.ping_ms + ' ms ping'); } }
         if(s.uptime_s != null && s.up){ sub.push('up ' + secs(s.uptime_s)); }
         if(s.mem != null && s.up){ sub.push(gb(s.mem / 1073741824) + (s.cap ? ' of ' + gb(s.cap / 1073741824) + ' cap' : '')); }
         if(s.why && s.id !== 'bot:route' && s.id !== 'lab:switch'){ sub.push(s.why); }   /* the bot's row: "last restart: update to be68ac7" */
@@ -313,9 +299,7 @@
           if(next === 'off'){ P.twice(li, 'Turn lab off', 'Tap again to stop every lab run', 'danger', go); }
           else { P.button(li, 'Turn lab on', '', go); }
         }
-        if(s.id === 'link'){ li.querySelector('.p-row-main').title = LEARN.link; }
       });
-      explain(sc, 'link');
 
       /* memory against each cap */
       var mc = P.card(body, 'Memory');
@@ -400,7 +384,7 @@
   }
 
   /* ---------- Live run ---------- */
-  var STATES = { idle: 'Idle', bot_job: 'Bot job', f_run: 'Benchmark run', rpc_server: 'rpc-server' };
+  var STATES = { idle: 'Idle', bot_job: 'Bot job', f_run: 'Benchmark run' };
   function machineCard(parent, name, h, key){
     var c = P.card(parent, name);
     c.classList.add('lab-machine');
@@ -410,9 +394,6 @@
     stat(c, 'Doing', STATES[h.state] || h.state || 'Idle', 'state');
     stat(c, 'Memory', h.ram_used_gb != null ? (+h.ram_used_gb).toFixed(1) + ' of ' + gb(h.ram_total_gb) : null, 'ram');
     if(h.ram_total_gb){ meter(c, h.ram_used_gb, h.ram_total_gb, h.ram_used_gb / h.ram_total_gb > .92); }
-    if(key === 'matebook' && h.rpc_server){
-      stat(c, 'Reserved for models', (h.rpc_used_gb != null ? (+h.rpc_used_gb).toFixed(1) : '–') + ' used of ' + gb(h.reserved_gb), 'reserved');
-    }
     stat(c, 'Swap', gb(h.swap_gb), 'swap', h.swap_gb >= 1);
     stat(c, 'CPU', pct(h.cpu_pct), 'cpu', h.cpu_pct >= 90);
     if(key !== 'matebook'){ stat(c, 'GPU', pct(h.gpu_pct), 'gpu'); }
@@ -455,9 +436,6 @@
         stat(rc, 'Mode', s.mode, 'mode');
         stat(rc, 'Experts used', s.expert_count != null ? s.expert_count + (s.expert_count_default ? ' of default ' + s.expert_count_default : '') : null, 'experts');
         stat(rc, 'GPU memory limit', s.wired_limit_mb ? s.wired_limit_mb + ' MB' : 'default', 'wired');
-        var place = s.placement || {};
-        var parts = Object.keys(place).map(function(k){ return (HOSTS[k] || k) + ': ' + place[k]; });
-        stat(rc, 'Layers', parts.join(' · '), 'layers');
         stat(rc, 'Tokens per second now', r.tok_s_now != null ? r.tok_s_now : null, 'toks');
         var mac = (d.hosts || {}).mac || {};
         stat(rc, 'SSD busy', pct(mac.ssd_busy_pct), 'ssd_pct');
@@ -474,13 +452,6 @@
       } else {
         rc.appendChild(P.el('p', 'p-empty', d.bot_busy ? 'The bot is using the local model right now.' : 'Nothing is running. The machines below are idle or serving the bot.'));
       }
-
-      var L = d.link || {};
-      var lc = P.card(body, 'Mac to MateBook link');
-      stat(lc, 'Link', L.kind === 'thunderbolt' ? 'Thunderbolt' : 'Tailscale', 'link');
-      stat(lc, 'Ping', L.ping_ms != null ? L.ping_ms + ' ms' : 'no answer', 'ping', L.ping_ms == null);
-      stat(lc, 'Traffic', L.rx_mbs != null ? 'in ' + L.rx_mbs + ' MB/s, out ' + L.tx_mbs + ' MB/s' + (L.shared ? ' (all tailnet traffic)' : '') : null, 'traffic');
-      explain(lc, 'rpc');
 
       var grid = P.el('div', 'lab-grid');
       body.appendChild(grid);
@@ -591,7 +562,6 @@
         if(x.status !== 200){ c.appendChild(P.el('p', 'p-empty', 'Its log could not be read.')); return; }
         var run = x.body, s = run.settings || {};
         stat(c, 'Flags', s.flags, '');
-        stat(c, 'Layers', Object.keys(s.placement || {}).map(function(k){ return (HOSTS[k] || k) + ': ' + s.placement[k]; }).join(' · '), 'layers');
         stat(c, 'Link', s.link, 'link');
         stat(c, 'GPU memory limit', s.wired_limit_mb ? s.wired_limit_mb + ' MB' : 'default', 'wired');
         stat(c, 'Engine', s.engine || r.engine || 'llama.cpp', 'engine');
@@ -673,219 +643,11 @@
     box.appendChild(svg);
   }
 
-  /* ---------- Chat with Qwen ---------- */
-  var chatTimer = null;
-  function renderChat(root){
-    clearTimeout(chatTimer);
-    var c = P.card(root, 'Chat with Qwen');
-    c.classList.add('p-chat-card');
-    var about = P.el('p', 'p-muted p-chat-about', 'Qwen 35B on the Mac, the same copy the inbox job keeps loaded. ' +
-      'It never loads a model for you and never falls back to Claude: the bot\'s own jobs go first.');
-    c.appendChild(about);
-    var status = P.el('div', 'qc-status');
-    var dot = P.el('span', 'p-pill');
-    var why = P.el('span', 'qc-why');
-    status.appendChild(dot); status.appendChild(why);
-    c.appendChild(status);
-    var wrap = P.el('div', 'p-chat-wrap');
-    var list = P.el('div', 'p-chat');
-    list.setAttribute('aria-live', 'polite');
-    wrap.appendChild(list);
-    c.appendChild(wrap);
-
-    var box = P.el('form', 'p-chat-box');
-    var input = P.el('textarea', 'p-chat-input');
-    input.rows = 1;
-    input.maxLength = 4000;
-    input.placeholder = 'Ask Qwen';
-    input.setAttribute('aria-label', 'Message to Qwen');
-    box.appendChild(input);
-    var bar = P.el('div', 'p-chat-bar');
-    var harder = false;
-    var hw = P.el('div', 'qc-harder');
-    var sw = P.el('button', 'p-switch');
-    sw.type = 'button';
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', 'false');
-    sw.setAttribute('aria-label', 'Think harder');
-    sw.appendChild(P.el('span', 'p-switch-knob'));
-    sw.addEventListener('click', function(){ harder = !harder; sw.setAttribute('aria-checked', harder ? 'true' : 'false'); });
-    hw.appendChild(sw);
-    hw.appendChild(P.el('span', 'qc-harder-text', 'Think harder'));
-    bar.appendChild(hw);
-    var stop = P.el('button', 'p-btn qc-stop', 'Stop');
-    stop.type = 'button';
-    stop.hidden = true;
-    bar.appendChild(stop);
-    var clear = P.el('button', 'p-btn qc-clear', 'New chat');
-    clear.type = 'button';
-    bar.appendChild(clear);
-    var go = P.el('button', 'p-chat-send', '↑');
-    go.type = 'submit';
-    go.setAttribute('aria-label', 'Send');
-    go.title = 'Send';
-    bar.appendChild(go);
-    box.appendChild(bar);
-    c.appendChild(box);
-
-    var last = null, answering = false, sending = false, thinkTokens = 1024, harderTokens = 4096;
-    function alive(){ return document.body.contains(c); }
-    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; }
-    function canSend(){ go.disabled = sending || answering || !input.value.trim() || !(last && (last.current || (last.ready && last.ready.ok))); }
-    function near(){ return list.scrollHeight - list.scrollTop - list.clientHeight < 120; }
-    function speed(m){
-      var bits = [];
-      if(m.tok_s != null){ bits.push((Math.round(m.tok_s * 10) / 10) + ' tok/s'); }
-      if(m.seconds != null){ bits.push(secs(m.seconds)); }
-      if(m.think_harder){ bits.push('thought harder'); }
-      return bits.join(' · ');
-    }
-    function thinking(parent, text, open){
-      if(!text){ return; }
-      var d = P.el('details', 'qc-think');
-      if(open){ d.open = true; }
-      d.appendChild(P.el('summary', '', 'Thinking (' + text.length.toLocaleString() + ' characters)'));
-      d.appendChild(P.el('div', 'qc-think-text', text));
-      parent.appendChild(d);
-    }
-    function msg(m){
-      var you = m.who === 'you';
-      var n = P.el('div', 'p-msg ' + (you ? 'you' : 'bot'));
-      if(you){
-        n.appendChild(P.el('div', 'p-bubble', m.text));
-        if(m.think_harder){ var f = P.el('div', 'p-msg-foot'); f.appendChild(P.el('span', 'p-chat-tag', 'think harder')); n.appendChild(f); }
-        return n;
-      }
-      thinking(n, m.think, false);
-      if(m.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', m.text)); }
-      if(m.why){ n.appendChild(P.el('div', 'qc-stopped', m.why)); }
-      var foot = P.el('div', 'p-msg-foot');
-      var tag = P.el('span', 'p-chat-tag', 'Qwen (Mac)');
-      foot.appendChild(tag);
-      var sp = speed(m);
-      if(sp){ foot.appendChild(P.el('span', 'p-msg-at', sp)); }
-      n.appendChild(foot);
-      return n;
-    }
-    function live(cur){
-      var n = P.el('div', 'p-msg bot qc-live');
-      var words = { starting: 'Starting…', thinking: 'Thinking…', writing: 'Writing…', done: 'Done', stopped: 'Stopped' };
-      thinking(n, cur.think, cur.state === 'thinking');
-      if(cur.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', cur.text)); }
-      if(!cur.text && cur.state !== 'stopped'){
-        var t = P.el('div', 'p-chat-typing'); t.appendChild(P.el('i')); t.appendChild(P.el('i')); t.appendChild(P.el('i'));
-        n.appendChild(t);
-      }
-      if(cur.why){ n.appendChild(P.el('div', 'qc-stopped', cur.why)); }
-      var foot = P.el('div', 'p-msg-foot');
-      foot.appendChild(P.el('span', 'p-chat-tag', words[cur.state] || 'Working…'));
-      var bits = [];
-      if(cur.tok_s != null){ bits.push((Math.round(cur.tok_s * 10) / 10) + ' tok/s'); }
-      else if(cur.for_s > 1 && (cur.think || cur.text)){
-        /* a rough number while it streams: about 4 characters a token */
-        bits.push('about ' + Math.round(((cur.think || '').length + (cur.text || '').length) / 4 / cur.for_s) + ' tok/s');
-      }
-      if(cur.for_s != null){ bits.push(secs(cur.for_s)); }
-      if(cur.think_harder){ bits.push('thinking harder'); }
-      if(bits.length){ foot.appendChild(P.el('span', 'p-msg-at', bits.join(' · '))); }
-      n.appendChild(foot);
-      return n;
-    }
-    function showStatus(d){
-      var r = d.ready, kind = '', word = '', text = '';
-      if(d.current){ kind = 'ok'; word = 'Answering'; text = ''; }
-      else if(!r){ kind = ''; word = 'Checking'; }
-      else if(r.ok){ kind = 'ok'; word = 'Ready'; text = 'Thinking up to ' + thinkTokens.toLocaleString() + ' tokens, ' + harderTokens.toLocaleString() + ' with Think harder.'; }
-      else if(r.state === 'busy'){ kind = ''; word = 'Busy'; text = r.why; }
-      else if(r.state === 'not_loaded'){ kind = ''; word = 'Not loaded'; text = r.why; }
-      else { kind = 'bad'; word = 'Mac offline'; text = r.why; }
-      text = String(text || '').replace(/^(Mac offline|Busy):\s*/, '');
-      if(text){ text = text.charAt(0).toUpperCase() + text.slice(1); }
-      dot.className = 'p-pill ' + kind;
-      dot.textContent = word;
-      why.textContent = text || '';
-    }
-    function draw(d){
-      var stick = near();
-      var openThinks = [];
-      list.querySelectorAll('details.qc-think').forEach(function(x, i){ if(x.open){ openThinks.push(i); } });
-      list.textContent = '';
-      var ms = d.messages || [];
-      if(!ms.length && !d.current){
-        var e = P.el('div', 'p-chat-empty');
-        e.appendChild(P.el('h3', '', 'Ask Qwen anything'));
-        e.appendChild(P.el('p', 'p-muted', 'Kept in the bot\'s memory only, until New chat or a restart. No tools, no web.'));
-        list.appendChild(e);
-      }
-      ms.forEach(function(m){ list.appendChild(msg(m)); });
-      if(d.current){ list.appendChild(live(d.current)); }
-      list.querySelectorAll('details.qc-think').forEach(function(x, i){ if(openThinks.indexOf(i) >= 0){ x.open = true; } });
-      if(stick){ list.scrollTop = list.scrollHeight; }
-    }
-    function poll(){
-      if(!alive()){ return; }
-      P.ask('/panel/qwen').then(function(r){
-        if(!alive()){ return; }
-        if(r.status !== 200 || !r.body){ throw new Error('bad'); }
-        var d = r.body;
-        last = d;
-        if(d.think_tokens){ thinkTokens = d.think_tokens; }
-        if(d.think_harder_tokens){ harderTokens = d.think_harder_tokens; }
-        answering = !!d.current;
-        stop.hidden = !answering;
-        clear.disabled = answering;
-        showStatus(d);
-        draw(d);
-        canSend();
-        chatTimer = setTimeout(poll, answering ? 350 : 5000);
-      }).catch(function(e){
-        if(!alive() || e.message === 'signed out'){ return; }
-        dot.className = 'p-pill bad'; dot.textContent = 'Bot not answering';
-        why.textContent = 'The bot did not answer. Trying again.';
-        chatTimer = setTimeout(poll, 5000);
-      });
-    }
-    function send(){
-      var text = input.value.trim();
-      if(!text || sending || answering){ return; }
-      sending = true; canSend();
-      P.press('qwen_send', { text: text, think_harder: harder }, go).then(function(r){
-        sending = false;
-        if(r.status === 200 && r.body && r.body.started){
-          input.value = ''; grow();
-          clearTimeout(chatTimer); poll();
-        } else if(r.status === 200 && r.body){
-          P.say(r.body.why || 'Qwen could not take that.', true);
-          clearTimeout(chatTimer); poll();
-        }
-        canSend();
-      }, function(){ sending = false; canSend(); });
-    }
-    box.addEventListener('submit', function(e){ e.preventDefault(); send(); });
-    input.addEventListener('input', function(){ grow(); canSend(); });
-    input.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
-    });
-    stop.addEventListener('click', function(){
-      P.press('qwen_stop', {}, stop).then(function(){ clearTimeout(chatTimer); poll(); }, function(){});
-    });
-    clear.addEventListener('click', function(){
-      P.press('qwen_clear', {}, clear).then(function(r){
-        if(r.status === 200 && r.body && r.body.ok === false && r.body.why){ P.say(r.body.why, true); }
-        clearTimeout(chatTimer); poll();
-      }, function(){});
-    });
-    canSend();
-    poll();
-  }
-
   P.section({ id: 'lab', render: function(root){
     clearTimeout(timer);
-    clearTimeout(chatTimer);
     var view = (location.hash.split('/')[1] || 'now');
     if(view === 'live'){ renderLive(root); }
     else if(view === 'history'){ renderHistory(root); }
-    else if(view === 'chat'){ renderChat(root); }
     else { renderNow(root); }
   }});
 })();
