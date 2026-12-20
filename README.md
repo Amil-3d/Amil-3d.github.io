@@ -147,12 +147,17 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
-  activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the link between them, the
+  activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the
   big-model run going now and a "why it's slow right now" line) and History (every run, sortable, with its log and a
   chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
-  and `/panel/lab/run`; the machines are reached only by the bot. Chat with Qwen (Dec 19) talks to the Mac's loaded
-  Qwen 35B through the bot: `qwen_send`, `qwen_stop` and `qwen_clear` presses, and `/panel/qwen` asked about three
-  times a second while it answers (thinking, words so far, tok/s). Busy and Mac offline are shown; it never uses Claude.
+  and `/panel/lab/run`; the machines are reached only by the bot. Dec 20: the pooling leftovers (Mac to MateBook link,
+  Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone.
+- `panel-qchat.js` is the Qwen tab under Today (Dec 20), a normal chat app: new chat, history (a drawer on a phone), streaming
+  replies, Think harder, Stop, Copy, and a tag on every reply naming the machine that wrote it. The bot (`deskchat.py`)
+  tries the desktop first, then the Mac, then Claude Haiku; this page holds no key or address. It asks `/panel/qchat`
+  (about three times a second while a reply comes, else every 20 seconds) and presses `qchat_send`, `qchat_stop` and
+  `qchat_delete`. On a phone, while it is open, the page is a fixed-height app (`body.qc-app` in panel.css) sized to the
+  visual viewport, so only the messages scroll and the box stays above the keyboard. The old address `#lab/chat` opens it.
 - `panel-internships.js` is Productivity's Internships tab: his whole summer internship tracker (every company or program
   with its odds, role, place, when to apply, status, applied and follow-up dates, contact, notes and link), the count
   toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break
