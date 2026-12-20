@@ -151,8 +151,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   big-model run going now and a "why it's slow right now" line) and History (every run, sortable, with its log and a
   chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
   and `/panel/lab/run`; the machines are reached only by the bot. Dec 20: the pooling leftovers (Mac to MateBook link,
-  Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone.
-- `panel-qchat.js` is the Qwen tab under Today (Dec 20), a normal chat app: new chat, history (a drawer on a phone), streaming
+  Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone. On the desk's Now (`pulse.js`, Dec 20) a Devices card lists every Tailscale device with memory and temperature for the three AI machines, the newsletter is a swipe card, and Recent texts scrolls; on the phone Home the newsletter headlines swipe.
+- `panel-qchat.js` is the Chat tab in the Local AI lab (Dec 20), a normal chat app: new chat, history (a drawer on a phone), streaming
   replies, Think harder, Stop, Copy, and a tag on every reply naming the machine that wrote it. The bot (`deskchat.py`)
   tries the desktop first, then the Mac, then Claude Haiku; this page holds no key or address. It asks `/panel/qchat`
   (about three times a second while a reply comes, else every 20 seconds) and presses `qchat_send`, `qchat_stop` and
