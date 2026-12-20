@@ -827,6 +827,9 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .qc2-light i{width:8px;height:8px;border-radius:50%;background:var(--p-line-strong)}
 .qc2-light.ok i{background:var(--p-accent)}
 .qc2-light.ok{color:var(--p-ink-2)}
+.qc2-light.standby i{background:none;border:1.5px solid var(--p-accent);width:7px;height:7px}   /* the Mac waiting on purpose, not broken */
+.qc2-light.standby{color:var(--p-ink-2)}
+.qc2-add{font-size:20px;line-height:1}
 .qc2-body{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;border-top:1px solid var(--p-line);padding-top:10px}
 .qc2-scrim{display:none}
 .qc2-hist{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}

@@ -71,7 +71,18 @@
     input.setAttribute('aria-label', 'Message to Qwen');
     input.setAttribute('enterkeyhint', 'send');
     box.appendChild(input);
+    /* one photo per message (Amil, Dec 20), like the old chat: read as a file and sent to the bot as text, never shown
+       here as a picture. The bot sends it to a machine that can see it (Claude; the desktop's Qwen takes no images). */
+    var photo = null, mostPhoto = 15 * 1024 * 1024;
+    var chip = P.el('div', 'p-chat-chip'); chip.hidden = true;
+    box.insertBefore(chip, input);
+    var pick = P.el('input', 'p-drop-input');
+    pick.type = 'file'; pick.accept = 'image/*'; pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true');
+    box.appendChild(pick);
     var bar = P.el('div', 'p-chat-bar');
+    var add = P.el('button', 'p-chat-round qc2-add', '+');
+    add.type = 'button'; add.setAttribute('aria-label', 'Add a photo'); add.title = 'Add a photo (answered by Claude)';
+    bar.appendChild(add);
     var hw = P.el('label', 'qc-harder');
     var sw = P.el('button', 'p-switch');
     sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', 'false'); sw.setAttribute('aria-label', 'Think harder');
@@ -90,7 +101,27 @@
 
     function answering(){ return !!(last && last.busy); }
     function anyUp(){ var s = (last && last.status) || {}; return !!(s.desk && s.desk.ok || s.mac && s.mac.ok || s.claude && s.claude.ok); }
-    function canSend(){ go.disabled = sending || answering() || !input.value.trim() || !(last && anyUp()); }
+    function canSend(){ go.disabled = sending || answering() || !(input.value.trim() || photo) || !(last && anyUp()); }
+    function showPhoto(){
+      chip.textContent = '';
+      chip.hidden = !photo;
+      if(photo){
+        chip.appendChild(P.el('span', '', '📷 ' + (photo.name || 'Photo') + ' · Claude reads photos'));
+        var x = P.el('button', 'p-chat-x', 'Remove');
+        x.type = 'button'; x.setAttribute('aria-label', 'Remove the photo');
+        x.addEventListener('click', function(){ photo = null; pick.value = ''; showPhoto(); });
+        chip.appendChild(x);
+      }
+      canSend();
+    }
+    function readPhoto(f){
+      return new Promise(function(done, fail){
+        var reader = new FileReader();
+        reader.onload = function(){ done(String(reader.result).replace(/^data:[^,]*,/, '')); };
+        reader.onerror = function(){ fail(new Error('unreadable')); };
+        reader.readAsDataURL(f);
+      });
+    }
     function near(){ return list.scrollHeight - list.scrollTop - list.clientHeight < 140; }
     function toEnd(){ list.scrollTop = list.scrollHeight; }
     function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; }
@@ -102,9 +133,9 @@
       var s = d.status || {};
       ['desk', 'mac', 'claude'].forEach(function(k){
         if(!s[k]){ return; }
-        var l = P.el('span', 'qc2-light' + (s[k].ok ? ' ok' : ''));
+        var l = P.el('span', 'qc2-light' + (s[k].ok ? ' ok' : s[k].standby ? ' standby' : ''));
         l.appendChild(P.el('i'));
-        l.appendChild(P.el('span', '', SIDE[k]));
+        l.appendChild(P.el('span', '', SIDE[k] + (!s[k].ok && s[k].standby ? ' · Standby' : '')));
         if(s[k].why){ l.title = s[k].why; }
         lights.appendChild(l);
       });
@@ -162,7 +193,10 @@
       var you = m.who === 'you';
       var n = P.el('div', 'p-msg ' + (you ? 'you' : 'bot'));
       if(you){
-        n.appendChild(P.el('div', 'p-bubble', m.text));
+        var bub = P.el('div', 'p-bubble');
+        if(m.photo){ bub.appendChild(P.el('div', 'p-chat-photo', '📷 Photo')); }
+        if(m.text){ bub.appendChild(document.createTextNode(m.text)); }
+        n.appendChild(bub);
         if(m.think_harder){ var f = P.el('div', 'p-msg-foot'); f.appendChild(P.el('span', 'p-chat-tag', 'think harder')); n.appendChild(f); }
         return n;
       }
@@ -260,21 +294,37 @@
     }
     function send(){
       var text = input.value.trim();
-      if(!text || sending || answering()){ return; }
+      if((!text && !photo) || sending || answering()){ return; }
+      if(photo && photo.size > mostPhoto){ P.say('That photo is over 15 MB.', true); return; }
       sending = true; canSend();
-      P.press('qchat_send', { text: text, think_harder: harder, id: activeId }, go).then(function(r){
+      var sent = photo;
+      (photo ? readPhoto(photo) : Promise.resolve('')).then(function(data){
+        var args = { text: text, think_harder: harder, id: activeId };
+        if(data){ args.photo = data; P.say('Sending the photo…'); }
+        return P.press('qchat_send', args, go);
+      }).then(function(r){
         sending = false;
         if(r.status === 200 && r.body && r.body.started){
           activeId = r.body.id || activeId; input.value = ''; grow(); signature = '';
+          if(photo === sent){ photo = null; pick.value = ''; showPhoto(); }
           if(last){ last.busy = true; }
           poll();
         } else if(r.status === 200 && r.body){
           P.say(r.body.why || 'Qwen could not take that.', true); poll();
         }
         canSend();
-      }, function(){ sending = false; canSend(); });
+      }, function(e){
+        sending = false; canSend();
+        if(e && e.message === 'unreadable'){ P.say('That photo could not be read.', true); }
+      });
     }
 
+    add.addEventListener('click', function(){ pick.click(); });
+    pick.addEventListener('change', function(){ photo = pick.files && pick.files[0] || null; showPhoto(); });
+    input.addEventListener('paste', function(e){
+      var items = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function(f){ return /^image\//.test(f.type); });
+      if(items.length){ e.preventDefault(); photo = items[0]; showPhoto(); }
+    });
     sw.addEventListener('click', function(){ harder = !harder; sw.setAttribute('aria-checked', harder ? 'true' : 'false'); });
     box.addEventListener('submit', function(e){ e.preventDefault(); send(); });
     input.addEventListener('input', function(){ grow(); canSend(); });
