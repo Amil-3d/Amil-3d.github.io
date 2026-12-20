@@ -25,7 +25,7 @@
   function lock(on){
     document.documentElement.classList.toggle('qc-app', on);
     document.body.classList.toggle('qc-app', on);
-    if(!on){ document.body.classList.remove('qc-keyed'); document.documentElement.style.removeProperty('--qc-vh'); }
+    if(!on){ document.body.classList.remove('qc-keyed'); document.documentElement.style.removeProperty('--qc-vh'); document.documentElement.style.removeProperty('--qc-top'); }
   }
 
   function render(root){
@@ -291,18 +291,34 @@
 
     /* the keyboard: iOS keeps the page the same size and slides the keyboard over it, so the app is sized to the
        visual viewport and the page is held at the top; the bottom tabs hide while the keyboard is up */
+    /* "keyed" can't rely on innerHeight alone: a home-screen app on newer iOS shrinks the layout viewport with the
+       keyboard too, so innerHeight - visualViewport.height stays near 0 and the tabs used to float above the keys.
+       So the keyboard counts as up when a text box in the chat has focus on a touch screen, or when the visible
+       height drops well below the tallest height seen with nothing focused. */
     var vv = window.visualViewport;
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var tall = 0;
+    function typing(){
+      var a = document.activeElement;
+      return !!a && root.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'));
+    }
     function fit(){
       if(dead){ return; }
       var h = vv ? vv.height : window.innerHeight;
+      var focused = touch && typing();
+      if(!focused){ tall = Math.max(tall, h, window.innerHeight); }
+      var keyed = focused || (tall - h > 120);
       document.documentElement.style.setProperty('--qc-vh', Math.round(h) + 'px');
-      var keyed = !!vv && window.innerHeight - vv.height > 120;
+      document.documentElement.style.setProperty('--qc-top', Math.round(vv ? vv.offsetTop : 0) + 'px');
       document.body.classList.toggle('qc-keyed', keyed);
-      if(window.scrollY || (vv && vv.offsetTop)){ window.scrollTo(0, 0); }
+      if(window.scrollY){ window.scrollTo(0, 0); }
       if(keyed && near()){ toEnd(); }
     }
+    function fitSoon(){ setTimeout(fit, 60); setTimeout(fit, 350); }
     if(vv){ vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
-    window.addEventListener('orientationchange', function(){ setTimeout(fit, 250); });
+    root.addEventListener('focusin', fitSoon);
+    root.addEventListener('focusout', fitSoon);
+    window.addEventListener('orientationchange', function(){ tall = 0; setTimeout(fit, 250); });
     window.addEventListener('resize', fit);
     fit();
 
