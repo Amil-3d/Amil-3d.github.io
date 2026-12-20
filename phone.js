@@ -364,18 +364,18 @@
       }
       newsState.items = r.body.items; newsState.day = r.body.day;
       var at = 0, b = tapCard(newsBox, function(){ newsState.at = at; go('news'); }, 'hm-news-card');
-      var dots = el('span', 'hm-dots'), title = el('div', 'hm-news-title');
-      add(b, add(el('div', 'hm-news-head'), el('span', 'label accent', 'Newsletter · tap to read'), dots), title);
-      newsState.items.forEach(function(){ dots.appendChild(el('i')); });
-      function show(i){
+      var dots = el('span', 'hm-dots'), strip = el('div', 'hm-news-strip'), touched = false;
+      add(b, add(el('div', 'hm-news-head'), el('span', 'label accent', 'Newsletter · swipe, tap to read'), dots), strip);
+      newsState.items.forEach(function(it){ dots.appendChild(el('i')); strip.appendChild(el('div', 'hm-news-title', it.title)); });
+      function mark(i){
         at = i;
-        title.classList.remove('in'); void title.offsetWidth;
-        title.textContent = newsState.items[i].title;
-        title.classList.add('in');
         Array.prototype.forEach.call(dots.children, function(dot, j){ dot.className = j === i ? 'on' : ''; });
       }
-      show(0);
-      if(newsState.items.length > 1){ every(function(){ show((at + 1) % newsState.items.length); }, 6000); }
+      /* the headlines are a row he can swipe (Amil, Dec 20); they still turn by themselves until he touches them */
+      strip.addEventListener('scroll', function(){ mark(Math.max(0, Math.min(newsState.items.length - 1, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))))); });
+      strip.addEventListener('touchstart', function(){ touched = true; }, { passive: true });
+      mark(0);
+      if(newsState.items.length > 1){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
       fit();
     }).catch(function(){});
 

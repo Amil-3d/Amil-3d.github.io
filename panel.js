@@ -12,11 +12,11 @@
      Old addresses still work: "#inside" opens inside/why, "#study/cards" opens Pinned, the old morning report page opens Day. */
   var AREAS = [
     { id: 'now', title: 'Now', views: [['now', 'Now']] },
-    { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat'], ['qchat', 'Qwen'], ['texts', 'Texts']] },
+    { id: 'today', title: 'Today', views: [['assistant/today', 'Day'], ['assistant/chat', 'Chat'], ['texts', 'Texts']] },
     { id: 'inbox', title: 'Inbox', views: [['assistant/waiting', 'Waiting on you'], ['assistant/jobs', 'Long jobs']] },
     { id: 'study', title: 'Productivity', views: [['study/plan', 'Schedule'], ['internships', 'Internships'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
-    { id: 'lab', title: 'Local AI lab', views: [['lab/now', 'Now'], ['lab/live', 'Live run'], ['lab/history', 'History']] },
+    { id: 'lab', title: 'Local AI lab', views: [['lab/now', 'Now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat']] },
     { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
       ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }

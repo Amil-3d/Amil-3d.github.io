@@ -134,7 +134,8 @@ window.Pulse = (function(){
     var slots = {
       hero: add(colA, el('div')).lastChild, after: opts.after ? add(colA, opts.after).lastChild : null, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
       today: opts.compact ? null : add(colA, el('div')).lastChild,
-      doing: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
+      doing: add(colB, el('div')).lastChild, devices: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild,
+      news: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
     };
     var state = { data: null, skew: 0, got: 0, ticking: [], first: true, showAll: false, timer: null, tick: null, stopped: false };
     nowText.textContent = 'Loading';
@@ -292,8 +293,8 @@ window.Pulse = (function(){
         }
       } else if(hb && hb.error){ line('off', 'The check-in log could not be read just now.'); }
       /* his Tailscale devices, one small line (Amil, Dec 18); the whole list is under More on the phone */
-      var net = line('off', 'Tailscale: checking devices…', '');
-      opts.ask('/panel/tailnet').then(function(r){
+      var net = opts.wide ? null : line('off', 'Tailscale: checking devices…', '');
+      if(net){ opts.ask('/panel/tailnet').then(function(r){
         if(!alive() || !net.isConnected){ return; }
         var all = r.status === 200 && Array.isArray(r.body.devices) ? r.body.devices : [];
         if(!all.length){ net.parentNode.remove(); return; }
@@ -304,25 +305,91 @@ window.Pulse = (function(){
         add(net, el('small', '', (off.length ? 'Offline: ' + off.join(', ') + '. ' : '') +
           (r.body.stale ? 'Not updated for a while. ' : '') + (opts.openTailnet ? '' : 'The full list is under More on the phone.')));
         if(opts.openTailnet){ net.style.cursor = 'pointer'; net.addEventListener('click', opts.openTailnet); }
-      }).catch(function(){ if(net.isConnected){ net.parentNode.remove(); } });
+      }).catch(function(){ if(net.isConnected){ net.parentNode.remove(); } }); }
       if(!busy && !d.paused){ list.insertBefore(add(el('li'), el('span', 'pu-dot'), add(el('p', '', 'Idle and watching.'), el('small', '', 'Nothing running right now.'))), list.firstChild); }
       dot.className = 'pu-dot' + (d.paused ? ' bad' : busy ? ' busy' : '');
     }
 
     /* ---------- recent texts ---------- */
     function texts(list){
+      var oldThread = slots.texts.querySelector('.pu-thread');
+      var keepAt = oldThread && oldThread.scrollHeight - oldThread.scrollTop - oldThread.clientHeight > 40 ? oldThread.scrollTop : null;
       slots.texts.textContent = '';
       if(opts.noChat){ return; }
       var c = card(slots.texts, 'Recent texts', 5, opts.openChat ? ['Chat', opts.openChat] : null);
       if(!Array.isArray(list)){ add(c, el('p', 'pu-empty', 'Your texts could not be read just now.')); return; }
       if(!list.length){ add(c, el('p', 'pu-empty', 'No texts yet.')); return; }
       var thread = add(c, el('div', 'pu-thread')).lastChild;
-      list.slice(0, opts.compact ? 2 : 8).reverse().forEach(function(m){
+      list.slice(0, opts.compact ? 2 : 20).reverse().forEach(function(m){
         var b = add(thread, el('div', 'pu-msg' + (m.from === 'you' ? ' you' : ''))).lastChild;
         var t = add(b, el('time', '', (m.from === 'you' ? 'You' : 'Assistant'))).lastChild, at = new Date(m.at);
         state.ticking.push(function(n){ t.textContent = (m.from === 'you' ? 'You · ' : 'Assistant · ') + ago(n - at); });
         b.appendChild(document.createTextNode(m.text || (m.media ? '(a picture or file)' : '')));
       });
+      if(!opts.compact){ thread.classList.add('pu-scroll'); thread.scrollTop = keepAt != null ? keepAt : thread.scrollHeight; }   /* scrolls, newest at the bottom */
+    }
+
+    /* ---------- device status (Amil, Dec 20: "there should be a device status thing here") ----------
+       Every Tailscale device, online or not, and for the three AI machines their memory and temperature when the lab
+       has them. Only on the desk's Now (opts.wide); the phone has its own Tailscale page under More. Read only. */
+    var MACHINE = { 'amil-ai': 'mac', 'amil-op': 'matebook', 'amil-ai-dk': 'desktop' };
+    function devices(){
+      if(!opts.wide){ return; }
+      Promise.all([opts.ask('/panel/tailnet'), opts.ask('/panel/lab').catch(function(){ return null; })]).then(function(rs){
+        if(!alive()){ return; }
+        var t = rs[0], lab = rs[1];
+        var all = t.status === 200 && t.body && Array.isArray(t.body.devices) ? t.body.devices : [];
+        slots.devices.textContent = '';
+        if(!all.length){ return; }
+        var hosts = lab && lab.status === 200 && lab.body && lab.body.hosts || {};
+        var up = all.filter(function(x){ return x.online; }).length;
+        var c = card(slots.devices, 'Devices · ' + up + ' of ' + all.length + ' online', 4);
+        c.classList.remove('pu-in');   /* drawn after the page's rise-in has finished */
+        var ul = add(c, el('ul', 'pu-doing pu-devs pu-scroll')).lastChild;
+        all.slice().sort(function(a, b){ return (b.online ? 1 : 0) - (a.online ? 1 : 0); }).forEach(function(x){
+          var sub = [x.os];
+          if(x.self){ sub.push('the server'); }
+          else if(x.online){ if(x.how){ sub.push(x.how); } }
+          else if(x.last_seen){ var m = Math.max(0, Math.round((Date.now() - Date.parse(x.last_seen)) / 60000)); if(!isNaN(m)){ sub.push('last seen ' + (m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days') + ' ago'); } }
+          var h = hosts[MACHINE[x.name]];
+          if(h && h.online !== false && x.online){
+            if(h.ram_used_gb != null && h.ram_total_gb){ sub.push('memory ' + (+h.ram_used_gb).toFixed(1) + ' of ' + Math.round(h.ram_total_gb) + ' GB'); }
+            if(h.temp_c != null){ sub.push(Math.round(h.temp_c) + ' °C'); }
+          }
+          add(ul, add(el('li'), el('span', 'pu-dot' + (x.online ? '' : ' off')), add(el('p', '', x.name), el('small', '', sub.filter(Boolean).join(' · ')))));
+        });
+        if(t.body.stale){ add(c, el('p', 'pu-empty', 'Not updated for a few minutes.')); }
+      }).catch(function(){ slots.devices.textContent = ''; });
+    }
+
+    /* ---------- the newsletter, swiped (Amil, Dec 20): one headline and its synopsis a screen wide, swipe or scroll sideways ---------- */
+    function news(){
+      if(!opts.wide){ return; }
+      opts.ask('/panel/newsletter').then(function(r){
+        if(!alive()){ return; }
+        slots.news.textContent = '';
+        var items = r.status === 200 && r.body && r.body.on ? (r.body.items || []) : [];
+        if(!items.length){ return; }
+        var c = card(slots.news, 'Newsletter · ' + items.length + (items.length === 1 ? ' story' : ' stories'), 5);
+        c.classList.remove('pu-in');
+        var strip = add(c, el('div', 'pu-swipe')).lastChild, dots = add(c, el('div', 'pu-dots')).lastChild;
+        items.forEach(function(it, i){
+          var s = add(strip, el('article', 'pu-slide')).lastChild;
+          add(s, el('h3', '', it.title));
+          var text = String(it.synopsis || it.text || '');
+          if(text){ add(s, el('p', '', text.length > 420 ? text.slice(0, 420) + '…' : text)); }
+          if(it.link && /^https:\/\//.test(it.link)){
+            var a = add(s, el('a', 'pu-link', 'Open the full page ↗')).lastChild;
+            a.href = it.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          }
+          dots.appendChild(el('i', i ? '' : 'on'));
+        });
+        if(items.length < 2){ dots.hidden = true; }
+        strip.addEventListener('scroll', function(){
+          var i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
+          Array.prototype.forEach.call(dots.children, function(d, j){ d.className = j === i ? 'on' : ''; });
+        });
+      }).catch(function(){});
     }
 
     /* ---------- quick actions ---------- */
@@ -431,7 +498,8 @@ window.Pulse = (function(){
       doing(body.doing);
       actions(body.doing);
       texts(body.texts);
-      if(state.first){ today(); }
+      devices();
+      if(state.first){ today(); news(); }
       state.first = false;
       if(!calm){ wrap.querySelectorAll('.pu-in').forEach(function(n){ n.classList.remove('pu-in'); }); }
       tick();
