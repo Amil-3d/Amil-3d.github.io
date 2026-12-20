@@ -2,7 +2,7 @@
    Every value from the bot is put on the page as text, never as HTML. */
 (function(){
   /* The bot runs on the MateBook, with Render as the backup; only one answers at a time (see assistant-login.js) */
-  var HOSTS = ['https://matebook.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
+  var HOSTS = ['https://amil-op.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
   var API = HOSTS[0];
   try{ var lastHost = localStorage.getItem('assistant-host'); if(HOSTS.indexOf(lastHost) >= 0){ API = lastHost; } }catch(e){}
   var refreshTimer = null;
