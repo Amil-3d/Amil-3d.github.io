@@ -10,7 +10,7 @@ Read this before changing anything here. This repo is public, so it only says wh
    view-only dashboard), `panel.html` (the control panel) and `phone.html` (the phone app).
 3. Those pages hold no data and no keys. After the login (`assistant-login.js`) they fetch everything from the
    bot, which lives in the private repo `Amil-3d/assistant-bot`.
-4. The bot has two hosts: the home server (`https://matebook.tail0e9189.ts.net`, the live one) and Render
+4. The bot has two hosts: the home server (`https://amil-op.tail0e9189.ts.net`, the live one) and Render
    (`https://nia-bot-uvyk.onrender.com`, a suspended fallback). Only one answers at a time. `HOSTS` in
    `assistant-login.js` and `assistant.js` lists both, MateBook first; the pages remember the one that
    answered and try the other when it doesn't.

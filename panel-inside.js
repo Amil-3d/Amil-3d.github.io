@@ -215,7 +215,7 @@
   /* ---------- Logins ---------- */
   var STATES = { working: ['Working', 'ok'], broken: ['Broken', 'bad'], unknown: ['Not checked', ''], off: ['Off', 'bad'] };
   /* Kernel's live view, or the MateBook's own (noVNC on its tailnet address, reachable only over Tailscale) */
-  var SAFE_LINK = /^https:\/\/([a-z0-9.\-]+\.(kernel\.sh|onkernel\.com)(:\d+)?|matebook\.tail0e9189\.ts\.net:8443)\//;
+  var SAFE_LINK = /^https:\/\/([a-z0-9.\-]+\.(kernel\.sh|onkernel\.com)(:\d+)?|amil-op\.tail0e9189\.ts\.net:8443)\//;
   function showLogins(){
     clearTimeout(timer);
     load('/panel/logins', function(w){

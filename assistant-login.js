@@ -7,7 +7,7 @@ window.AssistantLogin = (function(){
   /* The bot runs on the MateBook, with Render as the backup that takes over when the MateBook is down.
      Only one of them answers at a time: try the one that answered last, and the other one when it
      cannot be reached at all. */
-  var HOSTS = ['https://matebook.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
+  var HOSTS = ['https://amil-op.tail0e9189.ts.net', 'https://nia-bot-uvyk.onrender.com'];
   var API = HOSTS[0];
   try{ var lastHost = localStorage.getItem('assistant-host'); if(HOSTS.indexOf(lastHost) >= 0){ API = lastHost; } }catch(e){}
   var KEY = 'assistant-device';
