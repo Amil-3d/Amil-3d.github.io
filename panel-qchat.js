@@ -225,7 +225,7 @@
     }
     function live(d, cur){
       var n = P.el('div', 'p-msg bot qc-live');
-      var words = { starting: 'Starting…', thinking: 'Thinking…', writing: 'Writing…' };
+      var words = { starting: 'Starting…', thinking: 'Thinking…', writing: 'Writing…', working: 'Working (tools, browser)…' };
       thinking(n, cur.think, cur.state === 'thinking');
       if(cur.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', cur.text)); }
       else {
@@ -243,7 +243,7 @@
     }
     function drawList(d){
       var cur = d.current;
-      var sig = (d.active || '') + '|' + (d.messages || []).length + '|' + (cur ? cur.state + cur.machine + (cur.text || '').length + (cur.think || '').length : '') +
+      var sig = (d.active || '') + '|' + (d.messages || []).length + '|' + (cur ? cur.state + cur.machine + (cur.text || '').length + (cur.think || '').length + '|' + Math.floor(cur.for_s || 0) : '') +
         '|' + ((d.messages || []).length ? (d.messages[d.messages.length - 1].text || '').length : 0);
       if(sig === signature){ return; }
       signature = sig;
