@@ -133,8 +133,8 @@ window.Pulse = (function(){
     add(live, dot, nowText, heard);
     var slots = {
       hero: add(colA, el('div')).lastChild, after: opts.after ? add(colA, opts.after).lastChild : null, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
-      today: opts.compact ? null : add(colA, el('div')).lastChild,
-      doing: add(colB, el('div')).lastChild, devices: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild,
+      today: opts.compact ? null : add(colA, el('div')).lastChild, devices: add(colA, el('div')).lastChild,
+      doing: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild,
       news: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
     };
     var state = { data: null, skew: 0, got: 0, ticking: [], first: true, showAll: false, timer: null, tick: null, stopped: false };
@@ -332,6 +332,8 @@ window.Pulse = (function(){
     /* ---------- device status (Amil, Dec 20: "there should be a device status thing here") ----------
        Every Tailscale device, online or not, and for the three AI machines their memory and temperature when the lab
        has them. Only on the desk's Now (opts.wide); the phone has its own Tailscale page under More. Read only. */
+    /* names as Amil knows them (Dec 21): Tailscale still lists the old ones for the server, the Mac and the desktop's Windows side */
+    var SHOWN = { 'matebook': 'amil-op', 'Amils_PC': 'amil-dk', 'Amil\u2019s MacBook Air': 'amil-ai', 'Amil\'s MacBook Air': 'amil-ai' };
     var MACHINE = { 'amil-ai': 'mac', 'amil-op': 'matebook', 'amil-ai-dk': 'desktop' };
     function devices(){
       if(!opts.wide){ return; }
@@ -345,18 +347,19 @@ window.Pulse = (function(){
         var up = all.filter(function(x){ return x.online; }).length;
         var c = card(slots.devices, 'Devices · ' + up + ' of ' + all.length + ' online', 4);
         c.classList.remove('pu-in');   /* drawn after the page's rise-in has finished */
-        var ul = add(c, el('ul', 'pu-doing pu-devs pu-scroll')).lastChild;
+        var ul = add(c, el('ul', 'pu-doing pu-devs')).lastChild;
         all.slice().sort(function(a, b){ return (b.online ? 1 : 0) - (a.online ? 1 : 0); }).forEach(function(x){
           var sub = [x.os];
           if(x.self){ sub.push('the server'); }
           else if(x.online){ if(x.how){ sub.push(x.how); } }
           else if(x.last_seen){ var m = Math.max(0, Math.round((Date.now() - Date.parse(x.last_seen)) / 60000)); if(!isNaN(m)){ sub.push('last seen ' + (m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days') + ' ago'); } }
-          var h = hosts[MACHINE[x.name]];
+          var shown = SHOWN[x.name] || x.name, h = hosts[MACHINE[shown]];
+          if(shown === 'amil-dk' && !x.online){ sub = [x.os, 'Windows side of the desktop, off while it runs Linux']; }
           if(h && h.online !== false && x.online){
             if(h.ram_used_gb != null && h.ram_total_gb){ sub.push('memory ' + (+h.ram_used_gb).toFixed(1) + ' of ' + Math.round(h.ram_total_gb) + ' GB'); }
             if(h.temp_c != null){ sub.push(Math.round(h.temp_c) + ' °C'); }
           }
-          add(ul, add(el('li'), el('span', 'pu-dot' + (x.online ? '' : ' off')), add(el('p', '', x.name), el('small', '', sub.filter(Boolean).join(' · ')))));
+          add(ul, add(el('li'), el('span', 'pu-dot' + (x.online ? '' : ' off')), add(el('p', '', shown), el('small', '', sub.filter(Boolean).join(' · ')))));
         });
         if(t.body.stale){ add(c, el('p', 'pu-empty', 'Not updated for a few minutes.')); }
       }).catch(function(){ slots.devices.textContent = ''; });
