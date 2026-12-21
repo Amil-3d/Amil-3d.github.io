@@ -10,7 +10,7 @@
    on the page as text, never as HTML. */
 (function(){
   var P = window.Panel;
-  var SIDE = { desk: 'Desktop', mac: 'Mac', claude: 'Claude' };
+  var SIDE = { hermes: 'Hermes', desk: 'Desktop', mac: 'Mac', claude: 'Claude' };
 
   function secs(s){ return s < 60 ? (Math.round(s * 10) / 10) + ' s' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s'; }
   function ago(t){
@@ -67,7 +67,7 @@
 
     var box = P.el('form', 'p-chat-box qc2-box');
     var input = P.el('textarea', 'p-chat-input');
-    input.rows = 1; input.maxLength = 4000; input.placeholder = 'Ask Qwen';
+    input.rows = 1; input.maxLength = 4000; input.placeholder = 'Ask Hermes';
     input.setAttribute('aria-label', 'Message to Qwen');
     input.setAttribute('enterkeyhint', 'send');
     box.appendChild(input);
@@ -100,7 +100,7 @@
     main.appendChild(box);
 
     function answering(){ return !!(last && last.busy); }
-    function anyUp(){ var s = (last && last.status) || {}; return !!(s.desk && s.desk.ok || s.mac && s.mac.ok || s.claude && s.claude.ok); }
+    function anyUp(){ var s = (last && last.status) || {}; return !!(s.hermes && s.hermes.ok || s.desk && s.desk.ok || s.mac && s.mac.ok || s.claude && s.claude.ok); }
     function canSend(){ go.disabled = sending || answering() || !(input.value.trim() || photo) || !(last && anyUp()); }
     function showPhoto(){
       chip.textContent = '';
@@ -131,7 +131,7 @@
     function drawLights(d){
       lights.textContent = '';
       var s = d.status || {};
-      ['desk', 'mac', 'claude'].forEach(function(k){
+      ['hermes', 'desk', 'mac', 'claude'].forEach(function(k){
         if(!s[k]){ return; }
         var l = P.el('span', 'qc2-light' + (s[k].ok ? ' ok' : s[k].standby ? ' standby' : ''));
         l.appendChild(P.el('i'));
@@ -203,6 +203,7 @@
       thinking(n, m.think, false);
       if(m.text){ n.appendChild(P.el('div', 'p-msg-text qc-text', m.text)); }
       if(m.why){ n.appendChild(P.el('div', 'qc-stopped', m.why)); }
+      if(m.note){ n.appendChild(P.el('div', 'p-muted', m.note)); }
       var foot = P.el('div', 'p-msg-foot');
       foot.appendChild(who(d, m));
       var bits = [];
@@ -253,8 +254,8 @@
       var ms = d.messages || [];
       if(!ms.length && !cur){
         var e = P.el('div', 'p-chat-empty');
-        e.appendChild(P.el('h3', '', 'Ask Qwen anything'));
-        e.appendChild(P.el('p', 'p-muted', 'Answers come from the desktop, then the Mac, then Claude, and each says which. No tools, no web.'));
+        e.appendChild(P.el('h3', '', 'Ask Hermes anything'));
+        e.appendChild(P.el('p', 'p-muted', 'Hermes (with its tools and browser) answers first. If the desktop is off or in Windows, plain Qwen answers from the desktop, then the Mac, then Claude, with no tools, and the reply says so.'));
         list.appendChild(e);
       }
       ms.forEach(function(m){ list.appendChild(msg(d, m)); });
