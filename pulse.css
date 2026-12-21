@@ -163,7 +163,7 @@ html.calm .pu *,html.calm .pu *::before,html.calm .pu *::after{animation:none!im
 
 /* scrolling and swiping (Amil, Dec 20) */
 .pu-scroll{max-height:340px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-right:2px}
-.pu-devs{list-style:none;margin:0;padding:0;max-height:300px}
+.pu-devs{list-style:none;margin:0;padding:0}
 .pu-devs li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--u-hair)}
 .pu-devs li:first-child{border-top:0}
 .pu-devs .pu-dot{margin-top:6px;flex:none}
