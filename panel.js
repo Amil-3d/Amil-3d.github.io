@@ -16,9 +16,8 @@
     { id: 'inbox', title: 'Inbox', views: [['assistant/waiting', 'Waiting on you'], ['assistant/jobs', 'Long jobs']] },
     { id: 'study', title: 'Productivity', views: [['study/plan', 'Schedule'], ['internships', 'Internships'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
-    { id: 'lab', title: 'Local AI lab', views: [['lab/now', 'Now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat'], ['mac', 'Mac']] },
     { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
-    { id: 'apps', title: 'Apps', views: [['apps', 'Apps']] },
+    { id: 'homelab', title: 'Homelab', views: [['apps', 'Apps'], ['lab/now', 'AI now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat'], ['mac', 'Mac']] },
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
       ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }
   ];
@@ -200,6 +199,7 @@
     $('ptitle').textContent = v.area.title;
     document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
     Array.prototype.forEach.call($('tabs').children, function(t){
+      if(FROM_APP){ return; }
       if(t.dataset.id === v.area.id){ t.setAttribute('aria-current', 'page'); }
       else { t.removeAttribute('aria-current'); }
     });
@@ -219,7 +219,24 @@
     sections[v.section].render(stack, home);
     window.scrollTo(0, 0);
   }
+  /* Opened from the phone app's Homelab tab (panel.html?app#...): the bar at the bottom is the app's own, so he is
+     never left in the full panel. Each tab goes back to the app; Homelab is the one that is open. */
+  var FROM_APP = /[?&]app\b/.test(location.search);
+  var APP_TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['homelab', 'Homelab'], ['more', 'More']];
+  function appTabs(){
+    var bar = $('tabs');
+    bar.textContent = '';
+    bar.classList.add('p-app-tabs');
+    APP_TABS.forEach(function(t){
+      var a = el('a', 'p-tab', t[1]);
+      a.href = 'phone.html#' + t[0];
+      a.dataset.id = 'app-' + t[0];
+      if(t[0] === 'homelab'){ a.setAttribute('aria-current', 'page'); }
+      bar.appendChild(a);
+    });
+  }
   function buildTabs(){
+    if(FROM_APP){ appTabs(); return; }
     $('tabs').textContent = '';
     var have = views();
     AREAS.forEach(function(a){

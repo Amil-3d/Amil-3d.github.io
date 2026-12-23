@@ -621,9 +621,13 @@ html.p-book-open{overflow:hidden}
 .p-tab[data-id="inbox"]{--i:url("icons/inbox.svg")}
 .p-tab[data-id="study"]{--i:url("icons/study.svg")}
 .p-tab[data-id="money"]{--i:url("icons/money.svg")}
-.p-tab[data-id="lab"]{--i:url("icons/lab.svg")}
+.p-tab[data-id="homelab"],.p-tab[data-id="app-homelab"]{--i:url("icons/lab.svg")}
+.p-tab[data-id="app-home"]{--i:url("icons/now.svg")}
+.p-tab[data-id="app-day"]{--i:url("icons/today.svg")}
+.p-tab[data-id="app-study"]{--i:url("icons/study.svg")}
+.p-tab[data-id="app-money"]{--i:url("icons/money.svg")}
+.p-tab[data-id="app-more"]{--i:url("icons/apps.svg")}
 .p-tab[data-id="files"]{--i:url("icons/files.svg")}
-.p-tab[data-id="apps"]{--i:url("icons/apps.svg")}
 .p-tab[data-id="settings"]{--i:url("icons/settings.svg")}
 .p-btn.p-theme{font-size:0}
 .p-btn.p-look::before{-webkit-mask-image:url("icons/look.svg")!important;mask-image:url("icons/look.svg")!important}
@@ -645,6 +649,7 @@ html.p-book-open{overflow:hidden}
   .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:500}
   .p-tab[aria-current="page"]::after{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--p-accent)}
   .p-badge{position:absolute;top:5px;left:calc(50% + 6px);margin:0}
+  .p-tabs.p-app-tabs{grid-auto-columns:minmax(0,1fr)}   /* the app's six, all on screen */
   .p-main{padding-bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 28px)}
   #appmsg{bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 12px)}
   .p-head{position:sticky;top:var(--p-side-h,57px);z-index:15;margin:-16px -16px 14px;padding:10px 16px;background:var(--p-bg);border-bottom:1px solid var(--p-line)}
