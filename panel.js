@@ -18,6 +18,7 @@
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
     { id: 'lab', title: 'Local AI lab', views: [['lab/now', 'Now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat'], ['mac', 'Mac']] },
     { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
+    { id: 'apps', title: 'Apps', views: [['apps', 'Apps']] },
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
       ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }
   ];

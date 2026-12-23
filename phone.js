@@ -844,6 +844,7 @@
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
+    var apps = item('more', 'Apps', 'Photos, documents, videos and more at home', function(){ go('apps'); });
     var nets = item('net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
@@ -883,6 +884,11 @@
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
+    ask('/panel/apps').then(function(r){
+      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      var all = r.body.apps, up = all.filter(function(a){ return a.up; }).length;
+      apps.textContent = up + ' of ' + all.length + ' up';
+    }).catch(function(){});
     ask('/panel/tailnet').then(function(r){
       if(!alive() || r.status !== 200 || !r.body.on){ return; }
       var all = r.body.devices, up = all.filter(function(d){ return d.online; }).length;
@@ -930,6 +936,28 @@
       });
       if(d.stale){ root.appendChild(el('p', 'meta', 'This list is a few minutes old: the MateBook has not reported since.')); }
       else { root.appendChild(el('p', 'meta', 'As the MateBook sees them right now.')); }
+    }).catch(function(e){ if(alive()){ failed(root, e); } });
+  }, 'more');
+
+  /* ---------- Apps (Amil, Dec 23): the homelab apps, a tap opens one. Links come from the bot (/panel/apps) ---------- */
+  page('apps', 'Apps', 'more', function(root, alive){
+    skeleton(root, 2);
+    ask('/panel/apps').then(function(r){
+      if(!alive()){ return; }
+      root.textContent = '';
+      if(r.status !== 200){ unread(root); return; }
+      var d = r.body;
+      if(!d.on){ root.appendChild(el('p', 'empty center', 'The apps live on the home server, and the backup cannot see them.')); return; }
+      var up = d.apps.filter(function(a){ return a.up; }).length;
+      var list = add(card(root, up + ' of ' + d.apps.length + ' up'), el('ul', 'list')).lastChild;
+      d.apps.forEach(function(a){
+        var link = el('a', 'item plain');
+        if(/^https:\/\//.test(a.url)){ link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; }
+        add(list, add(el('li'), add(link,
+          add(el('div', 'item-main'), el('div', 'item-title', a.name), el('div', 'item-sub', a.what)),
+          el('span', 'pill ' + (a.up ? 'ok' : 'bad'), a.up ? 'up' : 'down'), icon('open', 'chev'))));
+      });
+      root.appendChild(el('p', 'meta', 'They open only with Tailscale on.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
 
