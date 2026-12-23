@@ -844,7 +844,7 @@
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
-    var apps = item('more', 'Apps', 'Photos, documents, videos and more at home', function(){ go('apps'); });
+    var apps = item('more', 'Apps', 'Photos, documents and more at home', function(){ go('apps'); });
     var nets = item('net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
