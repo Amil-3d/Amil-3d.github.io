@@ -623,6 +623,7 @@ html.p-book-open{overflow:hidden}
 .p-tab[data-id="money"]{--i:url("icons/money.svg")}
 .p-tab[data-id="lab"]{--i:url("icons/lab.svg")}
 .p-tab[data-id="files"]{--i:url("icons/files.svg")}
+.p-tab[data-id="apps"]{--i:url("icons/apps.svg")}
 .p-tab[data-id="settings"]{--i:url("icons/settings.svg")}
 .p-btn.p-theme{font-size:0}
 .p-btn.p-look::before{-webkit-mask-image:url("icons/look.svg")!important;mask-image:url("icons/look.svg")!important}
