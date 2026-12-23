@@ -29,6 +29,7 @@
     back: 'M15 5l-7 7 7 7',
     chev: 'M9 5l7 7-7 7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    homelab: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01',
     money: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6',
     cards: 'M8 3h12v14H8zM4 7v14h12',
     chat: 'M4 5h16v11H9l-5 4z',
@@ -205,7 +206,7 @@
      holds Study, Notes, scratch paper and Internships; Money is its own tab and still a row on Home. Mail, a new idea
      and the switches are one tap into More, with the switch for scratch paper's periodic table. Chat (Dec 17) is one tap
      into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting. */
-  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['more', 'More']];
+  var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['homelab', 'Homelab'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
@@ -844,8 +845,6 @@
     var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
     item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
     item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
-    var apps = item('more', 'Apps', 'Photos, documents and more at home', function(){ go('apps'); });
-    var nets = item('net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
@@ -884,22 +883,46 @@
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
-    ask('/panel/apps').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
-      var all = r.body.apps, up = all.filter(function(a){ return a.up; }).length;
-      apps.textContent = up + ' of ' + all.length + ' up';
-    }).catch(function(){});
-    ask('/panel/tailnet').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
-      var all = r.body.devices, up = all.filter(function(d){ return d.online; }).length;
-      nets.textContent = up + ' of ' + all.length + ' on';
-    }).catch(function(){});
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
       mail.textContent = n ? n + ' waiting' : '';
       setBadge('more', n);
     }).catch(function(){});
+  });
+
+  /* =====================================================================
+     Homelab (Amil, Dec 23: "Make homelab a tab on the app and move all the ai and the other home lab stuff into there"):
+     the apps at home, the Tailscale devices, and the Local AI lab's views. The AI views are the panel's own, opened
+     with ?app so the app's bar stays at the bottom (panel.js).
+     ===================================================================== */
+  page('homelab', 'Homelab', 'homelab', function(root){
+    function list(title){ return add(card(root, title), el('ul', 'list menu')).lastChild; }
+    function item(into, iconName, title, sub, onTap, href){
+      var b = el(href ? 'a' : 'button', 'item' + (href ? ' plain' : ''));
+      if(href){ b.href = href; } else { b.type = 'button'; b.addEventListener('click', onTap); }
+      var s = el('span', 'item-side');
+      add(into, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), el('div', 'item-sub', sub)), s, icon('chev', 'chev'))));
+      return s;
+    }
+    var home = list('At home');
+    var apps = item(home, 'more', 'Apps', 'Photos, documents and more', function(){ go('apps'); });
+    var nets = item(home, 'net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
+    var ai = list('Local AI');
+    item(ai, 'look', 'Now', 'What the machines are doing', null, 'panel.html?app#lab/now');
+    item(ai, 'power', 'Live run', 'The run going on, with its numbers', null, 'panel.html?app#lab/live');
+    item(ai, 'table', 'History', 'Past runs', null, 'panel.html?app#lab/history');
+    item(ai, 'chat', 'Chat with Qwen', 'Hermes or a model at home', null, 'panel.html?app#qchat');
+    item(ai, 'scratch', 'Mac', 'What the Mac has loaded', null, 'panel.html?app#mac');
+    function count(path, into, listOf, up, word){
+      ask(path).then(function(r){
+        if(!root.isConnected || r.status !== 200 || !r.body.on){ return; }
+        var all = r.body[listOf];
+        into.textContent = all.filter(function(x){ return x[up]; }).length + ' of ' + all.length + ' ' + word;
+      }).catch(function(){});
+    }
+    count('/panel/apps', apps, 'apps', 'up', 'up');
+    count('/panel/tailnet', nets, 'devices', 'online', 'on');
   });
 
   /* ---------- Tailscale devices (Amil, Dec 18) ---------- */
@@ -911,7 +934,7 @@
     if(m < 48 * 60){ return Math.round(m / 60) + ' h ago'; }
     return Math.round(m / 1440) + ' days ago';
   }
-  page('tailnet', 'Tailscale devices', 'more', function(root, alive){
+  page('tailnet', 'Tailscale devices', 'homelab', function(root, alive){
     skeleton(root, 2);
     ask('/panel/tailnet').then(function(r){
       if(!alive()){ return; }
@@ -937,10 +960,10 @@
       if(d.stale){ root.appendChild(el('p', 'meta', 'This list is a few minutes old: the MateBook has not reported since.')); }
       else { root.appendChild(el('p', 'meta', 'As the MateBook sees them right now.')); }
     }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'more');
+  }, 'homelab');
 
   /* ---------- Apps (Amil, Dec 23): the homelab apps, a tap opens one. Links come from the bot (/panel/apps) ---------- */
-  page('apps', 'Apps', 'more', function(root, alive){
+  page('apps', 'Apps', 'homelab', function(root, alive){
     skeleton(root, 2);
     ask('/panel/apps').then(function(r){
       if(!alive()){ return; }
@@ -959,7 +982,7 @@
       });
       root.appendChild(el('p', 'meta', 'They open only with Tailscale on.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'more');
+  }, 'homelab');
 
   /* ---------- Money ---------- */
   var moneyMonth = '';

@@ -301,12 +301,13 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 
 /* ---------- tabs ---------- */
 .tabs{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);
   height:calc(var(--tabs) + var(--bottom));padding-bottom:var(--bottom);background:var(--bg);border-top:1px solid var(--line);
 }
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;
   color:var(--ink-2);font-size:var(--fs-xs);font-weight:500;padding:0;min-width:0}
 .tab svg{width:22px;height:22px}
+@media (max-width:460px){.tab{font-size:10.5px}}   /* six tabs on a phone, "Productivity" whole */
 .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tab[aria-current="page"]{color:var(--ink)}
 .tab[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--accent)}
