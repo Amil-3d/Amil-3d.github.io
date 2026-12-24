@@ -64,7 +64,13 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
 
 `panel.html` is made for a desk first (1280 to 1920px): a rail on the left with eight areas, and each area's views as
 tabs under a page header that stays at the top. A button's result shows in that header. Cards sit in columns up to
-1280px wide (Notes and the Ideas board use the whole window). On a phone the rail becomes a bar across the top.
+1280px wide, 1840px on a large monitor (Notes and the Ideas board use the whole window). On a phone the rail becomes a
+bar across the top.
+
+From 1200px (Dec 24, `panel-desk.js`) the rail is a wide sidebar: search, favorites (the star by a view's title), and the
+areas with the open area's views under its name. It folds back to the narrow rail. The chat can sit down the right side of
+any page (docked by itself from 2000px until he picks). Ctrl K or `/` finds a view, opens a homelab app, adds a to-do
+or asks the assistant; `?` lists the other keys. Favorites, the fold and the dock are kept in that browser.
 
 | Area | Views (address after `#`) |
 | --- | --- |
@@ -101,7 +107,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
   due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
   finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
-  the newest texts, today's slot and to-dos, and quick actions (ask the chat, add a to-do, snooze check-ins).
+  the newest texts, today's slot and to-dos, and quick actions (ask the chat, add a to-do, snooze check-ins). On the
+  panel it opens with a strip of counts that lead to their views, then two columns, or three where there is room.
   It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
@@ -113,6 +120,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `panel.js` is the shell: the rail, the page header and `AREAS`, the list of which view sits in which area. A section
   is added with `Panel.section({ id, render })` and reads its own view from the address; every button goes through
   `Panel.press()`, so the bot logs it. `Panel.twice()` (a second tap within 4 seconds) and `Panel.toggle()` are shared.
+- `panel-desk.js`, `panel-desk.css`: the wide sidebar, search (Ctrl K), keyboard shortcuts, the docked chat (the same
+  `PanelExtras.chat` as Today, Chat) and the large monitor layouts. It follows the shell through the `panel:view` and
+  `panel:out` events and `Panel.views()`, `Panel.view()` and `Panel.go()`. Off when the phone app opens the panel (`?app`).
 - `panel-inside.js`: Check-ins (what each heartbeat run saw and why it texted or stayed quiet) and Logins (Canvas,
   Outlook, Google, with a way to fix each) under Settings, and Assistant spend (today, credits left, the caps) under Money.
 - `panel-brain.js`: Memory (fix or delete a line, undo, put a file back from a daily copy), Recipes (on or off, edit,

@@ -132,6 +132,7 @@
     $('gate').hidden = false;
     form.reset();
     form.say(message || '', false);
+    tell('panel:out');
   }
   function ask(path, options){
     return Login.call(path, options).then(function(r){
@@ -189,6 +190,7 @@
     parent.appendChild(a);
     return a;
   }
+  function tell(name){ document.dispatchEvent(new CustomEvent(name)); }
   function show(hash){
     var v = resolve(hash);
     if(!v){ return; }
@@ -218,6 +220,7 @@
     view.appendChild(stack);
     sections[v.section].render(stack, home);
     window.scrollTo(0, 0);
+    tell('panel:view');   /* the desk's sidebar, header and docked chat follow it (panel-desk.js) */
   }
   /* Opened from the phone app's Homelab tab (panel.html?app#...): the bar at the bottom is the app's own, so he is
      never left in the full panel. Each tab goes back to the app; Homelab is the one that is open. */
@@ -300,6 +303,9 @@
     /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
     section: function(s){ sections[s.id] = s; },
     press: press, ask: ask, say: say, paused: paused,
+    /* where he can go: every loaded view, the open one, and opening one by its address */
+    views: views, view: function(){ return views().filter(function(v){ return v.id === current; })[0]; },
+    go: function(id){ if('#' + id === location.hash){ show(id); } else { location.hash = id; } },
     el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
   };
 
