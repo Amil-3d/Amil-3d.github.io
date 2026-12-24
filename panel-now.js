@@ -6,7 +6,7 @@
   var P = window.Panel;
   P.section({ id: 'now', render: function(root){
     window.Pulse.mount(root, {
-      ask: P.ask, press: P.press, wide: true,
+      ask: P.ask, press: P.press, wide: true, go: P.go,
       openChat: function(){ location.hash = 'assistant/chat'; },
       openDay: function(){ location.hash = 'assistant/today'; }
     });
