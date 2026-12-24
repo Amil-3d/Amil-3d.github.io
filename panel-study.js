@@ -827,7 +827,7 @@
     SHOW[view]();
   }
   /* leave: a review or a workbook left open is saved and let go, also when Back goes to another area */
-  P.section({ id: 'study', leave: function(){ if(body){ ++run; clear(); } inside = false; }, render: function(root){
+  P.section({ id: 'study', busy: function(){ return inside; }, leave: function(){ if(body){ ++run; clear(); } inside = false; }, render: function(root){
     var asked = (/^#study\/(\w+)/.exec(location.hash) || [])[1];
     view = SHOW[asked] ? asked : 'plan';
     body = root;
