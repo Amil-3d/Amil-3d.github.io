@@ -101,12 +101,12 @@ or asks the assistant; `?` lists the other keys. Favorites, the fold and the doc
 | Area | Views (address after `#`) |
 | --- | --- |
 | Now | the Now view (`now`) |
-| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`: Claude or Local (Mac), one photo per message; also on the phone under More). The morning report is only texted; the old `#assistant/morning` opens Day. |
+| Today | Day: tracker and to-dos (`assistant/today`), Chat (`assistant/chat`: Claude or Local (Mac), one photo per message, past chats beside it; also on the phone under More). The morning report is only texted; the old `#assistant/morning` opens Day. |
 | Inbox | Waiting on you (`assistant/waiting`), Long jobs (`assistant/jobs`: the form only when the Claude app task is connected, otherwise "Not connected."). Its count is the drafts waiting on a yes. |
 | Productivity | Schedule (`study/plan`), Internships (`internships`), Library, Pinned, Archive (`study/...`), Notes (`notes`). The area's id is still `study`, so old addresses work |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |
 | Ideas & files | Ideas (`ideas`), Files (`misc`) |
-| Homelab | Overview (`apps`: what is up, what is down and since when, the apps and their links, which open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`), Mac (`mac`) |
+| Homelab | Overview (`apps`: what is up, what is down and since when, the apps and their links, which open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`, Hermes; also in the phone app under Homelab), Mac (`mac`) |
 | Settings | Switches (`assistant/switches`), Check-ins (`inside/why`), Logins (`inside/logins`), Memory, Recipes, Skills (`brain/...`), Log (`log`), System (`system`) |
 
 Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
@@ -207,12 +207,17 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
   and `/panel/lab/run`; the machines are reached only by the bot. Dec 20: the pooling leftovers (Mac to MateBook link,
   Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone. On the desk's Now (`pulse.js`, Dec 20) a Devices card lists every Tailscale device with memory and temperature for the three AI machines, the newsletter is a swipe card, and Recent texts scrolls; on the phone Home the newsletter headlines swipe.
-- `panel-qchat.js` is the Chat tab in the Local AI lab (Dec 20), a normal chat app: new chat, history (a drawer on a phone), streaming
-  replies, Think harder, Stop, Copy, and a tag on every reply naming the machine that wrote it. The bot (`deskchat.py`)
-  tries the desktop first, then the Mac, then Claude Haiku; this page holds no key or address. It asks `/panel/qchat`
-  (about three times a second while a reply comes, else every 20 seconds) and presses `qchat_send`, `qchat_stop` and
-  `qchat_delete`. On a phone, while it is open, the page is a fixed-height app (`body.qc-app` in panel.css) sized to the
-  visual viewport, so only the messages scroll and the box stays above the keyboard. The old address `#lab/chat` opens it.
+- `chat-view.js` and `chat-view.css` are the one chat both apps use, for Claude (`ChatView.assistant`: Today, Chat on the
+  desk and More, Chat on the phone) and for Hermes and the local models (`ChatView.lab`: `panel-qchat.js` on the desk,
+  Homelab on the phone). The page hands it `ask` (read) and `press` (buttons); it holds no key or address.
+  - Replies are written as they arrive, built as text and only the changed blocks redrawn, so a selection survives. The
+    list follows a reply until his question reaches the top, then holds; scrolling up stops it and shows an arrow.
+  - Send turns into Stop. A message that did not go stays on the page with Try again and Edit. Code and replies have Copy.
+  - Past chats sit in a column on wide screens and a drawer on small ones, with search; Delete takes two taps.
+  - While it is open the page is locked (`html.cv-lock`) and sized to the visual viewport, so only messages scroll and the
+    box stays above the keyboard.
+  - The bot says what it can do (`can` in `/panel/chat` and `/panel/qchat`), so parts an older bot lacks are not shown.
+  - It asks about three times a second while a reply comes, else every 20 seconds. The old address `#lab/chat` opens Hermes.
 - `panel-internships.js` is Productivity's Internships tab: his whole summer internship tracker (every company or program
   with its odds, role, place, when to apply, status, applied and follow-up dates, contact, notes and link), the count
   toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break
@@ -228,7 +233,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   (`sandbox="allow-scripts"`, a one-time address): it has no login, no network and no way to reach the panel.
 - The desk layout (1000px and wider) is one block near the end of `panel.css`; below that width the same parts stack
   for a phone.
-- `panel-extras.js` draws the chat box (the same as texting the Assistant, with tables and links built as text),
+- `panel-extras.js` mounts the chat with Claude (the same as texting the Assistant; `chat-view.js` draws it),
   Long jobs and the trading card, which only shows when the bot has a trading summary.
 - `study-cards.js`, `study-cards.css`: a card set's study page (flashcards, learn, test, match), shared by the panel's
   Study and the phone's.

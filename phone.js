@@ -310,7 +310,7 @@
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
-  var SNUG = { chat: 1 };   /* pages whose own box sits right on the tabs (the chat) */   /* pages that fill the space between the bars themselves */
+  var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chats) */   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
@@ -412,9 +412,9 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
                    'look.js', 'assistant-login.js', 'steady.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
-                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone-push.js', 'phone.js', 'motion.js'];
+                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -439,9 +439,10 @@
     if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
   });
-  /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something */
+  /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something.
+     A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
-    if($('app').hidden || !failedRead || sheetOpen || dock || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ return; }
+    if($('app').hidden || !failedRead || SNUG[state.route] || sheetOpen || dock || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ return; }
     render();
   });
 
@@ -1203,7 +1204,7 @@
     item(ai, 'look', 'Now', 'What the machines are doing', null, 'panel.html?app#lab/now');
     item(ai, 'power', 'Live run', 'The run going on, with its numbers', null, 'panel.html?app#lab/live');
     item(ai, 'table', 'History', 'Past runs', null, 'panel.html?app#lab/history');
-    item(ai, 'chat', 'Chat with Qwen', 'Hermes or a model at home', null, 'panel.html?app#qchat');
+    item(ai, 'chat', 'Chat with Hermes', 'Or a model at home', function(){ go('hermes'); });
     item(ai, 'scratch', 'Mac', 'What the Mac has loaded', null, 'panel.html?app#mac');
   });
 
@@ -2094,244 +2095,16 @@
     setTimeout(function(){ input.focus(); }, 250);
   }, 'more');
 
-  /* ---------- Chat (Dec 17; redone Dec 18 to look like the Claude and ChatGPT apps) ----------
-     The same presses as the full panel's chat box (chat_send, chat_clear) and the same rules: Claude is the default
-     each time the page opens and is the same as texting; Local is the small model on his Mac through the bot, with no
-     tools, and a yes there is not a yes. The photo is read as a file and sent as text; it is never shown as a picture.
-     Dec 18 (Amil: "make the chat more like claude or chatgpt"): his messages are bubbles on the right, the replies are
-     plain text across the page with a copy button, the day shows once as a divider, and one box sits at the bottom
-     above the tabs: photo on the left, Claude / Local under the text, a round send button on the right. New chat is in
-     the top bar (tap twice). Times show when a message is tapped. */
-  page('chat', 'Chat', 'more', function(root, alive){
-    var model = 'claude', photo = null, most = 15 * 1024 * 1024, shown = -1, timer = null, hasLocal = false;
-    var wide = window.matchMedia && matchMedia('(pointer:fine)').matches;   /* a keyboard: Enter sends, Shift+Enter is a new line */
-    var list = add(root, el('div', 'chat-list')).lastChild;
-    list.setAttribute('aria-live', 'polite');
-    var typing = add(root, el('div', 'chat-typing')).lastChild;
-    typing.setAttribute('aria-label', 'Thinking');
-    for(var d = 0; d < 3; d++){ typing.appendChild(el('i')); }
-    typing.hidden = true;
-
-    /* the box at the bottom */
-    var dock = add(root, el('div', 'chat-dock')).lastChild;
-    var down = el('button', 'chat-down');
-    down.type = 'button'; down.setAttribute('aria-label', 'Go to the newest message'); down.hidden = true;
-    down.appendChild(icon('down'));
-    down.addEventListener('click', function(){ bottom(true); });
-    dock.appendChild(down);
-    var box = add(dock, el('div', 'chat-box')).lastChild;
-    var chip = add(box, el('div', 'chat-chip')).lastChild;
-    chip.hidden = true;
-    var input = add(box, el('textarea', 'chat-input')).lastChild;
-    input.rows = 1; input.maxLength = 2000; input.setAttribute('aria-label', 'Message'); input.setAttribute('enterkeyhint', wide ? 'send' : 'enter');
-    var pick = el('input');
-    pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true;
-    box.appendChild(pick);
-    var bar = add(box, el('div', 'chat-bar')).lastChild;
-    var add1 = el('button', 'chat-round');
-    add1.type = 'button'; add1.setAttribute('aria-label', 'Add a photo');
-    add1.appendChild(icon('plus'));
-    add1.addEventListener('click', function(){ pick.click(); });
-    bar.appendChild(add1);
-    var modelRow = add(bar, el('div', 'chat-models')).lastChild;
-    [['claude', 'Claude'], ['local', 'Local (Mac)']].forEach(function(o){
-      var b = button(modelRow, o[1], 'chat-model', function(){ model = o[0]; press1(modelRow, b); note(); input.focus(); });
-      b.addEventListener('pointerdown', function(e){ if(document.activeElement === input){ e.preventDefault(); } });
-      b.setAttribute('aria-pressed', o[0] === model ? 'true' : 'false');
-    });
-    modelRow.hidden = true;
-    var onlyClaude = add(bar, el('span', 'chat-name', 'Claude')).lastChild;
-    var go = el('button', 'chat-send');
-    go.type = 'button'; go.setAttribute('aria-label', 'Send');
-    go.appendChild(icon('up'));
-    go.addEventListener('click', function(){ send(); });
-    bar.appendChild(go);
-    keep(go);
-    var about = add(dock, el('p', 'chat-about')).lastChild;
-
-    /* New chat in the top bar, only on this page */
-    var top = document.querySelector('.top'), fresh = twice(null, 'New chat', 'Tap again', 'top-act', function(b){
-      press('chat_clear', {}, b).then(function(r){ if(told(r, 'Cleared.')){ shown = -1; draw([], false); input.focus(); } }).catch(function(){});
-    });
-    top.insertBefore(fresh, $('reload'));
-
-    function note(){
-      about.textContent = model === 'local'
-        ? 'Local: the small model on your Mac. Free and private, but no tools, and a yes here is not a yes.'
-        : 'Claude: the same as texting me. A yes here counts.';
-      input.placeholder = model === 'local' ? 'Message the Mac' : 'Message Claude';
-      typing.setAttribute('aria-label', model === 'local' ? 'Thinking on the Mac' : 'Thinking');
-    }
-    function ready(){ go.disabled = busyNow || (!input.value.trim() && !photo); }
-    function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; keyboard(); }
-    input.addEventListener('input', function(){ grow(); ready(); });
-    input.addEventListener('keydown', function(e){
-      if(wide && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
-    });
-    /* While typing on a phone the tabs step aside and the box is pinned right on the keyboard (Dec 18: lifting a sticky
-       box left it floating mid-screen on iOS, with the chat showing under it). Fixed to the top of the visible area
-       less its own height works whether the keyboard shrinks the page (Android) or covers it (iOS). */
-    var phone = window.matchMedia ? matchMedia('(max-width:699px)') : { matches: true };
-    input.addEventListener('focus', function(){
-      var was = near();
-      document.body.classList.add('chat-keyed');
-      keyboard();
-      [120, 350, 700].forEach(function(ms){ setTimeout(function(){ keyboard(); if(was){ bottom(false); } }, ms); });
-    });
-    input.addEventListener('blur', function(){ document.body.classList.remove('chat-keyed'); keyboard(); });
-    function keyboard(){
-      var v = window.visualViewport;
-      if(!v || !phone.matches || !document.body.classList.contains('chat-keyed')){ dock.style.top = ''; root.style.paddingBottom = ''; return; }
-      dock.style.top = Math.max(0, Math.round(v.offsetTop + v.height - dock.offsetHeight)) + 'px';
-      root.style.paddingBottom = dock.offsetHeight + 'px';
-    }
-    /* Claude / Local and send keep the keyboard up */
-    function keep(b){ b.addEventListener('pointerdown', function(e){ if(document.activeElement === input){ e.preventDefault(); } }); }
-    if(window.visualViewport){ visualViewport.addEventListener('resize', keyboard); visualViewport.addEventListener('scroll', keyboard); }
-
-    function showPhoto(){
-      chip.textContent = '';
-      chip.hidden = !photo;
-      if(photo){
-        chip.appendChild(el('span', '', '📷 ' + (photo.name || 'Photo')));
-        var x = el('button', 'chat-x', 'Remove');
-        x.type = 'button';
-        x.addEventListener('click', function(){ photo = null; pick.value = ''; showPhoto(); });
-        chip.appendChild(x);
-      }
-      ready();
-    }
-    pick.addEventListener('change', function(){ photo = pick.files && pick.files[0] || null; showPhoto(); });
-
-    function near(){ return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160; }
-    function bottom(smooth){ window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }
-    function onScroll(){ down.hidden = near() || shown < 1; }
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    /* **bold**, `code`, ``` blocks, # headings and - lists, all built as text, never as HTML */
-    function inline(parent, text){
-      String(text).split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach(function(part){
-        if(/^\*\*[^*]+\*\*$/.test(part)){ parent.appendChild(el('strong', '', part.slice(2, -2))); }
-        else if(/^`[^`]+`$/.test(part)){ parent.appendChild(el('code', '', part.slice(1, -1))); }
-        else if(part){ parent.appendChild(document.createTextNode(part)); }
-      });
-    }
-    function rich(parent, text){
-      String(text || '').split(/```[^\n]*\n?([\s\S]*?)```/).forEach(function(chunk, i){
-        if(i % 2){ parent.appendChild(el('pre', 'chat-pre', chunk.replace(/\n$/, ''))); return; }
-        chunk.split(/\n{2,}/).forEach(function(para){
-          if(!para.trim()){ return; }
-          var p = add(parent, el('p')).lastChild;
-          para.replace(/^\n+|\n+$/g, '').split('\n').forEach(function(line, j){
-            if(j){ p.appendChild(el('br')); }
-            var h = /^#{1,4}\s+(.*)$/.exec(line);
-            if(h){ p.appendChild(el('strong', '', h[1])); return; }
-            inline(p, line.replace(/^(\s*)[-*]\s+/, '$1• '));
-          });
-        });
-      });
-    }
-    function day(stamp){ var m = /^(\d{4}-\d{2}-\d{2})/.exec(stamp || ''); return m ? m[1] : ''; }
-    function clock(stamp){
-      var m = / (\d{2}):(\d{2})/.exec(stamp || '');
-      if(!m){ return ''; }
-      var h = +m[1];
-      return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' AM' : ' PM');
-    }
-    function copy(text, b){
-      var done = function(){ b.classList.add('done'); toast('Copied.'); setTimeout(function(){ b.classList.remove('done'); }, 1500); };
-      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ toast('Could not copy.', true); }); }
-    }
-    var busyNow = false;
-    function draw(messages, busy){
-      if(messages.length !== shown){
-        var stick = shown < 0 || near();
-        list.textContent = '';
-        if(!messages.length){
-          var e = add(list, el('div', 'chat-empty')).lastChild;
-          e.appendChild(el('h2', '', 'What can I help with?'));
-          e.appendChild(el('p', 'meta', model === 'local' ? 'The Mac answers. No tools here.' : 'The same as texting me, with your tools.'));
-        }
-        var lastDay = '';
-        messages.forEach(function(m){
-          var dd = day(m.at);
-          if(dd && dd !== lastDay){ list.appendChild(el('div', 'chat-day', when(dd))); lastDay = dd; }
-          var you = m.who === 'you';
-          var row = add(list, el('div', 'chat-msg ' + (you ? 'you' : 'bot'))).lastChild;
-          var body = add(row, el('div', you ? 'chat-bubble' : 'chat-text')).lastChild;
-          if(m.photo){ body.appendChild(el('div', 'chat-photo', '📷 Photo')); }
-          if(you){ inline(body, m.text || ''); } else { rich(body, m.text); }
-          var foot = add(row, el('div', 'chat-foot')).lastChild;
-          if(!you){
-            var c = el('button', 'chat-copy');
-            c.type = 'button'; c.setAttribute('aria-label', 'Copy');
-            c.appendChild(icon('copy'));
-            c.addEventListener('click', function(){ copy(m.text || '', c); });
-            foot.appendChild(c);
-            if(m.model === 'local'){ foot.appendChild(el('span', 'chat-tag', 'Local')); }
-          }
-          foot.appendChild(el('span', 'chat-at', clock(m.at)));
-          if(you){ body.addEventListener('click', function(){ row.classList.toggle('timed'); }); }
-        });
-        shown = messages.length;
-        if(stick){ requestAnimationFrame(function(){ bottom(false); }); }
-      }
-      busyNow = !!busy;
-      typing.hidden = !busy;
-      if(busy && near()){ requestAnimationFrame(function(){ bottom(false); }); }
-      ready();
-      onScroll();
-      clearTimeout(timer);
-      if(busy){ timer = setTimeout(look, 2500); }
-    }
-    function look(){
-      if(!alive()){ return; }
-      ask('/panel/chat').then(function(r){
-        if(!alive()){ return; }
-        if(r.status !== 200){ list.textContent = ''; unread(list); return; }
-        if(r.body.most_photo){ most = r.body.most_photo; }
-        hasLocal = !!r.body.local;
-        modelRow.hidden = !hasLocal;
-        onlyClaude.hidden = hasLocal;
-        if(!hasLocal && model === 'local'){ model = 'claude'; press1(modelRow, modelRow.firstChild); note(); }
-        draw(r.body.messages || [], r.body.busy);
-      }).catch(function(e){ if(e.message !== 'signed out' && alive()){ timer = setTimeout(look, 6000); } });
-    }
-    function send(){
-      var text = input.value.trim();
-      if((!text && !photo) || go.disabled){ return; }
-      if(photo && photo.size > most){ toast('That photo is over 15 MB.', true); return; }
-      go.disabled = true;
-      var data = !photo ? Promise.resolve('') : new Promise(function(done, fail){
-        var reader = new FileReader();
-        reader.onload = function(){ done(String(reader.result).replace(/^data:[^,]*,/, '')); };
-        reader.onerror = function(){ fail(new Error('unreadable')); };
-        reader.readAsDataURL(photo);
-      });
-      data.then(function(d){
-        var args = { text: text, model: model };
-        if(d){ args.photo = d; }
-        return press('chat_send', args, go);
-      }).then(function(r){
-        if(!told(r)){ ready(); return; }
-        input.value = ''; grow(); photo = null; pick.value = ''; showPhoto();
-        shown = -1;   /* always show his new message at the bottom */
-        draw(r.body.messages || [], true);
-      }).catch(function(e){ ready(); if(e && e.message === 'unreadable'){ toast('That photo could not be read.', true); } });
-    }
-    note();
-    ready();
-    look();
-    if(state.typeNow){ state.typeNow = false; input.focus(); }   /* opened to write: Home's bar */
-    state.leave = function(){
-      clearTimeout(timer);
-      window.removeEventListener('scroll', onScroll);
-      if(window.visualViewport){ visualViewport.removeEventListener('resize', keyboard); visualViewport.removeEventListener('scroll', keyboard); }
-      document.body.classList.remove('chat-keyed');
-      dock.style.top = ''; root.style.paddingBottom = '';
-      if(fresh.parentNode){ fresh.parentNode.removeChild(fresh); }
-    };
-  }, 'more');
+  /* ---------- Chat: the Assistant, and Hermes or a model at home ----------
+     Both are chat-view.js, the same chat the panel has (Amil, Dec 24). Past chats and New chat sit in the top bar. */
+  function chatPage(name, title, tab, back, what){
+    page(name, title, tab, function(root, alive){
+      state.leave = window.ChatView[what](root, { ask: ask, press: press, say: toast, alive: alive, tools: document.querySelector('.top'), focus: state.typeNow });
+      state.typeNow = false;
+    }, back);
+  }
+  chatPage('chat', 'Chat', 'more', 'more', 'assistant');
+  chatPage('hermes', 'Hermes', 'homelab', 'homelab', 'lab');
 
   /* ---------- Notifications (phone-push.js) ---------- */
   page('alerts', 'Notifications', 'more', function(root, alive){

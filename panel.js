@@ -391,10 +391,11 @@
     form.say(Steady.state === 'offline' ? 'It opens by itself when you are back. You are still signed in.' : 'This can take up to a minute. You are still signed in.', false);
   }
   window.addEventListener('steady:state', function(){ if($('gate').classList.contains('waking')){ waitForBot(); } });
-  /* The bot answers again: draw the view again if something on it had not loaded, unless he is in the middle of something */
+  /* The bot answers again: draw the view again if something on it had not loaded, unless he is in the middle of something.
+     A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
     if($('gate').classList.contains('waking')){ load(); return; }
-    if(!home || $('app').hidden || !failedRead || document.documentElement.classList.contains('p-book-open') || document.querySelector('.nb-full') || Steady.typing($('view'))){ return; }
+    if(!home || $('app').hidden || !failedRead || document.querySelector('#view .cv') || document.documentElement.classList.contains('p-book-open') || document.querySelector('.nb-full') || Steady.typing($('view'))){ return; }
     if(drawn && drawn.busy && drawn.busy()){ return; }   /* a card set is open */
     show(current, window.scrollY);
   });

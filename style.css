@@ -81,7 +81,7 @@ html[data-look="clean"] .pu-msg:not(.you){background:var(--fill-soft);border-col
 .btn,.p-btn,.pu-act,.chip,.p-subtab,.p-tab,.tab,.hm-tile,.card.tap,.item,.key,.slot,.p-slot,.p-input,.input{
   transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast),opacity var(--t-fast)}
 html[data-look="clean"] :is(.btn,.card-body .btn,.pu-act){border-radius:var(--round)}
-html[data-look="clean"] :is(.btn,.pu-act):not(.main,.go,.danger,.quiet,.armed,.chip,.job-star,.wb-btn,.chat-model,[aria-pressed="true"]),
+html[data-look="clean"] :is(.btn,.pu-act):not(.main,.go,.danger,.quiet,.armed,.chip,.job-star,.wb-btn,[aria-pressed="true"]),
 html[data-look="clean"] .p-btn:not(.main,.danger,.quiet,.armed,.p-chip,.p-link,.p-seg-btn,.p-file,.p-star,.p-stage-toggle,.p-book-tab,.p-danger-link,.p-deck-arrow,[aria-pressed="true"]):not(.p-menu *){
   background:var(--fill);border-color:transparent}
 .btn:active,.key:active{background:var(--p-surface-2);color:var(--p-ink)}
@@ -111,7 +111,7 @@ html[data-look="clean"] .p-pill.bad{background:var(--p-bad-soft)}
 html[data-look="clean"] .pill.bad{background:var(--bad-soft)}
 
 /* fields, checks and switches: an outline that can be seen */
-.input,.p-input,.pu-add input,.p-chat-box,.chat-box{border-color:var(--control)}
+.input,.p-input,.pu-add input{border-color:var(--control)}
 .input:focus,.p-input:focus,.pu-add input:focus{border-color:var(--p-accent);outline:2px solid var(--p-accent);outline-offset:-1px}
 .box,.p-check,.pu-check{border:1.5px solid var(--control);border-radius:7px}
 .pu-check.on,.p-todo.done .p-check,.todo.done .box{border-color:var(--p-accent)}
@@ -145,16 +145,8 @@ html[data-look="clean"] .p-btn.p-book-tab{border-left-width:0;border-radius:var(
 @media (hover:hover){.pin-heart:hover{color:var(--p-accent)}}
 .with-more .pin-heart{margin:0 -8px 0 0;min-height:var(--tap)}
 
-.p-msg-foot{opacity:1}   /* its time was under 4.5:1 when faded */
 /* the page stays in view behind a workbook while it grows out of its row (motion.js) */
 html.m-growing #app{visibility:visible}
-
-/* copied: the copy icon crossfades to a check */
-.chat-copy,.p-chat-copy{position:relative}
-.chat-copy::after,.p-chat-copy::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:5px;margin:-5px 0 0 -6px;
-  border-left:2px solid currentColor;border-bottom:2px solid currentColor;rotate:-45deg;opacity:0;scale:.5}
-.chat-copy.done svg,.p-chat-copy.done svg{opacity:0;scale:.5}
-.chat-copy.done::after,.p-chat-copy.done::after{opacity:1;scale:1}
 
 /* ---- 4. motion: quick, and only where it tells him something ---- */
 /* the ring around a status dot moves only while the assistant is working or something is wrong */
@@ -178,7 +170,6 @@ html.m-growing #app{visibility:visible}
   .m-arrive > :nth-child(n+4){animation-delay:.09s}
   .meter i{transition:width var(--t-slow) var(--ease-out)}
   .pin-heart svg{transition:fill var(--t-base),color var(--t-fast)}
-  .chat-copy svg,.p-chat-copy svg,.chat-copy::after,.p-chat-copy::after{transition:opacity var(--t-base),scale var(--t-base) var(--ease-out)}
 }
 /* less motion: nothing moves; colors and pages change at once */
 @media (prefers-reduced-motion:reduce){

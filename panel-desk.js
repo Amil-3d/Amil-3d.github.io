@@ -163,10 +163,10 @@
     dock.hidden = !want;
     root.classList.toggle('d-docked', want);
     dockBody.textContent = '';
-    if(want){ window.PanelExtras.chat(dockBody, function(){ return mine === dockRun && dockBody.isConnected; }); }
+    if(want){ window.PanelExtras.chat(dockBody, function(){ return mine === dockRun && dockBody.isConnected; }, true); }
   }
   function setDock(on){ docked = on; keep('docked', on); drawDock(); }
-  function focusChat(){ var i = (dockShown ? dock : document.getElementById('view')).querySelector('.p-chat-input'); if(i){ i.focus(); } }
+  function focusChat(){ var i = (dockShown ? dock : document.getElementById('view')).querySelector('.cv-input'); if(i){ i.focus(); } }
   function openChat(){
     var v = P.view();
     if(!WIDE.matches || (v && v.section === 'notes')){ P.go('assistant/chat'); return; }
