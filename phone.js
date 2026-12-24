@@ -396,8 +396,8 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
-                   'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
+                   'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -1159,10 +1159,10 @@
 
   /* =====================================================================
      Homelab (Amil, Dec 23: "Make homelab a tab on the app and move all the ai and the other home lab stuff into there"):
-     the apps at home, the Tailscale devices, and the Local AI lab's views. The AI views are the panel's own, opened
+     first what is up, what is down and since when (homelab.js, Dec 24), then the Local AI lab's views. Those are the panel's own, opened
      with ?app so the app's bar stays at the bottom (panel.js).
      ===================================================================== */
-  page('homelab', 'Homelab', 'homelab', function(root){
+  page('homelab', 'Homelab', 'homelab', function(root, alive){
     function list(title){ return add(card(root, title), el('ul', 'list menu')).lastChild; }
     function item(into, iconName, title, sub, onTap, href){
       var b = el(href ? 'a' : 'button', 'item' + (href ? ' plain' : ''));
@@ -1171,24 +1171,13 @@
       add(into, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), el('div', 'item-sub', sub)), s, icon('chev', 'chev'))));
       return s;
     }
-    var home = list('At home');
-    var apps = item(home, 'more', 'Apps', 'Photos, documents and more', function(){ go('apps'); });
-    var nets = item(home, 'net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
-    var ai = list('Local AI');
+    window.Homelab.mount(root, { ask: ask, alive: alive, openDevices: function(){ go('tailnet'); }, card: function(parent, title){ return card(parent, title); } });
+    var ai = list('Local AI views');
     item(ai, 'look', 'Now', 'What the machines are doing', null, 'panel.html?app#lab/now');
     item(ai, 'power', 'Live run', 'The run going on, with its numbers', null, 'panel.html?app#lab/live');
     item(ai, 'table', 'History', 'Past runs', null, 'panel.html?app#lab/history');
     item(ai, 'chat', 'Chat with Qwen', 'Hermes or a model at home', null, 'panel.html?app#qchat');
     item(ai, 'scratch', 'Mac', 'What the Mac has loaded', null, 'panel.html?app#mac');
-    function count(path, into, listOf, up, word){
-      ask(path).then(function(r){
-        if(!root.isConnected || r.status !== 200 || !r.body.on){ return; }
-        var all = r.body[listOf];
-        into.textContent = all.filter(function(x){ return x[up]; }).length + ' of ' + all.length + ' ' + word;
-      }).catch(function(){});
-    }
-    count('/panel/apps', apps, 'apps', 'up', 'up');
-    count('/panel/tailnet', nets, 'devices', 'online', 'on');
   });
 
   /* ---------- Tailscale devices (Amil, Dec 18) ---------- */
@@ -1225,28 +1214,6 @@
       });
       if(d.stale){ root.appendChild(el('p', 'meta', 'This list is a few minutes old: the MateBook has not reported since.')); }
       else { root.appendChild(el('p', 'meta', 'As the MateBook sees them right now.')); }
-    }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'homelab');
-
-  /* ---------- Apps (Amil, Dec 23): the homelab apps, a tap opens one. Links come from the bot (/panel/apps) ---------- */
-  page('apps', 'Apps', 'homelab', function(root, alive){
-    skeleton(root, 2);
-    ask('/panel/apps').then(function(r){
-      if(!alive()){ return; }
-      root.textContent = '';
-      if(r.status !== 200){ unread(root); return; }
-      var d = r.body;
-      if(!d.on){ root.appendChild(el('p', 'empty center', 'The apps live on the home server, and the backup cannot see them.')); return; }
-      var up = d.apps.filter(function(a){ return a.up; }).length;
-      var list = add(card(root, up + ' of ' + d.apps.length + ' up'), el('ul', 'list')).lastChild;
-      d.apps.forEach(function(a){
-        var link = el('a', 'item plain');
-        if(/^https:\/\//.test(a.url)){ link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; }
-        add(list, add(el('li'), add(link,
-          add(el('div', 'item-main'), el('div', 'item-title', a.name), el('div', 'item-sub', a.what)),
-          el('span', 'pill ' + (a.up ? 'ok' : 'bad'), a.up ? 'up' : 'down'), icon('open', 'chev'))));
-      });
-      root.appendChild(el('p', 'meta', 'They open only with Tailscale on.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'homelab');
 
