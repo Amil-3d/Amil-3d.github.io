@@ -1393,7 +1393,7 @@
                     ['place', 'Location', 60], ['freshman', 'Freshman friendly?', 80], ['when', 'When to apply', 60],
                     ['where', 'Where to apply', 30], ['pay', 'Pay', 40], ['needs', 'What it needs', 160],
                     ['contact', 'Contact or referral', 120]];
-  var JOB_SORTS = { due: 'Due date', like: "I'd like it", tier: 'Tier' };
+  var JOB_SORTS = { best: 'Best bet', due: 'Due date', like: "I'd like it", tier: 'Tier' };
   function jobStars(c, r){
     /* 1 to 5 stars: a tap sets his own, a tap on his own number puts the bot's guess back */
     var box = add(c, el('div', 'job-stars')).lastChild;
@@ -1679,20 +1679,34 @@
       var statuses = ['All'].concat((d.statuses || []).filter(function(s){ return rows.some(function(r){ return r.status === s; }); }));
       if(statuses.indexOf(jobState.filter) < 0){ jobState.filter = 'All'; }
       var tc = card(root, 'Internships · ' + rows.length);
-      if(d.sorts){
-        chips(tc, d.sorts.map(function(h){ return [h, 'Sort: ' + (JOB_SORTS[h] || h)]; }), d.sort, function(h, b, row){
-          if(h === d.sort){ return; }
-          press('internships_sort', { sort: h }, b).then(function(x){ if(told(x)){ jobState.at = null; press1(row, b); render(); } }).catch(function(){});
-        }, 'inset job-chips');
+      /* One button for the sort, the tiers and the statuses (from the reels Amil sent: the fewer choices on
+         screen, the faster the pick). It names what is on, and the sheet it opens holds all three. */
+      var fb = button(tc, '', 'wide job-filter', filters);
+      function count(key, v, none){ return rows.filter(function(r){ return (r[key] || none) === v; }).length; }
+      function nameFilter(){
+        var on = [d.sorts ? JOB_SORTS[d.sort] || d.sort : '', jobState.tier === 'All' ? '' : jobState.tier, jobState.filter === 'All' ? '' : jobState.filter];
+        fb.textContent = 'Sort and filter: ' + (on.filter(Boolean).join(' · ') || 'all');
       }
-      chips(tc, ['All'].concat(tiers).map(function(t){
-        var n = t === 'All' ? rows.length : rows.filter(function(r){ return (r.tier || 'Reach') === t; }).length;
-        return [t, t + ' ' + n];
-      }), jobState.tier, function(t, b, row){ jobState.tier = t; jobState.at = null; press1(row, b); fill(); }, 'inset job-chips');
-      chips(tc, statuses.map(function(s){
-        var n = s === 'All' ? rows.length : rows.filter(function(r){ return r.status === s; }).length;
-        return [s, (s === 'All' ? 'Any status' : s) + ' ' + n];
-      }), jobState.filter, function(s, b, row){ jobState.filter = s; jobState.at = null; press1(row, b); fill(); }, 'inset job-chips');
+      function filters(){
+        sheet(function(body, me){
+          function group(title, options, now, pick){
+            add(body, el('p', 'label', title));
+            chips(body, options, now, function(v, b, row){ if(v !== now){ now = v; pick(v, b, row); } }, 'inset');
+          }
+          function local(key){
+            return function(v, b, row){ jobState[key] = v; jobState.at = null; press1(row, b); nameFilter(); fill(); };
+          }
+          if(d.sorts){
+            group('Sort', d.sorts.map(function(h){ return [h, JOB_SORTS[h] || h]; }), d.sort, function(h, b){
+              press('internships_sort', { sort: h }, b).then(function(x){ if(told(x)){ jobState.at = null; render(); } }).catch(function(){});
+            });
+          }
+          group('Tier', [['All', 'All ' + rows.length]].concat(tiers.map(function(v){ return [v, v + ' ' + count('tier', v, 'Reach')]; })), jobState.tier, local('tier'));
+          group('Status', statuses.map(function(v){ return [v, v === 'All' ? 'Any status ' + rows.length : v + ' ' + count('status', v)]; }), jobState.filter, local('filter'));
+          button(add(body, el('div', 'btns')).lastChild, 'Done', 'main wide', function(){ me.close(); });
+        });
+      }
+      nameFilter();
       var find = el('input', 'input job-find');
       find.type = 'search'; find.placeholder = 'Find a company, field or place'; find.value = jobState.find;
       find.setAttribute('aria-label', 'Find in the tracker');
