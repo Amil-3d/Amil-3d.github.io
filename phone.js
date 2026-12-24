@@ -49,7 +49,8 @@
     plus: 'M12 5v14M5 12h14',
     up: 'M12 19V6M6 11.5l6-6 6 6',   /* send, in the chat */
     down: 'M12 5v13M6 12.5l6 6 6-6',
-    copy: 'M9 9h11v11H9zM5 15H4V4h11v1'
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    bell: 'M6 17v-7a6 6 0 0 1 12 0v7l2 2H4zM10 22h4'
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -250,7 +251,7 @@
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
                    'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
-                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone.js', 'motion.js'];
+                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -847,6 +848,7 @@
     item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
     m = add(root, el('ul', 'list menu')).lastChild;
     item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+    item('bell', 'Notifications', 'What shows up on this phone', function(){ go('alerts'); });
 
     m = add(root, el('ul', 'list menu')).lastChild;
     var openPanel = el('a', 'item plain');
@@ -2026,6 +2028,12 @@
     };
   }, 'more');
 
+  /* ---------- Notifications (phone-push.js) ---------- */
+  page('alerts', 'Notifications', 'more', function(root, alive){
+    window.PhonePush.page(root, alive, { el: el, add: add, ask: ask, press: press, told: told, toast: toast, card: card,
+      button: button, skeleton: skeleton, unread: unread, failed: failed, render: render });
+  }, 'more');
+
   /* ---------- Pause and switches ---------- */
   page('switches', 'Pause and switches', 'more', function(root, alive){
     skeleton(root, 2);
@@ -2237,6 +2245,7 @@
       $('gate').hidden = true;
       $('app').hidden = false;
       render();
+      window.PhonePush.start(ask);
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
