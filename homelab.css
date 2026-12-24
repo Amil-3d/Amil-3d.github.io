@@ -56,3 +56,5 @@ a.hl-app:active{background:var(--p-accent-soft)}
   .hl-slot-machines{grid-column:1;grid-row:2 / span 2}
   .hl-slot-apps,.hl-slot-ai{grid-column:2}
 }
+
+@container (min-width:640px){.hl-slot-machines:empty ~ .hl-slot-apps,.hl-slot-machines:empty ~ .hl-slot-ai{grid-column:1 / -1}}

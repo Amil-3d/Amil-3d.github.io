@@ -368,7 +368,7 @@
         var v = P.view();
         if(v && (v.id === 'now' || v.id === 'assistant/today') && !typing(document.activeElement)){ P.go(v.id); }   /* draw the list again */
         P.say('Added to today: ' + text);
-      });
+      }, function(){});   /* Panel.press has said what is known: it may have gone through */
     }).catch(function(e){ if(e.message !== 'signed out'){ P.say('Not added: the bot did not answer.', true); } });
   }
   function sendChat(text){
