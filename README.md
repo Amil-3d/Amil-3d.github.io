@@ -182,6 +182,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `study-cards.js`, `study-cards.css`: a card set's study page (flashcards, learn, test, match), shared by the panel's
   Study and the phone's.
 - `look.js`, `look.css`: the Board or Clean look and the Clean look's magenta, kept on the device and shared by every page.
+- `style.css`: the shared style of the panel and the phone app, loaded last on both: colors for every theme, spacing,
+  type, timings, and one look for cards, buttons, chips, pills, switches, checks and bars. Change the look of either
+  page there first. `docs/design-tokens.md` says what each value is for.
 - `motion.js`, `motion.css`: small moves (taps, cards rising in, hold to confirm); none under reduced motion.
 - `icons/`: the panel's area icons and the theme and look buttons, as files because the panel's
   Content-Security-Policy blocks data: images.
