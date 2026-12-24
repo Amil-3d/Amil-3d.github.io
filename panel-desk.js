@@ -337,10 +337,13 @@
     if(!x.stay){ pal.close(); }
     x.run();
   }
+  var unsent = null;   /* words that did not go through come back the next time the box opens */
+  document.getElementById('signout').addEventListener('click', function(){ unsent = null; });
   function openPalette(){
     if(!signedIn() || pal.open){ return; }
     pal.showModal();
-    setMode('');
+    setMode(unsent ? unsent.mode : '');
+    if(unsent){ input.value = unsent.text; unsent = null; draw(); }
     if(apps === null){
       apps = [];
       P.ask('/panel/apps').then(function(r){
@@ -376,8 +379,8 @@
         var v = P.view();
         if(v && (v.id === 'now' || v.id === 'assistant/today') && !typing(document.activeElement)){ P.go(v.id); }   /* draw the list again */
         P.say('Added to today: ' + text);
-      }, function(){});   /* Panel.press has said what is known: it may have gone through */
-    }).catch(function(e){ if(e.message !== 'signed out'){ P.say('Not added: the bot did not answer.', true); } });
+      }, function(){ unsent = { text: text, mode: 'todo' }; });   /* Panel.press has said what is known: it may have gone through */
+    }).catch(function(e){ unsent = { text: text, mode: 'todo' }; if(e.message !== 'signed out'){ P.say('Not added: the bot did not answer.', true); } });
   }
   function sendChat(text){
     P.press('chat_send', { text: text }).then(function(r){
@@ -387,7 +390,7 @@
       if(v && v.id === 'assistant/chat'){ P.go(v.id); }
       else if(dockShown){ drawDock(true); }
       else { openChat(); }
-    }).catch(function(){});
+    }).catch(function(){ unsent = { text: text, mode: 'ask' }; });
   }
 
   /* ---------- keyboard shortcuts ---------- */

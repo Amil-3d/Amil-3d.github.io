@@ -262,7 +262,7 @@
     return Steady.get(path, options).then(entry, function(e){ failedRead = true; throw e; });
   }
   function entry(r){
-    if(r.status === 401){ signedOut('Your login ran out. Sign in again' + (Steady.kept() ? '; what you were typing is kept.' : '.')); throw new Error('signed out'); }
+    if(r.status === 401){ if(!$('app').hidden || Login.has()){ signedOut('Your login ran out. Sign in again' + (Steady.kept() ? '; what you were typing is kept.' : '.')); } throw new Error('signed out'); }
     if(r.status === 503 && r.body && r.body.error === 'try_again'){ failedRead = true; }
     return r;
   }
@@ -677,7 +677,7 @@
         if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
         press('todo_add', { day: t.day, item: text }, btn).then(function(r){
           if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
-          if(r.status === 200){ Steady.sent('todo'); }
+          if(r.status === 200){ Steady.sent('todo'); input.value = ''; if(adding){ adding.text = ''; } }
           if(r.status !== 200 || !alive()){ return; }
           adding = null;
           return refresh();

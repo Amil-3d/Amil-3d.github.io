@@ -499,6 +499,7 @@ window.Pulse = (function(){
       clearTimeout(runAgain);
       opts.ask('/panel/recipes').then(function(r){
         if(!alive()){ return; }
+        if(r.status >= 500){ later(); return; }   /* keep the card and ask again */
         var w = r.status === 200 && r.body, all = w && w.on && Array.isArray(w.recipes) ? w.recipes : [];
         slots.run.textContent = '';
         if(!all.length){ return; }
@@ -530,7 +531,8 @@ window.Pulse = (function(){
           });
         });
         if(w.running){ runAgain = setTimeout(function(){ if(alive()){ runs(watch); } }, 10000); }
-      }).catch(function(){});
+      }).catch(later);
+      function later(){ if(alive()){ runAgain = setTimeout(function(){ if(alive()){ runs(watch); } }, 10000); } }
     }
 
     /* ---------- today: the slot right now and the open to-dos (the full panel only) ---------- */
