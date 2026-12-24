@@ -93,6 +93,10 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   login, same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat,
   Settings, Files, the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to
   `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
+- `phone-push.js` is More, Notifications on the phone app: turns this phone's notifications on and off, sends a test and
+  picks what notifies (`GET /panel/push`, the `push_*` buttons; the bot decides what is sent). `assistant-sw.js` is the
+  site's one service worker: it shows what the bot sends and opens the page on a tap, and keeps no files. Its scope
+  stays `./`, or phones lose their subscription. iOS allows notifications only in the Home Screen app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
   450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and four keys a row in the slot picker. 600px and
   up: Home, Day, Study, Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about
