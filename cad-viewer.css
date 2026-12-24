@@ -1,0 +1,46 @@
+/* The 3D viewer (cad-viewer.js) and the 3D models page. Tokens come from portfolio.css. */
+.cv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s4)}
+#pmain .cv-card{margin:14px 0}
+html[data-look="clean"]:not([data-theme="light"]) .cv-card{border-color:transparent}
+.cv{display:flex;flex-direction:column;gap:var(--s3)}
+.cv-stage{position:relative;height:clamp(260px,56svh,620px);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden}
+.cv-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cv-stage canvas:active{cursor:grabbing}
+.cv-stage canvas:focus-visible{outline-offset:-2px}
+.cv-stage.busy canvas{visibility:hidden}
+.cv-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:var(--s5);color:var(--muted);pointer-events:none}
+.cv-msg[hidden],.cv-size[hidden],.cv-cut[hidden]{display:none}
+.cv-size{position:absolute;left:var(--s3);bottom:var(--s2);font-family:var(--mono);color:var(--text);pointer-events:none}
+.cv-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s2)}
+.cv-group{display:flex;gap:6px}
+.cv button{font:500 14px/1 var(--sans);min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;color:var(--text);background:none;
+  border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.cv button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.cv button:disabled{opacity:.4;cursor:default}
+@media(hover:hover){.cv button[aria-pressed="false"]:hover:enabled{background:var(--surface-2)}}
+.cv-cut{display:flex;align-items:center;gap:var(--s4)}
+.cv-cut input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--accent);touch-action:pan-y}
+@media(max-width:480px){.cv-group{flex:1 1 100%}.cv-group button{flex:1 1 auto;padding:0 10px}.cv-cut .cv-group{flex:0 0 auto}}
+
+/* full screen by covering the page: an iPhone only lets video use the real thing */
+.cv.full{position:fixed;inset:0;z-index:120;background:var(--bg);gap:var(--s2);
+  padding:calc(env(safe-area-inset-top,0px) + var(--s2)) calc(env(safe-area-inset-right,0px) + var(--s2))
+    calc(env(safe-area-inset-bottom,0px) + var(--s2)) calc(env(safe-area-inset-left,0px) + var(--s2))}
+.cv.full .cv-stage{flex:1;height:auto;min-height:0}
+.cv-lock,.cv-lock body{overflow:hidden}
+
+/* the 3D models page */
+.mdl-list{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s3)}
+.mdl-list:empty{display:none}
+.mdl-list button{font:500 14px/1.2 var(--sans);min-height:44px;padding:8px 16px;cursor:pointer;color:var(--text);background:none;
+  border:1px solid var(--hair);border-radius:999px;text-align:left}
+.mdl-list button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.mdl-about{margin-top:var(--s4)}
+.mdl-about h2{margin:0;font-size:var(--fs-4);font-weight:600;letter-spacing:-.015em}
+.mdl-about p{margin:var(--s1) 0 0;color:var(--muted);max-width:65ch}
+.idx .h .to3d{margin-left:auto;color:var(--accent);text-decoration:none;white-space:nowrap;padding:10px 0}
+.idx .h .to3d:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:620px){.cv-card{padding:var(--s3)}}
+@media print{.cv-card{display:none}}

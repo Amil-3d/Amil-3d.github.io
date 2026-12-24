@@ -463,13 +463,18 @@
       ? '<div class="m lab2">What I did</div><ul class="did">' + p.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>'
       : '';
 
+    var models = (p.models || []).filter(function(m){ return m && m.src; });
     document.getElementById('pmain').innerHTML =
       '<div class="proj"><div class="gal">' + gal + '</div>' +
       '<div class="txt">' + did + '<div class="m lab2">' + (did ? 'The story' : 'Notes') + '</div><p>' + esc(p.summary) + '</p>' +
       '<table class="spec">' + rows.map(function(x){ return '<tr><th class="m">' + x[0] + '</th><td>' + x[1] + '</td></tr>'; }).join('') +
       '</table>' + more + '</div></div>' +
+      (models.length ? '<section class="cv-card" aria-label="3D model"><div class="mdl-list" id="mlist" role="group" aria-label="Pick a model"></div>' +
+        '<div id="view3d"><button type="button" class="btn p" id="open3d">See it in 3D</button></div></section>' : '') +
       '<div class="ask"><span>Want the details on this build, or the CAD?</span>' +
       '<a class="btn p" href="mailto:amild@vt.edu?subject=' + encodeURIComponent('Your ' + p.title + ' project') + '">Email me about it</a></div>';
+
+    if(models.length){ view3d(models, p.title); }
 
     var prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
     document.getElementById('pn').innerHTML =
@@ -508,6 +513,29 @@
     });
     stage.addEventListener('click', function(e){
       if(e.target.closest('.open')){ lbOpen(slides.filter(function(m){ return m.type === 'image'; }), slides[cur].src); }
+    });
+  }
+
+  /* A project's 3D models (cad-viewer.js). Nothing is fetched until the button is pressed. */
+  function view3d(models, title){
+    var host = document.getElementById('view3d'), pick = document.getElementById('mlist'), open = document.getElementById('open3d');
+    function named(m){ return { src: m.src, title: m.label || title, up: m.up }; }
+    open.addEventListener('click', function(){
+      open.disabled = true; open.textContent = 'Opening';
+      import('./cad-viewer.js').then(function(v){
+        var viewer = v.mount(host, named(models[0]));
+        if(models.length < 2){ return; }
+        models.forEach(function(m, k){
+          var b = document.createElement('button');
+          b.type = 'button'; b.textContent = m.label || 'Model ' + (k + 1);
+          b.setAttribute('aria-pressed', String(k === 0));
+          b.addEventListener('click', function(){
+            Array.prototype.forEach.call(pick.children, function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+            viewer.load(named(m));
+          });
+          pick.appendChild(b);
+        });
+      }).catch(function(){ open.disabled = false; open.textContent = 'Could not open it. Try again'; });
     });
   }
 

@@ -204,7 +204,7 @@
       if(!alive()){ return; }
       P.ask('/panel/chat').then(function(r){
         if(!alive()){ return; }
-        if(r.status !== 200){ P.say('The chat could not be read just now.', true); return; }
+        if(r.status !== 200){ P.say('The chat could not be read just now.', true); timer = setTimeout(look, 6000); return; }
         if(r.body.most_photo){ most = r.body.most_photo; }
         seg.hidden = !r.body.local;
         only.hidden = !!r.body.local;

@@ -12,6 +12,8 @@
     var h = +text.slice(0, 2);
     return (h % 12 || 12) + ':' + text.slice(3) + (h < 12 ? ' AM' : ' PM');
   }
+  /* Each show function below draws only while its own view is open: a press answered after they have moved to another
+     tab used to draw the old view over the new one */
   function load(path, then){
     var mine = ++run;
     return P.ask(path).then(function(r){
@@ -41,8 +43,10 @@
 
   /* ---------- Waiting on you ---------- */
   function showWaiting(){
+    if(view !== 'waiting'){ return; }
     clearTimeout(timer);
     load('/panel/waiting', function(w){
+      P.waiting(w.waiting.length);
       body.textContent = '';
       if(w.paused){ body.appendChild(el('p', 'p-note', 'Paused: nothing is sent or redone until you turn it back on.')); }
       if(!w.waiting.length){
@@ -106,25 +110,30 @@
     var cc = d.where === 'Gmail' ? field(box, 'Cc', d.cc) : null;
     var subject = field(box, 'Subject', d.subject);
     var text = field(box, 'Email', d.body, true);
+    var kept = 'mail:' + d.id + ':';
+    [to, cc, subject, text].forEach(function(i, n){ if(i){ window.Steady.draft(i, kept + n); } });
     var a = el('div', 'p-actions');
     twice(a, 'Send this version', 'Tap again to send', 'main', function(b){
       var args = { id: d.id, mark: d.mark, to: to.value, subject: subject.value, body: text.value };
       if(cc){ args.cc = cc.value; }
       P.press('draft_edit_send', args, b).then(function(r){
-        if(told(r, d.where === 'Outlook' ? 'Sending your version from Outlook. This takes about a minute.' : r.body.said || 'Sent.')){ showWaiting(); }
+        if(told(r, d.where === 'Outlook' ? 'Sending your version from Outlook. This takes about a minute.' : r.body.said || 'Sent.')){ window.Steady.sent(kept + '*'); showWaiting(); }
       }).catch(function(){});
     });
-    P.button(a, 'Cancel', 'quiet', function(){ box.remove(); actions.hidden = false; });
+    P.button(a, 'Cancel', 'quiet', function(){ window.Steady.sent(kept + '*'); box.remove(); actions.hidden = false; });
     box.appendChild(a);
     c.appendChild(box);
     text.focus();
   }
 
   /* ---------- Today ---------- */
-  var day = '', picked = {}, undo = null;
+  var day = '', picked = {}, pickedFor = '', undo = null;
   function showToday(){
+    if(view !== 'today'){ return; }
     load('/panel/today' + (day ? '?day=' + day : ''), function(t){
-      day = t.day;
+      /* today stays "today", so a panel left open overnight moves on to the new day; slots picked for one day are not kept for another */
+      day = t.now_slot >= 0 ? '' : t.day;
+      if(t.day !== pickedFor){ picked = {}; pickedFor = t.day; }
       body.textContent = '';
       body.classList.add('p-day');
       var days = el('div', 'p-chips');
@@ -240,6 +249,7 @@
     input.type = 'text'; input.placeholder = 'Add a to-do'; input.maxLength = 120; input.setAttribute('aria-label', 'Add a to-do');
     var go = el('button', 'p-btn', 'Add');
     go.type = 'submit';
+    window.Steady.draft(input, 'todo');
     add.appendChild(input); add.appendChild(go);
     add.addEventListener('submit', function(e){
       e.preventDefault();
@@ -248,7 +258,7 @@
       if(text.indexOf(',') >= 0){ P.say('One item at a time, with no commas in it.', true); return; }
       P.press('todo_add', { day: t.day, item: text }, go).then(function(r){
         if(r.status === 200 && !r.body.ok){ P.say(r.body.why, true); return; }
-        if(r.status === 200){ P.say(''); showToday(); }
+        if(r.status === 200){ window.Steady.sent('todo'); P.say(''); showToday(); }
       }).catch(function(){});
     });
     c.appendChild(add);
@@ -289,6 +299,7 @@
     return s;
   }
   function showSwitches(){
+    if(view !== 'switches'){ return; }
     load('/panel/switches', function(w){
       body.textContent = '';
       P.paused(w.paused);
