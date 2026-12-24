@@ -637,3 +637,31 @@ a.btn.news-open{display:flex;justify-content:center;text-decoration:none;margin-
   .pg-chat{min-height:calc(100dvh - var(--top) - 80px - var(--bottom))}
   .chat-dock{padding-bottom:calc(12px + var(--bottom))}
 }
+
+/* ---------- touch (Dec 24): what a drag, a tap and the keyboard may do ---------- */
+/* the bars are controls: a drag on them does not scroll the page behind */
+.top,.tabs,.wb-bar{touch-action:none}
+@media (min-width:700px){.tabs{touch-action:pan-y;overscroll-behavior:contain}}
+/* the page stays put behind a sheet; the sheet follows the finger (phone.js dragDown) */
+html.sheet-open{overflow:hidden}
+.scrim{touch-action:none}
+.scrim.closing,.sheet.closing{pointer-events:none}
+.sheet{touch-action:pan-y}
+.dock{overscroll-behavior:contain}
+/* a redraw loads here, out of sight, while the page he is looking at stays (phone.js holdPlace) */
+#view{position:relative}
+#view > .loading-behind{position:absolute;height:0;overflow:hidden;visibility:hidden}
+/* a slot scrolled to stops under the title and the day chips, not behind them */
+.slot{scroll-margin-top:calc(var(--top) + 134px)}
+body.docked .page{padding-bottom:calc(var(--tabs) + var(--bottom) + var(--dock, 340px) + 16px)}
+/* a note with no button lets taps through; over a sheet it shows at the top, clear of the sheet's buttons */
+.toast.show:not(:has(button)){pointer-events:none}
+html.sheet-open .toast{bottom:auto;top:calc(var(--top) + 12px)}
+/* the keyboard is up (phone.js keyboardRoom) */
+html.keyed .sheet{bottom:var(--kb);max-height:calc(var(--vvh) - var(--top) - 8px);padding-bottom:14px}
+html.keyed .dock{bottom:var(--kb);max-height:calc(var(--vvh) - var(--top) - 70px)}
+html.keyed:not(.sheet-open) .toast{bottom:calc(var(--kb) + 12px)}
+/* small controls keep their size and take a tap from a thumb's width around them */
+.switch::before,#view .pu-check::before{content:"";position:absolute;inset:-7px -4px}
+#view .pu-check{position:relative}
+#view .pu-check::before{inset:-11px}
