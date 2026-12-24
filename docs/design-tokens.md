@@ -162,6 +162,30 @@ Layout:
 - The study workbooks: `look.css` in the study kit (data repo) carries the same values with light under
   `[data-theme="light"]`.
 
+## The panel and the phone app: style.css (Dec 25)
+
+`style.css` loads last on `panel.html` and `phone.html` and wins over the other stylesheets. The portfolio does not
+load it. Use these values in a new screen instead of a new color, size or timing.
+
+| Value | What it is for |
+|---|---|
+| `--s1` to `--s7` | Spacing: 4, 8, 12, 16, 24, 32, 48px |
+| `--p-fs-1` to `--p-fs-6` | Panel type in Clean: 12, 13, 14, 16, 22, 32px. The app keeps `--fs-xs` to `--fs-2xl`. Tab names on a phone are 11px, the smallest text allowed |
+| `--p-radius`, `--p-radius-small`, `--round` | Cards; fields and boxes inside a card; buttons, chips and pills |
+| `--p-surface`, `--p-surface-2` | A card; a pressed or raised fill |
+| `--fill`, `--fill-soft` | A quiet button, chip or pill; a box inside a card. Both are mixed from the text color, so they show on any surface |
+| `--control` | The outline of a field, checkbox or switch, 3:1 or better |
+| `--warn`, `--p-bad`, `--p-accent` | Soon; a problem; on, go or good |
+| `--t-fast`, `--t-base`, `--t-slow` | .12s for color and presses; .2s for menus and notes; .3s for sheets and pages |
+| `--ease-out`, `--ease-in`, `--ease-spring` | Arriving; leaving; knobs, checks and the tab pill only |
+
+- Every text color is 4.5:1 or better on the page, on a card and on a raised fill, in all four themes. In light, the
+  problem color is `#b93c0a` and the warning color is `#8a5300`; the portfolio keeps its own.
+- In Clean a card is a filled surface with no outline and no colored stripe. Board keeps its thin lines and stripes.
+- A deadline is red under 6 hours and amber under a day, on Home and in the Now view alike.
+- Motion moves only transform, scale, opacity and clip-path (a meter's fill also changes width). The status dot's
+  ring moves only while the assistant is working or something is wrong. Under reduced motion nothing moves.
+
 ## Print
 
 Under `@media print` the tokens switch to black on white, and the nav, buttons, filters and thumbnails are hidden,

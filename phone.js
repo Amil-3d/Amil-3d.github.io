@@ -9,7 +9,7 @@
      tracker is here too, one tap into Study (Amil, Dec 17). */
 (function(){
   'use strict';
-  var Login = window.AssistantLogin;
+  var Login = window.AssistantLogin, Steady = window.Steady;
   try{ var theme = localStorage.getItem('theme'); if(theme){ document.documentElement.setAttribute('data-theme', theme); } }catch(e){}
 
   /* ---------- small helpers ---------- */
@@ -29,6 +29,7 @@
     back: 'M15 5l-7 7 7 7',
     chev: 'M9 5l7 7-7 7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    heart: 'M12 20.5 4.4 13A4.9 4.9 0 0 1 11.3 6l.7.7.7-.7a4.9 4.9 0 0 1 6.9 7z',   /* pinned */
     homelab: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01',
     money: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6',
     cards: 'M8 3h12v14H8zM4 7v14h12',
@@ -47,9 +48,12 @@
     net: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 8v4M12 12l-6 4M12 12l6 4',   /* Tailscale devices */
     dots: 'M5 12h.01M12 12h.01M19 12h.01',   /* a row's ⋯ menu */
     plus: 'M12 5v14M5 12h14',
+    files: 'M3 6h6l2 2h10v11H3z',
+    gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',   /* settings: two sliders */
     up: 'M12 19V6M6 11.5l6-6 6 6',   /* send, in the chat */
     down: 'M12 5v13M6 12.5l6 6 6-6',
-    copy: 'M9 9h11v11H9zM5 15H4V4h11v1'
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    bell: 'M6 17v-7a6 6 0 0 1 12 0v7l2 2H4zM10 22h4'
   };
   function icon(name, cls){
     var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -69,11 +73,13 @@
   }
   /* A button that wants a second tap within 4 seconds before it does what cannot be taken back */
   function twice(parent, text, again, cls, onSure){
-    var armed = 0, b = button(parent, text, cls, function(){
+    var armed = 0, finger = false, b = button(parent, text, cls, function(){
+      if(finger && Date.now() - armed < 400){ return; }   /* one shaky double tap is not a yes; a hold (motion.js) presses it itself */
       if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; b.classList.remove('armed'); onSure(b); return; }
       armed = Date.now(); b.textContent = again; b.classList.add('armed');
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; b.classList.remove('armed'); } }, 4100);
     });
+    b.addEventListener('click', function(e){ finger = e.isTrusted; }, true);
     b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
     return b;
   }
@@ -120,11 +126,13 @@
     return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) : (iso || '');
   }
   function monthName(ym){ return new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleString('en-US', { month: 'long' }); }
+  /* true when the phone asks for less motion */
+  function still(){ return !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
   /* ---------- the toast: one line above the tabs ---------- */
   var toastTimer = null;
-  function toast(text, bad, action){
+  function toast(text, bad, action, ms){
     var t = $('toast');
     clearTimeout(toastTimer);
     t.textContent = '';
@@ -137,14 +145,38 @@
       t.appendChild(b);
     }
     t.className = 'toast show' + (bad ? ' bad' : '');
-    toastTimer = setTimeout(function(){ t.className = 'toast' + (bad ? ' bad' : ''); }, action ? 7000 : bad ? 5000 : 2600);
+    toastTimer = setTimeout(function(){ t.className = 'toast' + (bad ? ' bad' : ''); }, ms || (action ? 7000 : bad ? 5000 : 2600));
   }
 
-  /* ---------- the sheet: slides up over the page ---------- */
+  /* Keeps a drag that starts on a panel over the page (a sheet, the dim area behind it, the tracker's picker) from
+     scrolling the page underneath. iOS hands the drag to the page whenever the panel itself has nowhere to scroll. */
+  function roomIn(from, stop, dx, dy){
+    for(var n = from; n && n.nodeType === 1; n = n.parentElement){
+      var cs = getComputedStyle(n), sideways = Math.abs(dx) > Math.abs(dy);
+      if(sideways && /auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1){ return true; }
+      if(!sideways && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 &&
+         (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)){ return true; }
+      if(n === stop){ break; }
+    }
+    return false;
+  }
+  function fence(box){
+    var at = null;
+    box.addEventListener('touchstart', function(e){ at = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    box.addEventListener('touchmove', function(e){
+      if(!at || !e.cancelable || e.target.type === 'range'){ return; }
+      var dx = e.touches[0].clientX - at.x, dy = e.touches[0].clientY - at.y;
+      if(Math.abs(dx) + Math.abs(dy) > 4 && !roomIn(e.target, box, dx, dy)){ e.preventDefault(); }
+    }, { passive: false });
+  }
+
+  /* ---------- the sheet: slides up over the page ----------
+     The page behind it stays put. Drag it down by its handle, or from anywhere once it is at its top, to close it; a
+     short or slow drag springs back. Once something is typed in it, only its own buttons close it. */
   var sheetOpen = null;
   function sheet(build){
     closeSheet();
-    var scrim = el('div', 'scrim'), s = el('div', 'sheet');
+    var scrim = el('div', 'scrim'), s = el('div', 'sheet'), typed = false, born = Date.now();
     s.setAttribute('role', 'dialog');
     s.setAttribute('aria-modal', 'true');
     s.appendChild(el('div', 'grab'));
@@ -154,37 +186,98 @@
     var me = { close: function(){
       if(sheetOpen !== me){ return; }
       sheetOpen = null;
+      document.documentElement.classList.remove('sheet-open');
+      s.style.transition = s.style.transform = scrim.style.transition = scrim.style.opacity = '';
+      scrim.classList.add('closing'); s.classList.add('closing');   /* on its way out it takes no more taps */
       scrim.classList.remove('open'); s.classList.remove('open');
-      setTimeout(function(){ scrim.remove(); s.remove(); }, 280);
+      setTimeout(function(){ scrim.remove(); s.remove(); }, 340);   /* after the slide: --t-slow in style.css */
       if(me.onClose){ me.onClose(); }
     } };
     sheetOpen = me;
-    scrim.addEventListener('click', me.close);
+    document.documentElement.classList.add('sheet-open');
+    function dismiss(){
+      if(typed){ toast('Not saved yet. Use the buttons at the bottom to save or cancel.', true); return false; }
+      me.close(); return true;
+    }
+    s.addEventListener('input', function(){ typed = true; });
+    /* the second tap of a double tap on the row that opened it is not a tap on the sheet or outside it */
+    [scrim, s].forEach(function(n){
+      n.addEventListener('click', function(e){ if(e.isTrusted && Date.now() - born < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
+    });
+    scrim.addEventListener('click', function(){ if(Date.now() - born >= 350){ dismiss(); } });
+    fence(scrim); fence(s);
+    dragDown(s, scrim, function(){ return typed; }, dismiss);
     build(body, me);
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ scrim.classList.add('open'); s.classList.add('open'); }); });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      if(sheetOpen === me){ scrim.classList.add('open'); s.classList.add('open'); }
+    }); });
     return me;
+  }
+  function dragDown(s, scrim, stiff, dismiss){
+    var d = null;
+    s.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1){ back(); return; }
+      var t = e.touches[0], handle = t.clientY - s.getBoundingClientRect().top < 36;
+      d = { x: t.clientX, y: t.clientY, handle: handle, on: false, by: 0, trail: [] };
+      /* in a text box a drag moves the cursor or its text */
+      if(!handle && e.target.closest('input,textarea,select')){ d = null; }
+    }, { passive: true });
+    s.addEventListener('touchmove', function(e){
+      if(!d){ return; }
+      var t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+      if(!d.on){
+        if(Math.abs(dx) + Math.abs(dy) <= 4){ return; }
+        if(!e.cancelable || dy <= Math.abs(dx) || (!d.handle && roomIn(e.target, s, dx, dy))){ d = null; return; }
+        d.on = true;
+        s.style.transition = scrim.style.transition = 'none';
+      }
+      if(e.cancelable){ e.preventDefault(); }
+      d.by = Math.max(0, dy) * (stiff() ? 0.25 : 1);
+      d.trail.push([Date.now(), t.clientY]);
+      if(d.trail.length > 6){ d.trail.shift(); }
+      s.style.transform = 'translateY(' + d.by + 'px)';
+      scrim.style.opacity = String(Math.max(0, 1 - d.by / s.offsetHeight));
+    }, { passive: false });
+    function back(){
+      if(d && d.on){ s.style.transition = s.style.transform = scrim.style.transition = scrim.style.opacity = ''; }
+      d = null;
+    }
+    s.addEventListener('touchend', function(){
+      if(!d || !d.on){ d = null; return; }
+      var a = d.trail[0], z = d.trail[d.trail.length - 1], still = Date.now() - z[0] > 100;
+      var speed = still ? 0 : (z[1] - a[1]) / Math.max(1, z[0] - a[0]);   /* pixels a millisecond, downward */
+      var away = d.by > s.offsetHeight * 0.4 || (speed > 0.5 && d.by > 20);
+      if(stiff() ? z[1] - d.y > 60 : away){ if(!dismiss()){ back(); } d = null; return; }
+      back();
+    });
+    s.addEventListener('touchcancel', back);
   }
   function closeSheet(){ if(sheetOpen){ sheetOpen.close(); } }
 
   /* ---------- talking to the bot ---------- */
+  /* Bad signal is handled in steady.js: a read is tried again by itself, a press goes again under the same id so it is
+     never done twice, and the bar under the title says what is wrong. */
+  var failedRead = false;   /* a read on the open page failed: draw it again when the bot is back */
   function ask(path, options){
-    return Login.call(path, options).then(function(r){
-      if(r.status === 401){ signedOut('Your login ran out. Enter the password again.'); throw new Error('signed out'); }
-      if(r.status === 503 && r.body && r.body.error === 'try_again'){ toast('The bot is starting up. Try again in a moment.', true); }
-      return r;
-    });
+    return Steady.get(path, options).then(entry, function(e){ failedRead = true; throw e; });
+  }
+  function entry(r){
+    if(r.status === 401){ signedOut('Your login ran out. Sign in again' + (Steady.kept() ? '; what you were typing is kept.' : '.')); throw new Error('signed out'); }
+    if(r.status === 503 && r.body && r.body.error === 'try_again'){ failedRead = true; }
+    return r;
   }
   /* Every button. The bot writes the press to the panel's log before it answers. */
   function press(name, args, btn){
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
-    return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
+    function free(){ if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } } }
+    return Steady.press(name, args).then(entry).then(function(r){
+      free();
       if(r.status === 429){ toast('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ toast('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
-      if(e.message !== 'signed out'){ toast('The bot did not answer. Try again in a minute.', true); }
+      free();
+      if(e.message !== 'signed out'){ toast(e.message, true, null, 9000); }
       throw e;
     });
   }
@@ -198,31 +291,82 @@
   function failed(parent, e){
     if(e && e.message === 'signed out'){ return; }
     parent.textContent = '';
-    parent.appendChild(el('p', 'empty center', 'The bot did not answer. Tap the tab to try again.'));
+    failBlock(parent, Steady.state === 'offline' ? 'No signal. This loads by itself when you are back.' : 'The bot did not answer. This loads by itself when it does.');
+  }
+  /* What could not be loaded, and a button, so he never has to guess what to tap */
+  function failBlock(parent, text){
+    var box = add(parent, el('div', 'steady-fail')).lastChild;
+    box.appendChild(el('p', 'note', text));
+    button(box, 'Try again', '', function(){ Steady.retry(); render(); });
   }
 
   /* ---------- the router ---------- */
   /* Four tabs and More (Dec 15; Dec 17: "fold the notes into the productivity and make money a tab"). Productivity
      holds Study, Notes, scratch paper and Internships; Money is its own tab and still a row on Home. Mail, a new idea
      and the switches are one tap into More, with the switch for scratch paper's periodic table. Chat (Dec 17) is one tap
-     into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting. */
+     into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting.
+     Dec 24: the More tab slides up over the page he is on (moreSheet), so every page is two taps from any other. */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['homelab', 'Homelab'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
-  var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chat) */   /* pages that fill the space between the bars themselves */
-  var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
+  var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chats) */   /* pages that fill the space between the bars themselves */
+  var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
     if(location.hash.slice(1) === name){ render(); } else { location.hash = name; }
   }
+  /* Back goes to the page he came from, at the height he left it, not always to the page above. Each history entry
+     holds its number (at) and the page before it (from), so a swipe back and the Back button do the same thing. */
+  var heights = {};
+  try{ history.scrollRestoration = 'manual'; }catch(e){}
+  function place(name){
+    var s = history.state, back = false;
+    if(s && s.at){ back = s.at !== state.at && heights[s.at] != null; state.at = s.at; }
+    else{
+      state.at++;
+      try{ history.replaceState({ at: state.at, from: state.route && state.route !== name ? state.route : '' }, ''); }catch(e){}
+      Object.keys(heights).forEach(function(k){ if(+k >= state.at){ delete heights[k]; } });   /* the way forward is gone */
+    }
+    return back ? heights[state.at] : 0;
+  }
+  /* The chat, ready to type. iOS opens the keyboard only inside the tap itself, so this draws the page at once
+     instead of waiting for the address to change. */
+  function writeNow(){
+    state.typeNow = true;
+    history.pushState(null, '', '#chat');
+    render();
+    edgesSoon();
+  }
+  function goBack(){
+    var s = history.state;
+    if(s && s.from && PAGES[s.from]){ history.back(); } else { go(PAGES[state.route].back || 'home'); }
+  }
+  /* The page fills in as the bot answers, so wait until it is tall enough; a touch means he moved on. */
+  function returnTo(y, alive){
+    var until = Date.now() + 3000;
+    function stop(){ until = 0; }
+    window.addEventListener('touchstart', stop, { once: true, passive: true });
+    window.addEventListener('wheel', stop, { once: true, passive: true });
+    (function look(){
+      if(!alive() || !until){ return; }
+      if(document.documentElement.scrollHeight - window.innerHeight >= y || Date.now() > until){ window.scrollTo(0, y); return; }
+      setTimeout(look, 50);
+    })();
+  }
   function render(){
     var name = location.hash.slice(1);
-    if(!PAGES[name]){ name = 'home'; try{ history.replaceState(null, '', '#home'); }catch(e){} }
+    if(name === 'apps'){ name = 'homelab'; try{ history.replaceState(history.state, '', '#homelab'); }catch(e){} }   /* its old address */
+    if(!PAGES[name]){ name = 'home'; try{ history.replaceState(history.state, '', '#home'); }catch(e){} }
+    if(state.route && state.route !== name){ heights[state.at] = window.pageYOffset; }
+    var y = place(name), here = state.route === name ? window.pageYOffset : 0;
+    if(state.toTop || FILL[name] || SNUG[name]){ y = 0; } else if(here > 8){ y = here; }   /* a redraw after a press keeps his place */
     if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }
+    dropOld();
     closeSheet();
     closeDock();
     toast('');
+    failedRead = false;
     var p = PAGES[name], mine = ++state.run;
     var moved = state.route !== name;   /* a new tab, not a redraw after a press */
     state.route = name;
@@ -230,27 +374,47 @@
     document.body.classList.toggle('scratch-open', name === 'scratch');
     $('title').textContent = typeof p.title === 'function' ? p.title() : p.title;
     $('back').hidden = !p.back;
-    $('back').onclick = function(){ go(p.back); };
+    $('back').onclick = goBack;
     Array.prototype.forEach.call($('tabs').children, function(t){
       if(t.dataset.id === p.tab){ t.setAttribute('aria-current', 'page'); } else { t.removeAttribute('aria-current'); }
     });
     var view = $('view');
-    view.textContent = '';
+    /* a redraw of the page he is on (a slot filled, a switch flipped) keeps his place: see holdPlace */
+    var old = !moved && !state.toTop && name !== 'home' && window.scrollY > 0 ? view.firstElementChild : null;
+    state.toTop = false;
+    if(!old){ view.textContent = ''; }
     view.className = 'page' + (FILL[name] ? ' full' : '') + (SNUG[name] ? ' snug' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
     var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     if(moved && window.Motion){ window.Motion.arrive(root); }   /* skeleton handoff: cards rise in as they load (motion.css) */
-    window.scrollTo(0, 0);
-    p.render(root, function alive(){ return mine === state.run && root.isConnected; });
+    if(old){ holdPlace(old, root); } else { window.scrollTo(0, 0); }
+    function alive(){ return mine === state.run && root.isConnected; }
+    p.render(root, alive);
+    if(y && !old){ returnTo(y, alive); }   /* when the old page is held, his place never moved */
   }
+  /* The page as it was stays on screen, not tappable, until the new one has its numbers. Emptying it first made the
+     page too short to stay scrolled, so every press on a long page threw him back to the top. */
+  var dropOld = function(){};
+  function holdPlace(old, root){
+    var timer = 0, since = Date.now();
+    old.inert = true;
+    root.style.left = old.offsetLeft + 'px'; root.style.width = old.offsetWidth + 'px';   /* laid out at its real width, so a row of chips can scroll to its place */
+    root.classList.add('loading-behind');
+    dropOld = function(){ clearTimeout(timer); dropOld = function(){}; old.remove(); root.classList.remove('loading-behind'); root.style.left = root.style.width = ''; };
+    (function look(){
+      if((root.children.length && !root.querySelector('.skeleton')) || Date.now() - since > 8000){ dropOld(); return; }
+      timer = setTimeout(look, 40);
+    })();
+  }
+  function renderTop(){ state.toTop = true; render(); }
   window.addEventListener('hashchange', render);
 
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css',
-                   'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
-                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone.js', 'motion.js'];
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+                   'look.js', 'assistant-login.js', 'steady.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -271,8 +435,15 @@
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
+    if(document.querySelector('.wb-full') || Steady.typing($('view')) || dock){ return; }   /* a workbook, half a sentence or picked slots */
     if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships)$/.test(state.route)){ return; }
-    loadHome().then(function(ok){ if(ok){ render(); } });
+    loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
+  });
+  /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something.
+     A chat asks again by itself. */
+  window.addEventListener('steady:back', function(){
+    if($('app').hidden || !failedRead || SNUG[state.route] || sheetOpen || dock || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ return; }
+    render();
   });
 
   function setBadge(id, n){
@@ -290,40 +461,96 @@
 
   /* =====================================================================
      Home: the day at a glance, on one screen (Amil, Dec 17: "make the home tab all fit on the phone screen with no
-     scrolling needed to get any info"). Each part is one short card that opens its own page: the next thing due
-     (the full Now view), the newsletter's headlines turning in a box (the reading page), the tracker now and the
-     to-dos (Day), then tiles for money, drafts waiting, internships and the assistant. fit() takes to-do rows and
-     tiles off the bottom until nothing scrolls, so a smaller phone still sees every part.
+     scrolling needed to get any info"). Top to bottom (Dec 24): what needs him, the next thing due, the newsletter's
+     headlines, the tracker now with its Fill button, the to-dos, three tiles (money, internships, the workbook to go on
+     with) and, right over the tabs where his thumb is, a bar for the chat, his drafts and a new idea. What the
+     assistant is doing sits beside the date in the title bar and opens the full Now view. fit() takes to-do rows, then
+     the tiles, then the headlines off until nothing scrolls, so a smaller phone still sees every other part.
      ===================================================================== */
   var newsState = { items: [], at: 0, day: '' };
-  page('home', 'Assistant', 'home', function(root, alive){
-    if(state.paused){
-      var p = tapCard(root, function(){ go('switches'); }, 'alert');
-      add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, emails or check-ins. Tap to turn it back on.'));
-    }
+  function dateTitle(){ return new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  page('home', dateTitle, 'home', function(root, alive){
+    var needBox = add(root, el('div', 'hm-need')).lastChild;
+    needBox.setAttribute('role', 'group'); needBox.setAttribute('aria-label', 'Needs you');
+    var needSays = add(needBox, el('p', 'meta', 'Checking what needs you…')).lastChild, needAsked = 3;
     var dueBox = add(root, el('div', 'hm-due')).lastChild, newsBox = add(root, el('div', 'hm-news')).lastChild;
     var dayBox = add(root, el('div', 'stack hm-day')).lastChild, tiles = add(root, el('div', 'hm-tiles')).lastChild;
-    skeleton(dayBox);
-    var today = null, todoMost = 5, timers = [], adding = null;   /* adding: the Home to-do box while it is open */
-    state.leave = function(){ timers.forEach(function(t){ clearInterval(t); }); };
+    /* each part holds its place until its answer comes, so nothing jumps under his thumb */
+    skeleton(dueBox); skeleton(newsBox); skeleton(dayBox, 2);
+    var waitingTiles = skeleton(tiles, 3);
+    var bar = add(root, el('div', 'hm-bar')).lastChild, mailCount = null;
+    (function(){
+      var say = el('button', 'hm-say'), mail = el('button', 'hm-round'), idea = el('button', 'hm-round');
+      say.type = mail.type = idea.type = 'button';
+      add(say, icon('chat'), el('span', '', 'Message Claude'));
+      say.addEventListener('click', writeNow);
+      mail.setAttribute('aria-label', 'Mail'); mail.appendChild(icon('mail'));
+      mail.addEventListener('click', function(){ go('mail'); });
+      idea.setAttribute('aria-label', 'New idea'); idea.appendChild(icon('idea'));
+      idea.addEventListener('click', function(){ go('idea'); });
+      add(bar, say, mail, idea);
+      mailCount = function(n){
+        if(n){ add(mail, el('span', 'badge', n > 9 ? '9+' : String(n))).lastChild.setAttribute('aria-hidden', 'true'); }
+        mail.setAttribute('aria-label', n ? 'Mail, ' + n + ' waiting' : 'Mail');
+      };
+    })();
+    /* what the assistant is doing, beside the date, only on this page */
+    var live = el('button', 'hm-live');
+    live.type = 'button'; live.hidden = true;
+    live.addEventListener('click', function(){ go('now'); });
+    document.querySelector('.top').insertBefore(live, $('reload'));
+
+    /* ---------- what needs him: one tap to each thing, nothing when all is done ---------- */
+    function need(order, text, onTap, tone){
+      var old = needBox.querySelector('[data-order="' + order + '"]');
+      if(old){ old.remove(); }
+      if(text){
+        var b = el('button', 'hm-chip' + (tone ? ' ' + tone : ''), text);
+        b.type = 'button'; b.dataset.order = order;
+        b.addEventListener('click', onTap);
+        needBox.insertBefore(b, Array.prototype.filter.call(needBox.querySelectorAll('.hm-chip'), function(x){ return +x.dataset.order > order; })[0] || needSays);
+      }
+      saysNow();
+    }
+    var needMissed = false;
+    function needDone(ok){ needAsked--; if(!ok){ needMissed = true; } saysNow(); }
+    function saysNow(){
+      needSays.hidden = !!needBox.querySelector('.hm-chip');
+      needSays.textContent = needAsked > 0 ? 'Checking what needs you…' : needMissed ? 'Some of this could not be read just now.' : 'Nothing needs you right now.';
+    }
+    if(state.paused){ need(0, 'Paused', function(){ go('switches'); }, 'bad'); }
+    var today = null, todoMost = 5, timers = [], adding = null, filling = false;   /* adding: the Home to-do box while it is open */
+    state.leave = function(){
+      timers.forEach(function(t){ clearInterval(t); });
+      live.remove();
+      if(filling){ dayState.picked = {}; }   /* a slot picked here is not still picked on Day */
+    };
     function every(f, ms){ var t = setInterval(function(){ if(!alive()){ clearInterval(t); return; } f(); }, ms); timers.push(t); }
 
-    /* fit: fewer to-dos first (down to 2), then the last tiles, then one more to-do. Only on a narrow screen. */
+    /* fit: fewer to-dos first (down to 2), then the tiles, the headlines, and the last to-dos. */
     function over(){ return document.documentElement.scrollHeight > window.innerHeight + 1; }
     function fit(){
-      if(!alive() || window.innerWidth >= 600){ return; }
-      tiles.querySelectorAll('.hm-tile').forEach(function(t){ t.hidden = false; });
-      var rows = today && !adding;   /* while he types a to-do, only tiles go, never the box he is typing in */
+      if(!alive() || document.body.classList.contains('docked')){ return; }
+      tiles.hidden = newsBox.hidden = false;
+      var rows = today && !adding;   /* while he types a to-do, only the other parts go, never the box he is typing in */
       if(rows && todoMost < 5){ drawTodos(5); }   /* start from the most each time, then take off what does not fit */
       while(over() && rows && todoMost > 2 && drawTodos(todoMost - 1)){}
-      var shown = Array.prototype.slice.call(tiles.querySelectorAll('.hm-tile'));
-      while(over() && shown.length > 2){ shown.pop().hidden = true; }
+      if(over()){ tiles.hidden = true; }
+      if(over()){ newsBox.hidden = true; }
       while(over() && rows && todoMost > 1 && drawTodos(todoMost - 1)){}
     }
+    function refit(){ requestAnimationFrame(fit); }
+    window.addEventListener('resize', refit);
+    var signal = document.querySelector('.steady-bar'), barMoved = new MutationObserver(refit);   /* the No signal bar takes a row */
+    if(signal){ barMoved.observe(signal, { attributes: true, attributeFilter: ['hidden'] }); }
+    var left = state.leave;
+    state.leave = function(){ window.removeEventListener('resize', refit); barMoved.disconnect(); left(); };
 
     /* ---------- the next thing due, from the Now view's own numbers ---------- */
     ask('/panel/pulse').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
+      if(!alive()){ return; }
+      dueBox.textContent = '';
+      if(r.status !== 200){ fit(); return; }
       var d = r.body, skew = Date.parse(d.now) - Date.now(), now = function(){ return new Date(Date.now() + (isNaN(skew) ? 0 : skew)); };
       var items = (d.deadlines && Array.isArray(d.deadlines.items) ? d.deadlines.items : []).filter(function(x){ return !x.done && new Date(x.due) > now(); });
       var tests = (Array.isArray(d.tests) ? d.tests : []).map(function(t){ return { title: t.class + ' ' + t.title, due: t.date + 'T' + (t.time || '00:00') + ':00', course: t.final ? 'Final' : 'Test' }; })
@@ -331,8 +558,10 @@
       var next = items.concat(tests).sort(function(a, b){ return new Date(a.due) - new Date(b.due); })[0];
       var doing = d.doing || {}, busy = (doing.jobs || []).some(function(j){ return j.status === 'running'; }) || (doing.long_jobs || []).length > 0;
       var hb = doing.heartbeat || {};
-      tile(3, 'Assistant', doing.paused ? 'Paused' : busy ? 'Working' : 'Idle',
-        hb.snoozed_until ? 'Check-ins snoozed' : items.length ? plural(items.length, 'deadline') + ' ahead' : 'Watching', function(){ go('now'); });
+      live.hidden = !!doing.paused;   /* the bar already says Paused */
+      live.textContent = '';
+      add(live, el('i', busy ? 'on' : ''), el('span', '', busy ? 'Working' : hb.snoozed_until ? 'Snoozed' : 'Idle'));
+      live.setAttribute('aria-label', 'The assistant is ' + (busy ? 'working' : hb.snoozed_until ? 'snoozed' : 'idle') + '. Open Now.');
       if(next){
         var b = tapCard(dueBox, function(){ go('now'); }), line = add(b, el('div', 'hm-due-line')).lastChild;
         var count = el('b', 'hm-count'), what = add(el('div', 'hm-due-what'), el('p', 'label', 'Next due'), el('div', 'hm-due-title', next.title), el('p', 'meta', next.course + ' · ' + dueText(new Date(next.due))));
@@ -340,12 +569,14 @@
         var paint = function(){
           var ms = new Date(next.due) - now(), h = Math.floor(ms / 3600000), m = Math.max(0, Math.floor(ms / 60000) % 60);
           count.textContent = ms <= 0 ? 'Now' : h >= 48 ? Math.round(h / 24) + 'd' : h ? h + 'h ' + m + 'm' : m + 'm';
-          count.className = 'hm-count' + (ms < 3 * 3600000 ? ' bad' : ms < 24 * 3600000 ? ' warn' : '');
+          count.className = 'hm-count' + (ms < 6 * 3600000 ? ' bad' : ms < 24 * 3600000 ? ' warn' : '');
         };
         paint(); every(paint, 30000);
+      } else {
+        add(tapCard(dueBox, function(){ go('now'); }), el('p', 'label', 'Next due'), el('div', 'hm-due-title', 'Nothing coming up'));
       }
       fit();
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ dueBox.textContent = ''; fit(); } });
     function dueText(at){
       var t = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), n = new Date();
       var days = Math.round((new Date(at.toDateString()) - new Date(n.toDateString())) / 86400000);
@@ -354,7 +585,9 @@
 
     /* ---------- the newsletter: headlines turning in a box; a tap opens the reading page ---------- */
     ask('/panel/newsletter').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      if(!alive()){ return; }
+      newsBox.textContent = '';
+      if(r.status !== 200 || !r.body.on){ fit(); return; }
       if(!(r.body.items || []).length){
         /* Amil, Dec 17: "where is the news thing?" Until the first morning report brings headlines, the box still
            shows, so he knows where they will be. */
@@ -376,9 +609,9 @@
       strip.addEventListener('scroll', function(){ mark(Math.max(0, Math.min(newsState.items.length - 1, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))))); });
       strip.addEventListener('touchstart', function(){ touched = true; }, { passive: true });
       mark(0);
-      if(newsState.items.length > 1){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
+      if(newsState.items.length > 1 && !still()){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
       fit();
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ newsBox.textContent = ''; fit(); } });
 
     /* ---------- the tracker now and the to-dos ---------- */
     function drawTodos(most){
@@ -386,12 +619,20 @@
       dayBox.textContent = '';
       var t = today;
       if(t.can_fill && Array.isArray(t.slots) && t.now_slot >= 0 && t.slots[t.now_slot]){
-        var s = t.slots[t.now_slot], next = t.slots[t.now_slot + 1];
-        var b = tapCard(dayBox, function(){ go('day'); }, 'hm-slim'), line = add(b, el('div', 'row')).lastChild;
-        add(line, add(el('div'), el('p', 'label', 'Tracker now · ' + s.time + (next ? ' · next ' + next.time : '')),
-          el('div', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty')));
-        var empty = t.slots.slice(0, t.now_slot).filter(function(x){ return !x.value; }).length;
-        if(empty){ add(line, el('span', 'pill bad', plural(empty, 'gap'))); }
+        var s = t.slots[t.now_slot];
+        /* the row opens Day; Fill docks the same picker as Day for this half hour, without leaving Home */
+        var box = add(dayBox, el('section', 'card hm-slim')).lastChild, b = el('button', 'hm-track'), f = el('button', 'btn hm-fill' + (s.value ? '' : ' main'), s.value ? 'Change' : 'Fill');
+        b.type = f.type = 'button';
+        add(b, el('span', 'label', 'Tracker · ' + s.time),
+          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty'));
+        b.addEventListener('click', function(){ go('day'); });
+        f.setAttribute('aria-label', (s.value ? 'Change ' : 'Fill ') + s.time + ' in the tracker');
+        f.addEventListener('click', function(){
+          filling = true;
+          dayState.picked = {}; dayState.picked[t.now_slot] = true;
+          picker(t);
+        });
+        add(box, b, f);
       }
       if(Array.isArray(t.todos)){
         var open = t.todos.filter(function(i){ return i.open; });
@@ -407,7 +648,7 @@
         if(adding){ addBox(c, t); }
         if(!open.length && !adding){ c.appendChild(el('p', 'empty', t.todos.length ? 'All done.' : 'Nothing on the list.')); }
         var list = add(c, el('ul', 'list')).lastChild;
-        open.slice(0, most).forEach(function(item){ todoRow(list, t, item, function(){ go('home'); }); });
+        open.slice(0, most).forEach(function(item){ todoRow(list, t, item, refresh); });
       }
       return true;
     }
@@ -423,7 +664,8 @@
     function addBox(c, t){
       var form = add(c, el('form', 'inline-add hm-add')).lastChild, input = el('input', 'input'), btn = el('button', 'btn main', 'Add');
       input.type = 'text'; input.placeholder = 'New to-do for today'; input.maxLength = 120; input.enterKeyHint = 'done';
-      input.setAttribute('aria-label', 'New to-do for today'); input.value = adding.text;
+      input.setAttribute('aria-label', 'New to-do for today');
+      Steady.draft(input, 'todo'); adding.text = input.value;
       input.addEventListener('input', function(){ if(adding){ adding.text = input.value; } });
       input.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ openAdd(false); } });
       btn.type = 'submit';
@@ -435,59 +677,77 @@
         if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
         press('todo_add', { day: t.day, item: text }, btn).then(function(r){
           if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
+          if(r.status === 200){ Steady.sent('todo'); }
           if(r.status !== 200 || !alive()){ return; }
           adding = null;
-          return ask('/panel/today').then(function(r2){
-            if(!alive() || r2.status !== 200){ return; }
-            today = r2.body; drawTodos(5); fit();
-          });
+          return refresh();
         }).catch(function(){});
       });
     }
-    ask('/panel/today').then(function(r){
-      if(!alive()){ return; }
-      dayBox.textContent = '';
-      if(r.status !== 200){ return; }
-      today = r.body;
-      drawTodos(5);
-      fit();
-    }).catch(function(e){ if(alive()){ failed(dayBox, e); } });
+    /* only the tracker and to-dos are read again after a tap here, so the rest of Home stays still */
+    function refresh(){
+      return ask('/panel/today').then(function(r){
+        if(!alive()){ return; }
+        if(r.status !== 200){ if(!today){ dayBox.textContent = ''; } return; }
+        today = r.body;
+        drawTodos(5);
+        fit();
+        if(!Array.isArray(today.slots)){ return; }
+        var gaps = today.can_fill ? today.slots.slice(0, Math.max(0, today.now_slot)).filter(function(x){ return !x.value; }).length : 0;
+        need(2, gaps ? plural(gaps, 'tracker gap') : '', function(){ go('day'); });
+        return true;
+      });
+    }
+    refresh().then(needDone, function(e){ if(alive()){ failed(dayBox, e); needDone(false); } });
 
     /* ---------- tiles, in a fixed order whatever answers first ---------- */
     function tile(order, label, big, sub, onTap, tone){
+      waitingTiles[order].remove();
+      if(!label){ fit(); return; }
       var b = el('button', 'hm-tile' + (tone ? ' ' + tone : ''));
       b.type = 'button'; b.dataset.order = order;
       b.addEventListener('click', onTap);
       add(b, el('span', 'label', label), el('b', '', big), el('small', '', sub || ''));
-      var after = Array.prototype.filter.call(tiles.children, function(x){ return +x.dataset.order > order; })[0];
-      tiles.insertBefore(b, after || null);
+      /* after the lower ones that are already there, before the higher ones and the places still waiting */
+      var before = Array.prototype.filter.call(tiles.children, function(x){ return x.dataset.order ? +x.dataset.order > order : waitingTiles.indexOf(x) > order; })[0];
+      tiles.insertBefore(b, before || null);
       fit();
-      return b;
     }
     ask('/panel/budget').then(function(r){
-      if(!alive() || !moneyOn(r)){ return; }
+      if(!alive()){ return; }
+      if(!moneyOn(r)){ tile(0); return; }
       var d = r.body;
-      tile(0, 'Money · left now', d.now ? money(d.now.cents) : '–', d.total ? money(d.spent, true) + ' of ' + money(d.total, true) + ' spent' : money(d.spent, true) + ' spent',
+      tile(0, 'Money left', d.now ? money(d.now.cents, Math.abs(d.now.cents) >= 100000) : '–', money(d.spent, true) + (d.total ? ' of ' + money(d.total, true) : ' spent'),
         function(){ go('money'); }, d.now && d.now.cents < 0 ? 'bad' : '');
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ tile(0); } });
     ask('/panel/waiting').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
-      var n = r.body.waiting.length;
-      setBadge('more', n);
-      if(n){ tile(1, 'Mail', String(n), n === 1 ? 'Draft waiting on your yes' : 'Drafts waiting on your yes', function(){ go('mail'); }, 'warn'); }
-    }).catch(function(){});
+      if(!alive()){ return; }
+      if(r.status === 200){
+        var n = r.body.waiting.length;
+        setBadge('more', n); mailCount(n);
+        need(1, n ? plural(n, 'draft') : '', function(){ go('mail'); }, 'warn');
+      }
+      needDone(r.status === 200);
+    }).catch(function(){ if(alive()){ needDone(false); } });
     ask('/panel/internships').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      if(!alive()){ return; }
+      needDone(r.status === 200);
+      if(r.status !== 200 || !r.body.on){ tile(1); return; }
       var d = r.body, due = (d.due || []).length;
+      need(3, due ? plural(due, 'follow-up') : '', function(){ go('internships'); }, 'warn');
       var targets = (d.rows || []).filter(function(x){ return x.tier === 'Target' && x.status === 'Not started' && x.open !== 'closed'; }).length;
-      tile(2, 'Internships', d.count + ' / ' + d.goal, due ? plural(due, 'follow-up') + ' due' : plural(targets, 'target') + ' to apply to',
-        function(){ go('internships'); }, due ? 'warn' : '');
-    }).catch(function(){});
+      tile(1, 'Internships', d.count + ' / ' + d.goal, targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+    }).catch(function(){ if(alive()){ tile(1); needDone(false); } });
+    /* the workbook to go on with: his newest pin, or the last one he opened and has not finished */
     ask('/panel/study').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
-      var pins = pinsOf(r.body);
-      if(pins.length){ tile(4, 'Pinned', String(pins.length), pins[0].title, function(){ go('study'); }); }
-    }).catch(function(){});
+      if(!alive()){ return; }
+      var all = r.status === 200 ? r.body.items || [] : [];
+      var book = pinsOf(r.body).concat(all.filter(function(i){ return !i.archived && i.kind !== 'cards' && i.opened && !finished(i); }).sort(newestFirst))[0];
+      if(!book){ tile(2); return; }
+      tile(2, 'Study', book.kind === 'cards' ? plural(book.count, 'card') : book.total ? book.done + ' / ' + book.total : 'Open', book.title, function(){
+        if(book.kind === 'cards'){ state.openSet = book.id; go('cards'); } else { openWorkbook(book.id); }
+      });
+    }).catch(function(){ if(alive()){ tile(2); } });
   });
 
   /* The full Now view (pulse.js): every deadline, tests and finals, what the assistant is doing, snooze. From Home's
@@ -565,10 +825,17 @@
       var b = button(row, o[1], 'chip', function(){ onPick(o[0], b, row); });
       b.setAttribute('aria-pressed', o[0] === pressed ? 'true' : 'false');
     });
+    /* a row wider than the screen opens with the picked one in view */
+    requestAnimationFrame(function(){
+      var on = row.querySelector('[aria-pressed="true"]');
+      if(!on || row.scrollWidth <= row.clientWidth + 1){ return; }
+      var a = on.getBoundingClientRect(), z = row.getBoundingClientRect();
+      row.scrollLeft += a.left - z.left - (z.width - a.width) / 2;
+    });
     return row;
   }
   function press1(row, b){ Array.prototype.forEach.call(row.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
-  function unread(root){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); }
+  function unread(root){ failBlock(root, Steady.state === 'starting' ? 'The bot is starting up. This loads by itself in a minute.' : 'That could not be read just now.'); }
   function meter(parent, part, whole, pace){
     var m = el('div', 'meter' + (part > whole ? ' over' : '')), fill = el('i');
     fill.style.width = Math.min(100, whole ? part / whole * 100 : 0) + '%';
@@ -612,7 +879,7 @@
       if(t.day !== dayState.day){ dayState.picked = {}; }
       dayState.day = t.day;
       $('title').textContent = t.name;
-      if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v){ dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
+      if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v, b, row){ press1(row, b); dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
       todos(root, t);
       if(t.can_fill){ tracker(root, t, alive); }
     }).catch(function(e){ if(alive()){ failed(root, e); } });
@@ -628,6 +895,7 @@
     input.type = 'text'; input.placeholder = 'Add a to-do'; input.maxLength = 120; input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Add a to-do');
     addBtn.type = 'submit';
+    Steady.draft(input, 'todo');
     add(form, input, addBtn);
     form.addEventListener('submit', function(e){
       e.preventDefault();
@@ -636,7 +904,7 @@
       if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
       press('todo_add', { day: t.day, item: text }, addBtn).then(function(r){
         if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
-        if(r.status === 200){ input.value = ''; render(); }
+        if(r.status === 200){ Steady.sent('todo'); input.value = ''; render(); }
       }).catch(function(){});
     });
   }
@@ -657,6 +925,9 @@
         if(dayState.picked[n]){ delete dayState.picked[n]; } else { dayState.picked[n] = true; }
         b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
         picker(t);
+        /* the picker must not cover the slot just picked */
+        var under = dock && dayState.picked[n] ? b.getBoundingClientRect().bottom - dock.el.getBoundingClientRect().top + 12 : 0;
+        if(under > 0){ window.scrollBy({ top: under, behavior: 'smooth' }); }
       });
       buttons.push(b);
       add(list, add(el('li'), b));
@@ -664,7 +935,7 @@
     /* open on the current half hour the first time today's row is shown */
     if(t.now_slot >= 0 && dayState.scrolled !== t.day && buttons[t.now_slot]){
       dayState.scrolled = t.day;
-      setTimeout(function(){ if(alive()){ buttons[Math.max(0, t.now_slot - 3)].scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 60);
+      setTimeout(function(){ if(alive()){ buttons[Math.max(0, t.now_slot - 3)].scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); } }, 60);
     }
     if(Object.keys(dayState.picked).length){ picker(t); }
   }
@@ -705,6 +976,7 @@
       row.appendChild(split);
       button(row, 'Set', '', function(b){ if(split.value.trim()){ set(split.value.trim(), b); } });
       button(row, 'Clear', 'danger', function(b){ set('', b); });
+      fence(box);
       document.body.appendChild(box);
       document.body.classList.add('docked');
     }
@@ -712,6 +984,7 @@
     dock.title.textContent = plural(s.length, 'slot') + ' · ' + t.slots[s[0]].time + (s.length > 1 ? ' to ' + t.slots[s[s.length - 1]].time : '');
     dock.notes.textContent = s.filter(function(n){ return t.slots[n].note; }).map(function(n){ return t.slots[n].time + ': ' + t.slots[n].note; }).join(' · ');
     dock.notes.hidden = !dock.notes.textContent;
+    document.body.style.setProperty('--dock', dock.el.offsetHeight + 'px');   /* the page leaves this much room under the last slot */
     function set(code, btn){
       press('slot_set', { day: t.day, slots: chosen(), code: code }, btn).then(function(r){
         if(r.status !== 200){ return; }
@@ -726,7 +999,7 @@
           changed.forEach(function(x){ back[x.slot] = x.old; expect[x.slot] = x.new; });
           press('slot_undo', { day: t.day, back: back, expect: expect }, b).then(function(u){
             if(u.status === 200 && !u.body.ok){ toast(u.body.why, true); return; }
-            if(u.status === 200){ toast('Put back.'); if(state.route === 'day'){ render(); } }
+            if(u.status === 200){ if(state.route === 'day' || state.route === 'home'){ render(); } toast('Put back.'); }
           }).catch(function(){});
         } });
       }).catch(function(){});
@@ -829,29 +1102,50 @@
   }
 
   /* =====================================================================
-     More, and the pages under it
+     More, and the pages under it. The tab opens it as a sheet over the page he is on, no taller than two thirds of the
+     screen so the shortcuts sit where his thumb is; #more (from the panel's own bar, and on a wide screen) is the same
+     list as a page. The parts that only the full panel has open there with ?app, so the app's bar stays.
      ===================================================================== */
-  page('more', 'More', 'more', function(root, alive){
+  page('more', 'More', 'more', function(root, alive){ moreList(root, alive); });
+  function moreSheet(){
+    sheet(function(body){ body.classList.add('pg-more'); moreList(body, function(){ return body.isConnected; }); });
+    var s = document.querySelector('.sheet:last-of-type');
+    s.classList.add('more-sheet'); s.setAttribute('aria-label', 'More');
+  }
+  function moreList(root, alive){
     var m;
-    function item(iconName, title, sub, onTap, side){
-      var b = el('button', 'item');
-      b.type = 'button';
-      b.addEventListener('click', onTap);
+    function list(title){ if(title){ root.appendChild(el('p', 'label more-label', title)); } m = add(root, el('ul', 'list menu')).lastChild; }
+    function item(iconName, title, sub, onTap, side, href){
+      var b = el(href ? 'a' : 'button', 'item' + (href ? ' plain' : ''));
+      if(href){ b.href = href; } else { b.type = 'button'; b.addEventListener('click', onTap); }
       var s = el('span', 'item-side', side || '');
       add(m, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), sub ? el('div', 'item-sub', sub) : null), s, icon('chev', 'chev'))));
       return s;
     }
-    m = add(root, el('ul', 'list menu')).lastChild;
-    var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
-    item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
-    item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
-    m = add(root, el('ul', 'list menu')).lastChild;
-    item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+    /* the pages that are not tabs, each one tap from here */
+    var grid = add(root, el('div', 'more-grid')).lastChild, mail = null;
+    [['chat', 'Chat', 'chat'], ['mail', 'Mail', 'mail'], ['idea', 'New idea', 'idea'], ['now', 'Now', 'look'],
+     ['notes', 'Notes', 'notes'], ['cards', 'Flashcards', 'cards'], ['scratch', 'Scratch', 'scratch'], ['internships', 'Internships', 'brief']].forEach(function(x){
+      var b = el('button', 'more-tile');
+      b.type = 'button';
+      add(b, icon(x[2]), el('span', '', x[1]));
+      b.addEventListener('click', function(){ go(x[0]); });
+      if(x[0] === 'mail'){ mail = b; }
+      grid.appendChild(b);
+    });
 
-    m = add(root, el('ul', 'list menu')).lastChild;
-    var openPanel = el('a', 'item plain');
-    openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Settings, study library, Ideas board, files')), icon('chev', 'chev'))));
+    list();
+    item('power', 'Pause and switches', 'Check-ins, inbox watch, time zone, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+
+    list('In the full panel');
+    item('idea', 'Ideas board', '', null, '', 'panel.html?app#ideas');
+    item('files', 'Files', '', null, '', 'panel.html?app#misc');
+    item('study', 'Study library and schedule', '', null, '', 'panel.html?app#study/library');
+    item('gear', 'Settings', 'Check-ins, logins, memory, skills, log', null, '', 'panel.html?app#settings');
+    item('open', 'Everything', 'The full panel as on your computer', null, '', 'panel.html');
+
+    list('This phone');
+    item('bell', 'Notifications', 'What shows up on this phone', function(){ go('alerts'); });
     item('theme', 'Light or dark', '', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
       var next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';   /* black unless he picked light */
@@ -880,23 +1174,23 @@
       add(m, add(el('li'), add(el('div', 'item'), icon('table', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Periodic table in Scratch'),
         el('div', 'item-sub', 'A tool on scratch paper, next to the calculator')), ts)));
     }
-    twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
+    twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); Steady.forget(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
-      mail.textContent = n ? n + ' waiting' : '';
+      if(n){ add(mail, el('span', 'badge', n > 9 ? '9+' : String(n))); mail.setAttribute('aria-label', 'Mail, ' + n + ' waiting'); }
       setBadge('more', n);
     }).catch(function(){});
-  });
+  }
 
   /* =====================================================================
      Homelab (Amil, Dec 23: "Make homelab a tab on the app and move all the ai and the other home lab stuff into there"):
-     the apps at home, the Tailscale devices, and the Local AI lab's views. The AI views are the panel's own, opened
+     first what is up, what is down and since when (homelab.js, Dec 24), then the Local AI lab's views. Those are the panel's own, opened
      with ?app so the app's bar stays at the bottom (panel.js).
      ===================================================================== */
-  page('homelab', 'Homelab', 'homelab', function(root){
+  page('homelab', 'Homelab', 'homelab', function(root, alive){
     function list(title){ return add(card(root, title), el('ul', 'list menu')).lastChild; }
     function item(into, iconName, title, sub, onTap, href){
       var b = el(href ? 'a' : 'button', 'item' + (href ? ' plain' : ''));
@@ -905,24 +1199,13 @@
       add(into, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), el('div', 'item-sub', sub)), s, icon('chev', 'chev'))));
       return s;
     }
-    var home = list('At home');
-    var apps = item(home, 'more', 'Apps', 'Photos, documents and more', function(){ go('apps'); });
-    var nets = item(home, 'net', 'Tailscale devices', 'Which of your devices are online', function(){ go('tailnet'); });
-    var ai = list('Local AI');
+    window.Homelab.mount(root, { ask: ask, alive: alive, openDevices: function(){ go('tailnet'); }, card: function(parent, title){ return card(parent, title); } });
+    var ai = list('Local AI views');
     item(ai, 'look', 'Now', 'What the machines are doing', null, 'panel.html?app#lab/now');
     item(ai, 'power', 'Live run', 'The run going on, with its numbers', null, 'panel.html?app#lab/live');
     item(ai, 'table', 'History', 'Past runs', null, 'panel.html?app#lab/history');
     item(ai, 'chat', 'Chat with Hermes', 'Or a model at home', function(){ go('hermes'); });
     item(ai, 'scratch', 'Mac', 'What the Mac has loaded', null, 'panel.html?app#mac');
-    function count(path, into, listOf, up, word){
-      ask(path).then(function(r){
-        if(!root.isConnected || r.status !== 200 || !r.body.on){ return; }
-        var all = r.body[listOf];
-        into.textContent = all.filter(function(x){ return x[up]; }).length + ' of ' + all.length + ' ' + word;
-      }).catch(function(){});
-    }
-    count('/panel/apps', apps, 'apps', 'up', 'up');
-    count('/panel/tailnet', nets, 'devices', 'online', 'on');
   });
 
   /* ---------- Tailscale devices (Amil, Dec 18) ---------- */
@@ -959,28 +1242,6 @@
       });
       if(d.stale){ root.appendChild(el('p', 'meta', 'This list is a few minutes old: the MateBook has not reported since.')); }
       else { root.appendChild(el('p', 'meta', 'As the MateBook sees them right now.')); }
-    }).catch(function(e){ if(alive()){ failed(root, e); } });
-  }, 'homelab');
-
-  /* ---------- Apps (Amil, Dec 23): the homelab apps, a tap opens one. Links come from the bot (/panel/apps) ---------- */
-  page('apps', 'Apps', 'homelab', function(root, alive){
-    skeleton(root, 2);
-    ask('/panel/apps').then(function(r){
-      if(!alive()){ return; }
-      root.textContent = '';
-      if(r.status !== 200){ unread(root); return; }
-      var d = r.body;
-      if(!d.on){ root.appendChild(el('p', 'empty center', 'The apps live on the home server, and the backup cannot see them.')); return; }
-      var up = d.apps.filter(function(a){ return a.up; }).length;
-      var list = add(card(root, up + ' of ' + d.apps.length + ' up'), el('ul', 'list')).lastChild;
-      d.apps.forEach(function(a){
-        var link = el('a', 'item plain');
-        if(/^https:\/\//.test(a.url)){ link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; }
-        add(list, add(el('li'), add(link,
-          add(el('div', 'item-main'), el('div', 'item-title', a.name), el('div', 'item-sub', a.what)),
-          el('span', 'pill ' + (a.up ? 'ok' : 'bad'), a.up ? 'up' : 'down'), icon('open', 'chev'))));
-      });
-      root.appendChild(el('p', 'meta', 'They open only with Tailscale on.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'homelab');
 
@@ -1032,7 +1293,7 @@
       var d = r.body;
       if(!d.on){ root.appendChild(el('p', 'empty center', 'The money watch needs the data repo, and it is not set up.')); return; }
       moneyMonth = d.month;
-      if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m){ moneyMonth = m; render(); }); }
+      if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m, b, row){ press1(row, b); moneyMonth = m; render(); }); }
       var top = card(root, d.label);
       add(top, el('div', 'big' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–'),
         el('p', 'meta', d.now ? (d.this_month ? 'Left now, ' : 'Ended the month with, ') + d.now.words + '.' : 'PNC has not given a balance yet.'));
@@ -1181,7 +1442,21 @@
     var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
-      side ? el('span', 'count', side) : null, icon('chev', 'chev')));
+      side ? el('span', 'count', side) : null, i.archived ? icon('chev', 'chev') : null));
+    /* the heart pins or unpins in one tap (reel idea, Dec 25); it fills at once and goes back if the bot says no */
+    if(!i.archived){
+      var h = add(li, el('button', 'pin-heart' + (i.pinned ? ' on' : ''))).lastChild;
+      h.type = 'button'; h.setAttribute('aria-label', 'Pin ' + i.title); h.setAttribute('aria-pressed', i.pinned ? 'true' : 'false');
+      h.appendChild(icon('heart'));
+      h.addEventListener('click', function(){
+        function fill(on){ h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        fill(!i.pinned);
+        press('study_pin', { id: i.id, pinned: !i.pinned }, h).then(function(r){
+          if(!told(r)){ fill(!!i.pinned); return; }
+          render(); toast(i.pinned ? 'Unpinned.' : 'Pinned.');
+        }).catch(function(){ fill(!!i.pinned); });
+      });
+    }
     var m = el('button', 'row-more'); m.type = 'button'; m.appendChild(icon('dots'));   /* unslop item 12: an icon like the rest, not a text glyph */
     m.setAttribute('aria-label', 'More for ' + i.title);
     m.addEventListener('click', function(){ bookMenu(i); });
@@ -1241,12 +1516,18 @@
   }
   /* finished as the panel counts it: marked finished, or every question done */
   function finished(i){ return !!(i.finished || (i.total && i.done >= i.total)); }
+  var opening = false;
   function openWorkbook(id){
+    if(opening || document.querySelector('.wb-full')){ return; }   /* a double tap opened it twice, one over the other */
+    opening = true;
     toast('Opening…');
     ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
+      opening = false;
       toast('');
       if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
-      var book = r.body, pending = null, timer = null, last = '', listener = null;
+      var book = r.body, pending = null, timer = null, last = '', listener = null, had = book.state || '';
+      var kept = Steady.keptWork(book.id, had);   /* answers from last time that never reached the bot */
+      if(kept){ pending = kept; book.state = kept.state; book.done = kept.done; }
       edgesSoon();   /* the workbook fills the screen from the top edge down, so measure the edges fresh */
       var shell = el('div', 'wb-full'), bar = el('div', 'wb-bar');
       shell.dataset.book = book.id;
@@ -1287,11 +1568,17 @@
         if(!pending || pending.state === last){ return; }
         var sending = pending; last = sending.state;
         press('workbook_progress', { id: book.id, done: sending.done, total: sending.total, state: sending.state }).then(function(x){
-          if(x.status === 200 && x.body.ok){ status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done'; } else { last = ''; }
-        }).catch(function(){ last = ''; });
+          if(x.status === 200 && x.body.ok){
+            status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done';
+            had = sending.state;
+            Steady.keepWork(book.id, pending.state === sending.state ? null : pending, had);
+          } else { unsaved(); }
+        }).catch(unsaved);
       }
+      function unsaved(){ last = ''; status.textContent = 'Kept on this phone, not saved yet'; }
+      window.addEventListener('steady:back', save);
       function close(leaving){
-        save(); window.removeEventListener('message', listener);
+        save(); window.removeEventListener('message', listener); window.removeEventListener('steady:back', save);
         shell.remove(); document.documentElement.classList.remove('wb-open');
         if(leaving){ return; }   /* the router is already moving to another page */
         state.leave = null;
@@ -1314,11 +1601,13 @@
         if(typeof st !== 'string' || st.length > 20000){ return; }
         if(!(Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total >= 0 && total <= 100000)){ return; }
         pending = { done: Math.min(done, total || done), total: total, state: st };
+        if(st !== had){ Steady.keepWork(book.id, pending, had); }
         if(!timer){ timer = setTimeout(save, 15000); }   /* at most one save every 15 seconds */
       };
       window.addEventListener('message', listener);
       state.leave = function(){ close(true); };
-    }).catch(function(e){ if(e.message !== 'signed out'){ toast('The bot did not answer.', true); } });
+      if(kept){ save(); }
+    }).catch(function(e){ opening = false; if(e.message !== 'signed out'){ toast(Steady.why() || 'The bot did not answer.', true); } });
   }
 
   /* ---------- Notes: the same notebooks as the panel's Notes tab (notes.js) ---------- */
@@ -1368,12 +1657,12 @@
   }, 'study');
   function study(root, id){
     window.scrollTo(0, 0);
-    $('back').onclick = function(){ render(); };   /* back to the sets; leaving saves what was studied */
+    $('back').onclick = renderTop;   /* back to the sets; leaving saves what was studied */
     window.StudyCards.open(root, id, {
       ask: ask,
       press: function(name, args){ return press(name, args); },
       say: function(text, bad){ toast(text, bad); },
-      exit: function(){ render(); },
+      exit: renderTop,
       setLeave: function(fn){ state.leave = fn; },
       ownBack: true            /* the phone's top bar already has Back, so the set page does not add a second one */
     });
@@ -1393,7 +1682,7 @@
                     ['place', 'Location', 60], ['freshman', 'Freshman friendly?', 80], ['when', 'When to apply', 60],
                     ['where', 'Where to apply', 30], ['pay', 'Pay', 40], ['needs', 'What it needs', 160],
                     ['contact', 'Contact or referral', 120]];
-  var JOB_SORTS = { due: 'Due date', like: "I'd like it", tier: 'Tier' };
+  var JOB_SORTS = { best: 'Best bet', due: 'Due date', like: "I'd like it", tier: 'Tier' };
   function jobStars(c, r){
     /* 1 to 5 stars: a tap sets his own, a tap on his own number puts the bot's guess back */
     var box = add(c, el('div', 'job-stars')).lastChild;
@@ -1587,6 +1876,8 @@
       area('why', 'Why this company (your draft)', 900);
       body = keep;
       body.appendChild(more);
+      var mine = 'job:' + r.id + ':';
+      Object.keys(inputs).forEach(function(k){ if(inputs[k].tagName !== 'SELECT' && inputs[k].type !== 'date'){ Steady.draft(inputs[k], mine + k); } });
       var a = add(body, el('div', 'btns two')).lastChild;
       button(a, 'Save', 'main', function(b){
         var args = { id: r.id, interviewed: cb.checked };
@@ -1594,9 +1885,9 @@
         /* a due date or Summer 2027 mark is sent only when he changed it, so the bot's own stays the bot's */
         if(args.deadline === (r.deadline || '')){ delete args.deadline; }
         if(summer.value !== (r.summer || '')){ args.summer = summer.value; }
-        press('internships_edit', args, b).then(function(x){ if(told(x)){ me.close(); jobState.at = r.id; render(); toast('Saved.'); } }).catch(function(){});
+        press('internships_edit', args, b).then(function(x){ if(told(x)){ Steady.sent(mine + '*'); me.close(); jobState.at = r.id; render(); toast('Saved.'); } }).catch(function(){});
       });
-      button(a, 'Cancel', 'quiet', function(){ me.close(); });
+      button(a, 'Cancel', 'quiet', function(){ Steady.sent(mine + '*'); me.close(); });
       var c = add(body, el('div', 'btns')).lastChild;
       twice(c, 'Remove', 'Tap again to remove', 'danger', function(b){
         press('internships_remove', { id: r.id }, b).then(function(x){ if(told(x)){ me.close(); jobState.at = null; render(); toast('Removed ' + r.company + '.'); } }).catch(function(){});
@@ -1612,6 +1903,7 @@
         i.type = f[3]; i.maxLength = f[2];
         w.appendChild(i);
         inputs[f[0]] = i;
+        Steady.draft(i, 'job:new:' + f[0]);
       });
       [['tier', 'Tier', d.tiers || []], ['status', 'Status', d.statuses]].forEach(function(f){
         var sw = add(body, add(el('label', 'field'), el('span', 'label', f[1]))).lastChild, sel = el('select', 'input');
@@ -1626,10 +1918,10 @@
         Object.keys(inputs).forEach(function(k){ args[k] = inputs[k].value; });
         if(!args.company.trim()){ inputs.company.focus(); return; }
         press('internships_add', args, b).then(function(x){
-          if(told(x)){ me.close(); jobState = { tier: 'All', filter: 'All', find: '', at: x.body.id }; render(); toast('Added ' + args.company.trim() + '.'); }
+          if(told(x)){ Steady.sent('job:new:*'); me.close(); jobState = { tier: 'All', filter: 'All', find: '', at: x.body.id }; render(); toast('Added ' + args.company.trim() + '.'); }
         }).catch(function(){});
       });
-      button(a, 'Cancel', 'quiet', function(){ me.close(); });
+      button(a, 'Cancel', 'quiet', function(){ Steady.sent('job:new:*'); me.close(); });
       setTimeout(function(){ inputs.company.focus(); }, 250);
     });
   }
@@ -1679,20 +1971,34 @@
       var statuses = ['All'].concat((d.statuses || []).filter(function(s){ return rows.some(function(r){ return r.status === s; }); }));
       if(statuses.indexOf(jobState.filter) < 0){ jobState.filter = 'All'; }
       var tc = card(root, 'Internships · ' + rows.length);
-      if(d.sorts){
-        chips(tc, d.sorts.map(function(h){ return [h, 'Sort: ' + (JOB_SORTS[h] || h)]; }), d.sort, function(h, b, row){
-          if(h === d.sort){ return; }
-          press('internships_sort', { sort: h }, b).then(function(x){ if(told(x)){ jobState.at = null; press1(row, b); render(); } }).catch(function(){});
-        }, 'inset job-chips');
+      /* One button for the sort, the tiers and the statuses (from the reels Amil sent: the fewer choices on
+         screen, the faster the pick). It names what is on, and the sheet it opens holds all three. */
+      var fb = button(tc, '', 'wide job-filter', filters);
+      function count(key, v, none){ return rows.filter(function(r){ return (r[key] || none) === v; }).length; }
+      function nameFilter(){
+        var on = [d.sorts ? JOB_SORTS[d.sort] || d.sort : '', jobState.tier === 'All' ? '' : jobState.tier, jobState.filter === 'All' ? '' : jobState.filter];
+        fb.textContent = 'Sort and filter: ' + (on.filter(Boolean).join(' · ') || 'all');
       }
-      chips(tc, ['All'].concat(tiers).map(function(t){
-        var n = t === 'All' ? rows.length : rows.filter(function(r){ return (r.tier || 'Reach') === t; }).length;
-        return [t, t + ' ' + n];
-      }), jobState.tier, function(t, b, row){ jobState.tier = t; jobState.at = null; press1(row, b); fill(); }, 'inset job-chips');
-      chips(tc, statuses.map(function(s){
-        var n = s === 'All' ? rows.length : rows.filter(function(r){ return r.status === s; }).length;
-        return [s, (s === 'All' ? 'Any status' : s) + ' ' + n];
-      }), jobState.filter, function(s, b, row){ jobState.filter = s; jobState.at = null; press1(row, b); fill(); }, 'inset job-chips');
+      function filters(){
+        sheet(function(body, me){
+          function group(title, options, now, pick){
+            add(body, el('p', 'label', title));
+            chips(body, options, now, function(v, b, row){ if(v !== now){ now = v; pick(v, b, row); } }, 'inset');
+          }
+          function local(key){
+            return function(v, b, row){ jobState[key] = v; jobState.at = null; press1(row, b); nameFilter(); fill(); };
+          }
+          if(d.sorts){
+            group('Sort', d.sorts.map(function(h){ return [h, JOB_SORTS[h] || h]; }), d.sort, function(h, b){
+              press('internships_sort', { sort: h }, b).then(function(x){ if(told(x)){ jobState.at = null; render(); } }).catch(function(){});
+            });
+          }
+          group('Tier', [['All', 'All ' + rows.length]].concat(tiers.map(function(v){ return [v, v + ' ' + count('tier', v, 'Reach')]; })), jobState.tier, local('tier'));
+          group('Status', statuses.map(function(v){ return [v, v === 'All' ? 'Any status ' + rows.length : v + ' ' + count('status', v)]; }), jobState.filter, local('filter'));
+          button(add(body, el('div', 'btns')).lastChild, 'Done', 'main wide', function(){ me.close(); });
+        });
+      }
+      nameFilter();
       var find = el('input', 'input job-find');
       find.type = 'search'; find.placeholder = 'Find a company, field or place'; find.value = jobState.find;
       find.setAttribute('aria-label', 'Find in the tracker');
@@ -1773,6 +2079,7 @@
     var c = card(root);
     var input = el('textarea', 'input');
     input.rows = 5; input.maxLength = 600; input.placeholder = 'What is the idea?'; input.setAttribute('aria-label', 'The idea');
+    Steady.draft(input, 'idea');
     c.appendChild(input);
     var color = 'yellow';
     chips(c, COLORS.map(function(k){ return [k, k]; }), color, function(k, b, row){ color = k; press1(row, b); }, 'inset');
@@ -1781,7 +2088,7 @@
       var text = input.value.trim();
       if(!text){ input.focus(); return; }
       press('board_add', { board: 'ideas', text: text, color: color }, b).then(function(r){
-        if(told(r, 'Saved to your Ideas board.')){ input.value = ''; }
+        if(told(r, 'Saved to your Ideas board.')){ Steady.sent('idea'); input.value = ''; }
       }).catch(function(){});
     });
     root.appendChild(el('p', 'meta', 'Arrange the board in the full panel.'));
@@ -1792,11 +2099,18 @@
      Both are chat-view.js, the same chat the panel has (Amil, Dec 24). Past chats and New chat sit in the top bar. */
   function chatPage(name, title, tab, back, what){
     page(name, title, tab, function(root, alive){
-      state.leave = window.ChatView[what](root, { ask: ask, press: press, say: toast, alive: alive, tools: document.querySelector('.top') });
+      state.leave = window.ChatView[what](root, { ask: ask, press: press, say: toast, alive: alive, tools: document.querySelector('.top'), focus: state.typeNow });
+      state.typeNow = false;
     }, back);
   }
   chatPage('chat', 'Chat', 'more', 'more', 'assistant');
   chatPage('hermes', 'Hermes', 'homelab', 'homelab', 'lab');
+
+  /* ---------- Notifications (phone-push.js) ---------- */
+  page('alerts', 'Notifications', 'more', function(root, alive){
+    window.PhonePush.page(root, alive, { el: el, add: add, ask: ask, press: press, told: told, toast: toast, card: card,
+      button: button, skeleton: skeleton, unread: unread, failed: failed, render: render });
+  }, 'more');
 
   /* ---------- Pause and switches ---------- */
   page('switches', 'Pause and switches', 'more', function(root, alive){
@@ -1906,6 +2220,8 @@
      ===================================================================== */
   function signedOut(message){
     Login.forget();
+    Steady.quiet();
+    waking(false);
     closeSheet();
     $('app').hidden = true;
     $('gate').hidden = false;
@@ -1914,18 +2230,20 @@
   }
   function loadHome(){
     return ask('/panel/home').then(function(r){
-      if(r.status !== 200){ throw new Error('status ' + r.status); }
+      if(r.status !== 200){ failedRead = true; throw new Error('status ' + r.status); }
       state.device = r.body.device && r.body.device.label;
       setPaused(r.body.paused);
       return true;
     });
   }
-  /* A failed first load is the bot waking up (Render takes up to a minute), not a lost login: only a 401
-     shows the password form. Until then a "Waking the bot" screen retries by itself every 5 s for 90 s. */
+  /* A failed first load is no signal or the bot starting up, not a lost login: only a 401 shows the password form.
+     Until then this screen says which one it is and starts by itself when the bot answers. */
   function waking(on){
     $('gate').classList.toggle('waking', !!on);
-    $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
+    $('gatetitle').textContent = !on ? 'Sign in' : Steady.state === 'offline' ? 'No signal' : 'Waking the bot';
+    $('retry').hidden = !on;
   }
+
   /* The screen's safe edges (notch, island, home bar, the open Duo's status strip), measured in pixels and set as
      --top, --bottom, --left and --right. iOS keeps a stale env(safe-area-inset-*) in a CSS variable after a turn or
      fold (Amil, Dec 13), so each measure uses a fresh probe, again on every tab change, workbook open, return, fold,
@@ -1955,6 +2273,28 @@
       if(root.getPropertyValue('--' + k) !== v){ root.setProperty('--' + k, v); }
     });
     return got;
+  }
+  /* The iPhone's keyboard covers the page instead of shortening it, so a sheet's buttons and the tracker's Split box sat
+     under it. --kb is how much of the bottom it covers and --vvh the height left; phone.css lifts them (html.keyed). */
+  function keyboardRoom(){
+    var v = window.visualViewport, root = document.documentElement, a = document.activeElement;
+    var typing = !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    var keyed = typing && v.scale < 1.05 && root.clientHeight - v.height > 80;
+    root.classList.toggle('keyed', keyed);
+    if(!keyed){ root.style.removeProperty('--kb'); root.style.removeProperty('--vvh'); return; }
+    root.style.setProperty('--kb', Math.max(0, Math.round(root.clientHeight - v.height - v.offsetTop)) + 'px');
+    root.style.setProperty('--vvh', Math.round(v.height) + 'px');
+    var box = a.closest('.sheet,.dock');
+    if(!box){ return; }
+    var r = a.getBoundingClientRect(), z = box.getBoundingClientRect();
+    if(r.bottom > z.bottom - 12){ box.scrollTop += Math.min(r.bottom - z.bottom + 12, r.top - z.top - 12); }
+    else if(r.top < z.top + 12){ box.scrollTop -= z.top + 12 - r.top; }
+  }
+  if(window.visualViewport){
+    visualViewport.addEventListener('resize', keyboardRoom);
+    visualViewport.addEventListener('scroll', keyboardRoom);
+    document.addEventListener('focusin', keyboardRoom);
+    document.addEventListener('focusout', function(){ setTimeout(keyboardRoom, 60); });
   }
   /* a fold, turn or return settles over a second or so on iOS, so measure now and a few times after */
   var edgeTimers = [];
@@ -2002,13 +2342,15 @@
   }
   holdForEdges($('reload'));
 
-  function start(){ tryStart(0); }
-  function tryStart(tries){
+  var startTimer = null;
+  function start(){
+    clearTimeout(startTimer);
     loadHome().then(function(){
       waking(false);
       $('gate').hidden = true;
       $('app').hidden = false;
       render();
+      window.PhonePush.start(ask);
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
@@ -2017,28 +2359,39 @@
       if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
       $('gate').hidden = false;
-      if(tries < 18){
-        waking(true);
-        form.say('This can take up to a minute. You are still signed in.', false);
-        setTimeout(function(){ tryStart(tries + 1); }, 5000);
-      }else{
-        waking(true);
-        form.say('The bot did not answer.', true);
-        $('retry').hidden = false;
-      }
+      waitForBot();
+      startTimer = setTimeout(start, 15000);   /* steady:back starts it sooner */
     });
   }
+  function waitForBot(){
+    waking(true);
+    form.say(Steady.state === 'offline' ? 'It opens by itself when you are back. You are still signed in.' : 'This can take up to a minute. You are still signed in.', false);
+  }
+  window.addEventListener('steady:state', function(){ if($('gate').classList.contains('waking')){ waitForBot(); } });
+  window.addEventListener('steady:back', function(){ if($('gate').classList.contains('waking')){ start(); } });
   function setThemeColor(){
     var m = document.querySelector('meta[name="theme-color"]');
     if(m){ m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000000'); }
   }
 
+  /* The tab that is open: back to the top of the page first, then a fresh look. More opens over the page. */
+  function tapTab(id){
+    if(id === 'more' && window.innerWidth < 700){ moreSheet(); return; }
+    if(id === state.route && window.pageYOffset > 8){
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      return;
+    }
+    if(id === state.route && Date.now() - state.shownAt < 700){ return; }   /* a burst of taps asks the bot once */
+    state.toTop = true;
+    go(id);
+  }
   TABS.forEach(function(t){
     var b = el('button', 'tab');
     b.type = 'button';
     b.dataset.id = t[0];
     add(b, icon(t[0]), el('span', '', t[1]));
-    b.addEventListener('click', function(){ go(t[0]); });
+    b.addEventListener('click', function(){ tapTab(t[0]); });
     $('tabs').appendChild(b);
   });
   $('back').appendChild(icon('back'));
@@ -2046,7 +2399,8 @@
 
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: start });
-  $('retry').addEventListener('click', function(){ $('retry').hidden = true; form.say('', false); tryStart(0); });
+  $('retry').addEventListener('click', function(){ form.say('Trying…', false); start(); });
+  Steady.bar($('view'));
   setThemeColor();
   if(Login.has()){ start(); } else { $('gate').hidden = false; }
 })();

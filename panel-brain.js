@@ -37,6 +37,7 @@
   /* ---------- Memory ---------- */
   var open = null;   /* the file being shown: {source, path} */
   function showMemory(){
+    if(view !== 'memory'){ return; }
     if(open){ showFile(); return; }
     load('/panel/memory', function(m){
       body.textContent = '';
@@ -65,6 +66,7 @@
     load('/panel/memory/file' + q(at.source, at.path), function(f){ drawFile(at, f, undo); });
   }
   function drawFile(at, f, undo){
+    if(view !== 'memory' || open !== at){ return; }   /* answered after they moved on */
     body.textContent = '';
     var back = el('div', 'p-actions p-back');
     P.button(back, '‹ All memory', 'quiet p-link', function(){ open = null; P.say(''); showMemory(); });
@@ -96,10 +98,12 @@
       P.button(a, 'Fix', 'quiet p-link', function(){
         a.hidden = true;
         var box = el('div', 'p-edit'), input = field(box, 'Line ' + (i + 1), text, true), ea = el('div', 'p-actions');
+        var kept = 'memory:' + at.source + ':' + at.path + ':' + i;
+        window.Steady.draft(input, kept);
         P.button(ea, 'Save', 'main', function(b){
-          P.press('memory_line', { source: at.source, path: at.path, line: i, was: text, text: input.value }, b).then(function(r){ wrote(r, 'Saved.'); }).catch(function(){});
+          P.press('memory_line', { source: at.source, path: at.path, line: i, was: text, text: input.value }, b).then(function(r){ if(r.status === 200 && r.body.ok !== false){ window.Steady.sent(kept); } wrote(r, 'Saved.'); }).catch(function(){});
         });
-        P.button(ea, 'Cancel', 'quiet', function(){ box.remove(); a.hidden = false; });
+        P.button(ea, 'Cancel', 'quiet', function(){ window.Steady.sent(kept); box.remove(); a.hidden = false; });
         box.appendChild(ea);
         li.appendChild(box);
         input.focus();
@@ -154,9 +158,11 @@
     return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
   }
   function showRecipes(){
+    if(view !== 'recipes'){ return; }
     load('/panel/recipes', function(w){ drawRecipes(w); });
   }
   function drawRecipes(w){
+    if(view !== 'recipes'){ return; }
     body.textContent = '';
     if(!w.on){ line(P.card(body, 'Recipes'), 'p-empty', 'Recipes are switched off.'); return; }
     line(body, 'p-note', 'Scheduled texts you set up. To add one, text me, like "every Sunday at 8 PM, text me my week".');
@@ -203,6 +209,8 @@
     });
     box.appendChild(chips);
     var times = field(box, 'Times, with commas between', r.times.map(spoken).join(', '));
+    var kept = 'recipe:' + r.n + ':';
+    window.Steady.draft(name, kept + 'name'); window.Steady.draft(what, kept + 'what'); window.Steady.draft(times, kept + 'times');
     var a = el('div', 'p-actions');
     P.button(a, 'Save', 'main', function(b){
       var days = w.days.filter(function(d){ return on[d]; });
@@ -210,10 +218,10 @@
       if(!days.length){ P.say('Pick at least one day.', true); return; }
       if(!list.length || list.some(function(t){ return t === null; })){ P.say('Type times like 8:00 PM or 20:00, with commas between.', true); return; }
       P.press('recipe_edit', { number: r.n, name: name.value, what: what.value, days: days, times: list }, b).then(function(x){
-        if(told(x, 'Saved. It applies from its next run.')){ w.recipes = x.body.recipes; drawRecipes(w); }
+        if(told(x, 'Saved. It applies from its next run.')){ window.Steady.sent(kept + '*'); w.recipes = x.body.recipes; drawRecipes(w); }
       }).catch(function(){});
     });
-    P.button(a, 'Cancel', 'quiet', function(){ box.remove(); actions.hidden = false; });
+    P.button(a, 'Cancel', 'quiet', function(){ window.Steady.sent(kept + '*'); box.remove(); actions.hidden = false; });
     box.appendChild(a);
     c.appendChild(box);
     name.focus();
@@ -264,6 +272,7 @@
     load('/panel/skills', function(w){ drawSkills(w); });
   }
   function drawSkills(w){
+    if(view !== 'skills'){ return; }
     body.textContent = '';
     line(body, 'p-note', 'How-tos saved after your jobs, and how you like emails written. Edits apply from the next job.');
     if(!w.on){ line(body, 'p-row-meta', 'Learning new skills is switched off. The saved ones are still used.'); }
@@ -293,13 +302,15 @@
         var title = field(box, 'Title (starts with "How to")', s.title);
         var when = field(box, 'Use when', s.when);
         var steps = field(box, 'Steps (up to ' + w.most.steps + ' characters)', s.steps, true);
+        var kept = 'skill:' + s.slug + ':';
+        window.Steady.draft(title, kept + 'title'); window.Steady.draft(when, kept + 'when'); window.Steady.draft(steps, kept + 'steps');
         var ea = el('div', 'p-actions');
         P.button(ea, 'Save', 'main', function(b){
           P.press('skill_edit', { slug: s.slug, title: title.value, when: when.value, steps: steps.value }, b).then(function(x){
-            if(told(x, x.body.applies || 'Saved.')){ w.skills = x.body.skills; drawSkills(w); }
+            if(told(x, x.body.applies || 'Saved.')){ window.Steady.sent(kept + '*'); w.skills = x.body.skills; drawSkills(w); }
           }).catch(function(){});
         });
-        P.button(ea, 'Cancel', 'quiet', function(){ box.remove(); a.hidden = false; });
+        P.button(ea, 'Cancel', 'quiet', function(){ window.Steady.sent(kept + '*'); box.remove(); a.hidden = false; });
         box.appendChild(ea);
         c.appendChild(box);
         steps.focus();
@@ -318,13 +329,14 @@
       var nt = field(abox, 'Title (starts with "How to")', 'How to ');
       var nw = field(abox, 'Use when', '');
       var ns = field(abox, 'Steps (up to ' + w.most.steps + ' characters)', '', true);
+      window.Steady.draft(nt, 'skill-new:title'); window.Steady.draft(nw, 'skill-new:when'); window.Steady.draft(ns, 'skill-new:steps');
       var aa = el('div', 'p-actions');
       P.button(aa, 'Add', 'main', function(b){
         P.press('skill_add', { title: nt.value, when: nw.value, steps: ns.value }, b).then(function(x){
-          if(told(x, x.body.applies || 'Added.')){ w.skills = x.body.skills; drawSkills(w); }
+          if(told(x, x.body.applies || 'Added.')){ window.Steady.sent('skill-new:*'); w.skills = x.body.skills; drawSkills(w); }
         }).catch(function(){});
       });
-      P.button(aa, 'Cancel', 'quiet', function(){ abox.hidden = true; open2.hidden = false; });
+      P.button(aa, 'Cancel', 'quiet', function(){ window.Steady.sent('skill-new:*'); abox.hidden = true; open2.hidden = false; });
       abox.appendChild(aa);
       ac.appendChild(abox);
     }

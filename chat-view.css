@@ -140,7 +140,7 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
 .cv-find::placeholder{color:var(--p-ink-3)}
 .cv .cv-side-x{display:none}
 .cv .cv-side-new{flex:none;width:36px;background:var(--p-surface);color:var(--p-ink)}
-@media (min-width:900px){ .cv:not(.no-past) .cv-bar .cv-fresh{display:none} .cv:not(.no-past) .cv-bar:has(.cv-info:empty){display:none} }
+.cv:not(.no-past,.narrow) .cv-bar .cv-fresh,.cv:not(.no-past,.narrow) .cv-bar:has(.cv-info:empty){display:none}
 .cv-past-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--p-line-strong) transparent;padding-bottom:12px}
 .cv-past-list h3{margin:14px 10px 4px;font-size:var(--cv-small);font-weight:500;color:var(--p-ink-3)}
 .cv-past-list h3:first-child{margin-top:4px}
@@ -175,18 +175,18 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
   .cv .cv-pre-copy{min-height:40px}
 }
 
-/* narrow: past chats slide over from the left */
-@media (max-width:899px){
-  .cv{display:block}
-  .cv .cv-past{display:inline-flex}
-  .cv .cv-side-new{display:none}
-  .cv .cv-side-x{display:inline-flex;min-width:44px;height:44px}
-  .cv-side{position:absolute;z-index:6;inset:0 auto 0 0;width:min(320px,88%);padding:8px;box-sizing:border-box;background:var(--p-bg);border-right:1px solid var(--p-line);
-    transform:translateX(-102%);visibility:hidden;transition:transform var(--t-slow,.3s) var(--ease-in,ease-in),visibility 0s var(--t-slow,.3s)}
-  .cv.open .cv-side{transform:none;visibility:visible;transition:transform var(--t-slow,.3s) var(--ease-out,cubic-bezier(.2,.7,.2,1))}
-  .cv-shade{display:block;position:absolute;z-index:5;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity var(--t-base,.2s)}
-  .cv.open .cv-shade{opacity:1;pointer-events:auto}
-}
+/* narrow (chat-view.js says so, by the room the chat itself has): past chats slide over from the left */
+.cv.narrow{display:block}
+.cv.narrow .cv-past{display:inline-flex}
+.cv.narrow .cv-side-new{display:none}
+.cv.narrow .cv-side-x{display:inline-flex;min-width:44px;height:44px}
+.cv.narrow .cv-side{position:absolute;z-index:6;inset:0 auto 0 0;width:min(320px,88%);padding:8px;box-sizing:border-box;background:var(--p-bg);border-right:1px solid var(--p-line);
+  transform:translateX(-102%);visibility:hidden;transition:transform var(--t-slow,.3s) var(--ease-in,ease-in),visibility 0s var(--t-slow,.3s)}
+.cv.narrow.open .cv-side{transform:none;visibility:visible;transition:transform var(--t-slow,.3s) var(--ease-out,cubic-bezier(.2,.7,.2,1))}
+.cv.narrow .cv-shade{display:block;position:absolute;z-index:5;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity var(--t-base,.2s)}
+.cv.narrow.open .cv-shade{opacity:1;pointer-events:auto}
+/* beside the page (panel-desk.js): its height is the column's */
+.cv.docked{flex:1;min-height:0}
 /* a phone: the page itself is pinned to what is visible, so nothing behind the chat can move */
 @media (max-width:699px){
   html.cv-lock body{position:fixed;left:0;right:0;top:var(--cv-off,0px);height:var(--cv-vh,100dvh);min-height:0}
@@ -203,4 +203,4 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
 @media print{ html.cv-lock,html.cv-lock body,.cv,.cv-list{overflow:visible !important;height:auto !important;position:static !important} .cv-dock,.cv-side,.cv-bar{display:none} }
 
 /* The phone's notes go under the title here: at the bottom they would cover the box he types in. */
-html.cv-lock .toast,html.cv-lock body.docked .toast{top:calc(env(safe-area-inset-top,0px) + 68px);bottom:auto}
+html.cv-lock:not(.sheet-open) .toast{top:calc(env(safe-area-inset-top,0px) + 68px);bottom:auto}

@@ -108,7 +108,7 @@ window.Pulse = (function(){
       var vt = document.startViewTransition(apply);
       vt.ready.then(function(){
         root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
-          { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' });
+          { duration: 400, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' });
       }).catch(function(){});
       vt.finished.then(function(){ root.classList.remove('flip'); }, function(){ root.classList.remove('flip'); });
       return;
@@ -128,17 +128,49 @@ window.Pulse = (function(){
   function mount(root, opts){
     var wrap = add(root, el('div', 'pu' + (opts.wide ? ' wide' : ''))).lastChild;
     var live = add(wrap, el('div', 'pu-live')).lastChild;
+    /* the panel's overview: a strip of counts that open their view, then three columns (two on a laptop): what is due,
+       his day, and the machines and news */
+    var glance = opts.wide && opts.go ? add(wrap, el('div', 'pu-glance')).lastChild : null;
+    if(glance){ glance.hidden = true; }
     var colA = add(wrap, el('div', 'pu-col')).lastChild, colB = add(wrap, el('div', 'pu-col')).lastChild;
+    var colC = opts.wide ? add(wrap, el('div', 'pu-col')).lastChild : colB, colDay = opts.wide ? colB : colA;
     var dot = el('span', 'pu-dot'), nowText = el('strong'), heard = el('span');
     add(live, dot, nowText, heard);
     var slots = {
       hero: add(colA, el('div')).lastChild, after: opts.after ? add(colA, opts.after).lastChild : null, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
-      today: opts.compact ? null : add(colA, el('div')).lastChild, devices: add(colA, el('div')).lastChild,
-      doing: add(colB, el('div')).lastChild, acts: add(colB, el('div')).lastChild,
-      news: add(colB, el('div')).lastChild, texts: add(colB, el('div')).lastChild
+      today: opts.compact ? null : add(colDay, el('div')).lastChild,
+      devices: opts.wide ? null : add(colA, el('div')).lastChild,
+      doing: add(colC, el('div')).lastChild, acts: add(colB, el('div')).lastChild, run: add(colB, el('div')).lastChild,
+      news: add(colC, el('div')).lastChild, texts: add(colB, el('div')).lastChild
     };
     var state = { data: null, skew: 0, got: 0, ticking: [], first: true, showAll: false, timer: null, tick: null, stopped: false };
+    if(opts.wide){ slots.devices = add(colC, el('div')).lastChild; }
     nowText.textContent = 'Loading';
+
+    /* ---------- at a glance: one number each, and a click opens the view it came from ---------- */
+    var counts = {};
+    var GLANCE = [['waiting', 'Waiting on you', 'assistant/waiting'], ['todos', 'To-dos left', 'assistant/today'],
+      ['soon', 'Due in 24 hours', 'study/plan'], ['checkins', 'Check-ins texted today', 'inside/why'], ['devices', 'Devices online', 'apps']];
+    function count(key, value, hot){
+      if(!glance){ return; }
+      counts[key] = { value: value, hot: hot };
+      glance.textContent = '';
+      glance.hidden = false;
+      GLANCE.forEach(function(g){
+        var c = counts[g[0]];
+        if(!c){ return; }
+        var b = add(glance, el('button', c.hot ? 'hot' : '')).lastChild;
+        b.type = 'button';
+        add(b, el('strong', '', c.value), el('span', '', g[1]));
+        b.addEventListener('click', function(){ opts.go(g[2]); });
+      });
+    }
+    function waiting(){
+      if(!glance){ return; }
+      opts.ask('/panel/waiting').then(function(r){
+        if(alive() && r.status === 200 && r.body && Array.isArray(r.body.waiting)){ count('waiting', r.body.waiting.length, r.body.waiting.length > 0); }
+      }).catch(function(){});
+    }
 
     function now(){ return new Date(Date.now() + state.skew); }
     function alive(){ return !state.stopped && wrap.isConnected; }
@@ -345,6 +377,7 @@ window.Pulse = (function(){
         if(!all.length){ return; }
         var hosts = lab && lab.status === 200 && lab.body && lab.body.hosts || {};
         var up = all.filter(function(x){ return x.online; }).length;
+        count('devices', up + ' of ' + all.length);
         var c = card(slots.devices, 'Devices · ' + up + ' of ' + all.length + ' online', 4);
         c.classList.remove('pu-in');   /* drawn after the page's rise-in has finished */
         var ul = add(c, el('ul', 'pu-doing pu-devs')).lastChild;
@@ -397,10 +430,15 @@ window.Pulse = (function(){
 
     /* ---------- quick actions ---------- */
     function actions(d){
+      /* the card is drawn again every minute: a to-do they are in the middle of typing, and an answer
+         from the last few seconds, stay */
+      var old = slots.acts.querySelector('.pu-add'), was = null, oldSaid = slots.acts.querySelector('.pu-said');
+      if(old && !old.hidden){ was = { text: old.firstChild.value, at: old.firstChild.selectionStart, focus: document.activeElement === old.firstChild }; }
       slots.acts.textContent = '';
       var c = card(slots.acts, 'Quick actions', 4), row = add(c, el('div', 'pu-acts')).lastChild, said = el('p', 'pu-said');
       function act(text, cls, run){ var b = add(row, el('button', 'pu-act' + (cls ? ' ' + cls : ''), text)).lastChild; b.type = 'button'; b.addEventListener('click', function(){ run(b); }); return b; }
-      function tell(text, bad){ said.textContent = text; said.className = 'pu-said' + (bad ? ' bad' : ''); }
+      /* on the card as it is now: it may have been drawn again since the press */
+      function tell(text, bad){ var s = slots.acts.querySelector('.pu-said') || said; s.textContent = text; s.className = 'pu-said' + (bad ? ' bad' : ''); s.told = Date.now(); }
       function askIt(text){
         return function(b){
           tell('Asking…');
@@ -441,11 +479,58 @@ window.Pulse = (function(){
         var text = input.value.trim();
         if(!text){ return; }
         opts.press('todo_add', { item: text, day: dayKey(now()).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2') }, addBtn).then(function(r){
-          if(r.status === 200 && r.body.ok !== false){ input.value = ''; form.hidden = true; tell('Added to today.'); if(slots.today){ today(); } }
+          if(r.status === 200 && r.body.ok !== false){ var f = slots.acts.querySelector('.pu-add') || form; f.firstChild.value = ''; f.hidden = true; tell('Added to today.'); if(slots.today){ today(); } }
           else{ tell('Not added' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
         }).catch(function(){ tell('The bot did not answer.', true); });
       });
       c.appendChild(said);
+      if(oldSaid && Date.now() - (oldSaid.told || 0) < 10000){ said.told = oldSaid.told; said.textContent = oldSaid.textContent; said.className = oldSaid.className; }
+      if(was){
+        form.hidden = false;
+        input.value = was.text;
+        if(was.focus){ input.focus({ preventScroll: true }); input.setSelectionRange(was.at, was.at); }
+      }
+    }
+
+    /* ---------- Run now: his recipes as buttons (from the reels Amil sent: a dashboard with a button for each
+       skill). A run is real, so it takes a second tap or a hold. While one runs the card says so, then shows its result. */
+    var runAgain = null;
+    function runs(watch){
+      clearTimeout(runAgain);
+      opts.ask('/panel/recipes').then(function(r){
+        if(!alive()){ return; }
+        var w = r.status === 200 && r.body, all = w && w.on && Array.isArray(w.recipes) ? w.recipes : [];
+        slots.run.textContent = '';
+        if(!all.length){ return; }
+        var c = card(slots.run, 'Run now', 5), row = add(c, el('div', 'pu-acts')).lastChild, said = add(c, el('p', 'pu-said')).lastChild;
+        c.classList.remove('pu-in');   /* drawn again after a run: no second rise-in */
+        function tell(text, bad){ said.textContent = text; said.className = 'pu-said' + (bad ? ' bad' : ''); }
+        var asked = watch && all.filter(function(x){ return x.n === watch.n; })[0];
+        if(w.paused){ tell('Everything is paused, so nothing runs.', true); }
+        else if(w.running){ tell(asked ? 'Running ' + asked.name + '…' : 'A recipe is running…'); }
+        else if(asked && asked.last && asked.last !== watch.last){ tell(asked.name + ': ' + asked.last.replace(/^\d\d-\d\d \d\d:\d\d /, ''), / failed/.test(asked.last)); }
+        else if(asked){ tell(asked.name + ' is done.'); }
+        else{ tell('Your recipes. A run can text you, and it counts toward the spending cap.'); }
+        all.forEach(function(x){
+          var b = add(row, el('button', 'pu-act', x.name)).lastChild, armed = 0;
+          b.type = 'button'; b.disabled = !!(w.paused || w.running);
+          b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
+          b.addEventListener('click', function(e){
+            if(e.isTrusted && Date.now() - armed < 400){ return; }   /* the second half of a double tap is not a yes */
+            if(Date.now() - armed >= 4000){
+              armed = Date.now(); b.textContent = 'Tap again to run';
+              setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = x.name; } }, 4100);
+              return;
+            }
+            armed = 0; b.textContent = x.name;
+            opts.press('recipe_run', { number: x.n }, b).then(function(r){
+              if(r.status === 200 && r.body.started){ tell('Running ' + x.name + '…'); runs({ n: x.n, last: x.last }); }
+              else{ tell('Not started' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
+            }).catch(function(){ tell('The bot did not answer.', true); });
+          });
+        });
+        if(w.running){ runAgain = setTimeout(function(){ if(alive()){ runs(watch); } }, 10000); }
+      }).catch(function(){});
     }
 
     /* ---------- today: the slot right now and the open to-dos (the full panel only) ---------- */
@@ -465,6 +550,7 @@ window.Pulse = (function(){
         }
         if(Array.isArray(t.todos)){
           var open = t.todos.filter(function(i){ return i.open; });
+          count('todos', open.length);
           add(c, el('p', 'pu-group', 'To-dos · ' + (open.length ? open.length + ' open' : 'all done')));
           var list = add(c, el('div')).lastChild;
           t.todos.slice(0, 12).forEach(function(item){
@@ -477,6 +563,7 @@ window.Pulse = (function(){
               opts.press('todo_check', { day: t.day, item: item.text, done: item.open }, box).then(function(r){
                 if(r.status === 200 && r.body.ok !== false){
                   item.open = !item.open;
+                  count('todos', t.todos.filter(function(i){ return i.open; }).length);
                   row.classList.toggle('done', !item.open); box.classList.toggle('on', !item.open);
                   if(!calm){ row.classList.remove('pu-flash'); void row.offsetWidth; row.classList.add('pu-flash'); }
                 }
@@ -501,8 +588,15 @@ window.Pulse = (function(){
       doing(body.doing);
       actions(body.doing);
       texts(body.texts);
+      if(body.deadlines && body.deadlines.on && !body.deadlines.error){
+        var soon = items.filter(function(d){ var ms = new Date(d.due) - now(); return !d.done && ms > 0 && ms < DAY; }).length;
+        count('soon', soon, soon > 0);
+      }
+      var hb = body.doing && body.doing.heartbeat;
+      if(hb && hb.counts && hb.mode !== 'off'){ count('checkins', hb.counts.texted || 0); }
+      waiting();
       devices();
-      if(state.first){ today(); news(); }
+      if(state.first){ today(); news(); runs(); }
       state.first = false;
       if(!calm){ wrap.querySelectorAll('.pu-in').forEach(function(n){ n.classList.remove('pu-in'); }); }
       tick();
@@ -527,7 +621,7 @@ window.Pulse = (function(){
     function visible(){ if(document.visibilityState === 'visible' && alive() && Date.now() - state.got > 20000){ refresh(); } }
     function stop(){
       state.stopped = true;
-      clearInterval(state.tick); clearInterval(state.timer);
+      clearInterval(state.tick); clearInterval(state.timer); clearTimeout(runAgain);
       document.removeEventListener('visibilitychange', visible);
     }
     document.addEventListener('visibilitychange', visible);

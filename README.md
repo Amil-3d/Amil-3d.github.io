@@ -28,6 +28,25 @@ navigation. Keep photos under ~1 MB each; landscape crops best.
 Put the `.mp4` and a poster frame in `video/`, then fill the three video fields in the editor
 (file, poster, label). The video is the second slide on that project's page and plays inline. Keep videos web-sized — 1280 px long edge, faststart enabled.
 
+## Adding a 3D model
+
+1. In Fusion, export the part as STEP, STL or 3MF (a Bambu Studio project file works too)
+2. Open `models/` in this repo on github.com, **Add file → Upload files**, drag it in, commit
+3. About a minute later it is on <https://amil-3d.github.io/models.html>, titled after its file name
+
+GitHub takes files up to 25 MB this way. STL and 3MF open fastest; STEP keeps the parts' colours but needs about 3 MB more
+the first time. The page has no download button, but the repo is
+public, so anyone can get a file from it. Only upload what may be shared.
+
+Two extras, both optional:
+
+- `models/models.json` gives a file a title, a line of text and its place in the order:
+  `{ "file": "part.step", "title": "Wing rib", "about": "What it is." }`. Add `"up": "y"` if it lies on its side.
+- To show a model on a project's page, list it in that project's **3D models** box in the editor:
+  `models/part.step | what it is`. The page gets a "See it in 3D" button.
+
+The three `sample-` files are made up and can be deleted.
+
 ## Card options
 
 - **Featured** — the project's first photo joins the figure at the top of the home page (it slides along a
@@ -46,6 +65,13 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
 - `privacy.html` — the Assistant's privacy policy, in the same phone-app shell as the rest
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
+- `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
+  (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
+- `cad-viewer.js`, `cad-viewer.css` — the 3D viewer, also used by `project.html`: turn, zoom, set views, edges, a cut through
+  the part, full screen. `cad-worker.js` reads STEP and 3MF off the main thread
+- `vendor/three` (three.js 0.188.0, MIT) is a bundle of only the parts the viewer imports, made with esbuild (`--bundle --minify
+  --format=esm`) from the names at the end of the file; `vendor/occt` (occt-import-js 0.0.23, LGPL 2.1, OpenCascade for STEP)
+  and `vendor/fflate` (0.8.4, MIT, unzips 3MF) are copied in unchanged. Licenses are beside them
 - `projects.json` — project content, the only file you normally edit
 - `editor.html` — form UI that writes `projects.json` for you
 - `img/` — project photos, one subfolder per project
@@ -64,7 +90,13 @@ panel. Both hold no data, no keys and nothing private: after the login they ask 
 
 `panel.html` is made for a desk first (1280 to 1920px): a rail on the left with eight areas, and each area's views as
 tabs under a page header that stays at the top. A button's result shows in that header. Cards sit in columns up to
-1280px wide (Notes and the Ideas board use the whole window). On a phone the rail becomes a bar across the top.
+1280px wide, 1840px on a large monitor (Notes and the Ideas board use the whole window). On a phone the rail becomes a
+bar across the top.
+
+From 1200px (Dec 24, `panel-desk.js`) the rail is a wide sidebar: search, favorites (the star by a view's title), and the
+areas with the open area's views under its name. It folds back to the narrow rail. The chat can sit down the right side of
+any page (docked by itself from 2000px until he picks). Ctrl K or `/` finds a view, opens a homelab app, adds a to-do
+or asks the assistant; `?` lists the other keys. Favorites, the fold and the dock are kept in that browser.
 
 | Area | Views (address after `#`) |
 | --- | --- |
@@ -74,25 +106,33 @@ tabs under a page header that stays at the top. A button's result shows in that 
 | Productivity | Schedule (`study/plan`), Internships (`internships`), Library, Pinned, Archive (`study/...`), Notes (`notes`). The area's id is still `study`, so old addresses work |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |
 | Ideas & files | Ideas (`ideas`), Files (`misc`) |
-| Homelab | Apps (`apps`: up or down and Open; links open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`, Hermes; also in the phone app under Homelab), Mac (`mac`) |
+| Homelab | Overview (`apps`: what is up, what is down and since when, the apps and their links, which open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`, Hermes; also in the phone app under Homelab), Mac (`mac`) |
 | Settings | Switches (`assistant/switches`), Check-ins (`inside/why`), Logins (`inside/logins`), Memory, Recipes, Skills (`brain/...`), Log (`log`), System (`system`) |
 
 Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: five tabs and More
-  at the bottom (Home, Day, Productivity, Money, Homelab, More; Homelab, Dec 23, holds Apps, Tailscale devices and the
-  Local AI views, which open the panel with `?app` so the app's bar stays; Dec 17: Notes, flashcards, scratch paper and Internships are rows
-  in Productivity, and Money is its own tab and also a tile on Home. Mail, a new idea and the switches are in More, with
-  the drafts count on More and a switch for scratch paper's periodic table). No chat on the phone: texting does the
-  same, so the Now view has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker
-  docked above the tabs. Home fits one screen with no scrolling (Dec 17): the next thing due (a tap opens the full Now
-  view), the newsletter's headlines turning in a box (a tap opens the item's synopsis with a button to open the full
-  page; `GET /panel/newsletter`), the tracker now, the to-dos, and tiles for money, drafts waiting, internships, the
-  assistant and pins. `fit()` in `phone.js` takes to-do rows and then tiles off the bottom until nothing scrolls. Same
-  login, same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat,
-  Settings, Files, the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to
-  `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
+  at the bottom (Home, Day, Productivity, Money, Homelab, More). Homelab holds the overview, Tailscale devices and the Local AI
+  views. Notes, flashcards, scratch paper and Internships are rows in Productivity.
+  - **More** slides up over the page he is on (`moreSheet()`): eight shortcuts at thumb height (Chat, Mail, New idea,
+    Now, Notes, Flashcards, Scratch, Internships), Pause and switches, the parts only the full panel has, and the
+    settings of this phone. `#more` is the same list as a page. Views that belong to the full panel open with
+    `panel.html?app#...`, so the app's bar stays at the bottom.
+  - **Back** goes to the page he came from, at the height he left it (`place()` and `goBack()`). A tap on the open tab
+    scrolls to the top, and a second one reads the page again.
+  - **Home** fits one screen with no scrolling (Dec 17; new layout Dec 24): chips for what needs him (drafts, tracker
+    gaps, follow-ups), the next thing due, the newsletter's headlines, the tracker now with a Fill button that docks the
+    slot picker, the to-dos, tiles for money, internships and the workbook to go on with, and a bar over the tabs
+    (Message Claude, Mail, New idea). What the assistant is doing sits beside the date and opens the full Now view.
+    `fit()` takes to-do rows, then the tiles, then the headlines off until nothing scrolls.
+  - Same login, same routes and the same buttons as the panel, so every tap is in the log.
+  - Type is six sizes (`--fs-xs` to `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full
+    screen like an app.
+- `phone-push.js` is More, Notifications on the phone app: turns this phone's notifications on and off, sends a test and
+  picks what notifies (`GET /panel/push`, the `push_*` buttons; the bot decides what is sent). `assistant-sw.js` is the
+  site's one service worker: it shows what the bot sends and opens the page on a tap, and keeps no files. Its scope
+  stays `./`, or phones lose their subscription. iOS allows notifications only in the Home Screen app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
   450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and four keys a row in the slot picker. 600px and
   up: Home, Day, Study, Mail, More and Money lay their cards out in two columns. 700px and up (the Duo open, about
@@ -101,10 +141,15 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
   due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
   finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
-  the newest texts, today's slot and to-dos, and quick actions (ask the chat, add a to-do, snooze check-ins).
+  the newest texts, today's slot and to-dos, quick actions (ask the chat, add a to-do, snooze check-ins), and
+  Run now, a button for each recipe (`GET /panel/recipes`; a second tap or a hold runs it). On the panel it opens
+  with a strip of counts that lead to their views, then two columns, or three where there is room.
   It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
+- `steady.js` and `steady.css` handle bad signal for the phone app and the panel: reads are tried again, a press goes
+  again under the same id so the bot does it once (`once.py` there), what he was typing is kept on the device until it
+  is sent, and one bar says what is wrong. Signing out wipes what was kept.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
 - `panel.css` is the panel's main stylesheet. To reskin the panel, change the values at the top of that file: colors,
   the six type sizes (`--p-fs-1` to `--p-fs-6`, 11 to 26px), radii and the rail and page widths.
@@ -113,6 +158,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `panel.js` is the shell: the rail, the page header and `AREAS`, the list of which view sits in which area. A section
   is added with `Panel.section({ id, render })` and reads its own view from the address; every button goes through
   `Panel.press()`, so the bot logs it. `Panel.twice()` (a second tap within 4 seconds) and `Panel.toggle()` are shared.
+- `panel-desk.js`, `panel-desk.css`: the wide sidebar, search (Ctrl K), keyboard shortcuts, the docked chat (the same
+  `PanelExtras.chat` as Today, Chat) and the large monitor layouts. It follows the shell through the `panel:view` and
+  `panel:out` events and `Panel.views()`, `Panel.view()` and `Panel.go()`. Off when the phone app opens the panel (`?app`).
 - `panel-inside.js`: Check-ins (what each heartbeat run saw and why it texted or stayed quiet) and Logins (Canvas,
   Outlook, Google, with a way to fix each) under Settings, and Assistant spend (today, credits left, the caps) under Money.
 - `panel-brain.js`: Memory (fix or delete a line, undo, put a file back from a daily copy), Recipes (on or off, edit,
@@ -147,8 +195,11 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
-- `panel-apps.js` is the Apps area (Dec 23): the apps on the home server from `GET /panel/apps`, up or down, one click to
-  open. No address is in this repo; the bot gives them.
+- `homelab.js` and `homelab.css` are the Homelab overview (Dec 24), shared by the phone app's Homelab tab and the panel's
+  Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
+  what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
+  says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
+- `panel-apps.js` puts that view in the panel (its address is still `#apps`).
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
   activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the
@@ -187,6 +238,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `study-cards.js`, `study-cards.css`: a card set's study page (flashcards, learn, test, match), shared by the panel's
   Study and the phone's.
 - `look.js`, `look.css`: the Board or Clean look and the Clean look's magenta, kept on the device and shared by every page.
+- `style.css`: the shared style of the panel and the phone app, loaded last on both: colors for every theme, spacing,
+  type, timings, and one look for cards, buttons, chips, pills, switches, checks and bars. Change the look of either
+  page there first. `docs/design-tokens.md` says what each value is for.
 - `motion.js`, `motion.css`: small moves (taps, cards rising in, hold to confirm); none under reduced motion.
 - `icons/`: the panel's area icons and the theme and look buttons, as files because the panel's
   Content-Security-Policy blocks data: images.

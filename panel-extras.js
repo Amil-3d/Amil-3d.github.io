@@ -87,9 +87,9 @@
   }
 
   /* ---------- Chat: chat-view.js, the same one the phone app has ---------- */
-  function chat(body, alive){
+  function chat(body, alive, docked){
     body.textContent = '';
-    window.ChatView.assistant(body, { ask: P.ask, press: P.press, say: P.say, alive: alive, kind: 'panel-chat' });
+    window.ChatView.assistant(body, { ask: P.ask, press: P.press, say: P.say, alive: alive, kind: 'panel-chat', docked: docked });
   }
 
   /* ---------- Trading card: only drawn when the bot says there is a summary ---------- */

@@ -173,6 +173,7 @@ input,textarea,select{border-radius:var(--p-radius-small)}
 .p-row-side{font-family:var(--p-mono);font-size:var(--p-fs-2);color:var(--p-ink-2);white-space:nowrap}
 .p-row-sub{color:var(--p-ink-2);margin-top:2px}
 .p-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);margin-top:4px}
+.p-row-side.p-setting{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:70%;text-align:right}   /* a long setting wraps instead of pushing the page wide */
 .p-row-with-btn{display:flex;align-items:center;gap:10px}
 .p-row-with-btn > div{flex:1;min-width:0}
 .p-from-file{color:var(--p-accent-ink)}
@@ -587,7 +588,8 @@ html.p-book-open{overflow:hidden}
   .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:500}
   .p-tab[aria-current="page"]::after{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--p-accent)}
   .p-badge{position:absolute;top:5px;left:calc(50% + 6px);margin:0}
-  .p-tabs.p-app-tabs{grid-auto-columns:minmax(0,1fr)}   /* the app's six, all on screen */
+  .p-tabs.p-app-tabs{display:flex}   /* the app's six, sized as in phone.css, so the bar does not move between the two */
+  .p-app-tabs .p-tab{flex:1 0 auto;min-width:44px;padding:0 4px;font-size:12px}
   .p-main{padding-bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 28px)}
   #appmsg{bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 12px)}
   .p-head{position:sticky;top:var(--p-side-h,57px);z-index:15;margin:-16px -16px 14px;padding:10px 16px;background:var(--p-bg);border-bottom:1px solid var(--p-line)}

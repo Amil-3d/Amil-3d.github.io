@@ -83,6 +83,7 @@ button.sm{padding:4px 9px;font-size:12px}
     <li>Go to <code>github.com/Amil-3d/Amil-3d.github.io</code> → click <code>projects.json</code> → pencil icon.</li>
     <li>Select all, paste, then <strong>Commit changes</strong>.</li>
     <li>For photos: open the <code>img</code> folder → <strong>Add file → Upload files</strong> → drag your photos in. Then list them in that project's <strong>Photos</strong> box, one per line, as <code>img/folder/photo.jpg | what the photo shows</code>.</li>
+    <li>For a 3D model: open the <code>models</code> folder → <strong>Add file → Upload files</strong> → drag in a STEP, STL or 3MF. It shows up on the 3D models page by itself. To put it on a project too, list it in that project's <strong>3D models</strong> box.</li>
     <li>Site updates in about a minute.</li>
   </ol>
 </div>
@@ -122,6 +123,18 @@ function textToPhotos(txt){
     var bar = line.indexOf('|');
     if(bar === -1){ return {src:line, alt:''}; }
     return {src:line.slice(0, bar).trim(), alt:line.slice(bar + 1).trim()};
+  });
+}
+
+/* 3D models: one line per file, models/part.step | what it is. "up" (set by hand in projects.json) is kept. */
+function modelsToText(p){
+  return (p.models || []).map(function(m){ return m.label ? m.src + ' | ' + m.label : m.src; }).join('\n');
+}
+function textToModels(txt, old){
+  return textToPhotos(txt).map(function(m){
+    var was = (old || []).filter(function(o){ return o.src === m.src; })[0], o = {src:m.src, label:m.alt};
+    if(was && was.up){ o.up = was.up; }
+    return o;
   });
 }
 
@@ -165,6 +178,8 @@ function render(){
       '<textarea data-f="summary" data-i="' + i + '"></textarea>' +
       '<label>Photos — one per line, as <code>img/folder/photo.jpg | what it shows</code></label>' +
       '<textarea class="photos" data-f="images" data-i="' + i + '"></textarea>' +
+      '<label>3D models (optional) — one per line, as <code>models/part.step | what it is</code></label>' +
+      '<textarea class="photos" data-f="models" data-i="' + i + '"></textarea>' +
       '<div class="row">' +
         '<div><label>Video file (optional, e.g. video/flight.mp4)</label><input type="text" data-f="videoSrc" data-i="' + i + '"></div>' +
         '<div><label>Video poster image (optional)</label><input type="text" data-f="videoPoster" data-i="' + i + '"></div>' +
@@ -183,6 +198,7 @@ function render(){
     d.querySelector('[data-f=facts]').value = factsToText(p);
     d.querySelector('[data-f=did]').value = (p.did || []).join('\n');
     d.querySelector('[data-f=images]').value = photosToText(p);
+    d.querySelector('[data-f=models]').value = modelsToText(p);
     d.querySelector('[data-f=videoSrc]').value = (p.video && p.video.src) || '';
     d.querySelector('[data-f=videoPoster]').value = (p.video && p.video.poster) || '';
     d.querySelector('[data-f=videoLabel]').value = (p.video && p.video.label) || '';
@@ -207,6 +223,8 @@ document.getElementById('items').addEventListener('input', function(e){
     items[i].featured = e.target.checked;
   } else if(f === 'images'){
     items[i].images = textToPhotos(e.target.value);
+  } else if(f === 'models'){
+    items[i].models = textToModels(e.target.value, items[i].models);
   } else if(f === 'videoSrc' || f === 'videoPoster' || f === 'videoLabel'){
     if(!items[i].video){ items[i].video = {src:'', poster:'', label:''}; }
     items[i].video[f.replace('video', '').toLowerCase()] = e.target.value;
@@ -251,6 +269,7 @@ function clean(list){
         return it.alt ? {src:it.src, alt:it.alt} : {src:it.src};
       });
     }
+    if((p.models || []).length){ o.models = p.models; }
     if(p.video && p.video.src){
       o.video = {src:p.video.src};
       if(p.video.poster){ o.video.poster = p.video.poster; }

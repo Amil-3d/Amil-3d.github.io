@@ -1,0 +1,177 @@
+/* ---------- the shared style (Dec 25) ----------
+   One set of values and one set of pieces for the full panel (panel.html) and the phone app (phone.html). Loaded
+   last on both, so what is here wins over panel.css, phone.css, pulse.css and look.css. The portfolio does not load it.
+   New screens: use these names, never a number of your own. docs/design-tokens.md lists what each one is for.
+   Both pages keep the names they had (--p-ink in the panel, --ink in the app); here they are set together. */
+
+/* ---- 1. values that are the same in every theme ---- */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  /* motion: fast = color and presses, base = menus, chips and notes, slow = sheets and pages */
+  --t-fast:.12s; --t-base:.2s; --t-slow:.3s;
+  --ease-out:cubic-bezier(.2,.8,.2,1);       /* things arriving */
+  --ease-in:cubic-bezier(.4,0,1,1);          /* things leaving */
+  --ease-spring:cubic-bezier(.3,1.25,.5,1);  /* knobs, checks and the tab pill only */
+  --p-ease:var(--ease-out); --ease:var(--ease-out);
+  /* the panel's type steps; the app's (--fs-xs to --fs-2xl) were already these sizes */
+  --p-fs-1:12px; --p-fs-2:13px;
+  --round:999px;
+  /* a quiet fill for buttons, chips and pills, and a fainter one for a box inside a card. Mixed from the text color,
+     so they show on a page, a card or a box alike. */
+  --fill:color-mix(in srgb,var(--p-ink) 11%,transparent); --fill-soft:color-mix(in srgb,var(--p-ink) 5%,transparent);
+}
+
+/* ---- 2. colors. Every text color is 4.5:1 or better on the page, on a card and on a raised fill; --control is 3:1 ---- */
+:root:not([data-theme="light"]){
+  --surface-2:#171a18; --p-surface-2:#171a18; --control:#737873;
+  --warn:#f2c14e; --warn-soft:#2b2410;
+}
+:root[data-theme="light"]{
+  --surface-2:#eceef0; --p-surface-2:#eceef0; --control:#7f858d;
+  --bad:#b93c0a; --p-bad:#b93c0a; --warn:#8a5300; --warn-soft:#f6ecd2;
+  --fill:color-mix(in srgb,var(--p-ink) 8%,transparent); --fill-soft:color-mix(in srgb,var(--p-ink) 4%,transparent);
+}
+:root[data-look="clean"]:not([data-theme="light"]){
+  --surface:#121312; --surface-2:#1c1e1c; --hair:#262826; --line:#343734; --ink-2:#c9ccc8; --ink-3:#a3a7a2;
+  --p-surface:#121312; --p-surface-2:#1c1e1c; --p-line:#262826; --p-line-strong:#343734; --p-rule:#343734;
+  --p-ink-2:#c9ccc8; --p-ink-3:#a3a7a2; --p-board:#121312;
+  --accent-soft:#0f2a1a; --p-accent-soft:#0f2a1a;
+}
+/* light: the page is a soft grey, so white cards stand out without an outline */
+:root[data-look="clean"][data-theme="light"]{
+  --bg:#f4f5f6; --surface-2:#eceef0; --hair:#e6e8eb; --line:#d5d9de;
+  --p-bg:#f4f5f6; --p-surface-2:#eceef0; --p-line:#e6e8eb; --p-line-strong:#d5d9de; --p-rule:#d5d9de;
+}
+:root[data-look="clean"]{--p-fs-5:22px; --p-fs-6:32px; --fs-2xl:40px}
+:root .pu{--u-warn:var(--warn);--u-warn-soft:var(--warn-soft)}
+
+/* ---- 3. the pieces: the same card, button, chip, switch, check and bar on both pages ---- */
+
+/* cards and grouped lists: a filled surface. Clean has no outline in either theme; Board keeps its thin line. */
+html[data-look="clean"] :is(.card,.menu,.hm-tile,.pu-card,.p-card,.p-stage,.p-book-rail,.p-seg){border-color:transparent}
+html[data-look="clean"] :is(.p-stage,.p-seg,.pu-card){border-radius:var(--p-radius)}
+html[data-look="clean"] .card.alert{border-color:var(--bad)}
+/* a tone is said by the number, a dot or the heading, not by a stripe down a rounded card */
+html[data-look="clean"] :is(.pu-hero,.stage,.p-stage){border-left:1px solid transparent}
+html[data-look="clean"] .p-stage{background:var(--p-bg);overflow:clip}
+html[data-look="clean"] .p-stage:has(.p-menu){overflow:visible}
+html[data-look="clean"] .p-stage-head{background:none}
+html[data-look="clean"] .stage .card-head h3{display:flex;align-items:center;gap:var(--s2);color:var(--ink-2)}
+html[data-look="clean"] .stage .card-head h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+html[data-look="clean"] .stage-open .card-head h3::before{background:var(--accent)}
+html[data-look="clean"] .stage-new .card-head h3::before{background:var(--warn)}
+html[data-look="clean"] .stage-archive .card-head h3::before{background:none;border:1.5px solid var(--ink-3)}
+html[data-look="clean"] .hm-tile.warn b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:var(--s2);border-radius:50%;background:currentColor;vertical-align:.12em}
+
+/* card headings: one size and weight everywhere */
+html .card-head h3,html:root .p-card h2:not(.hl-line h2,.d-dock h2),html:root .pu-h,html .pu-h span{font-size:13px;font-weight:500;color:var(--p-ink-3);letter-spacing:0}
+
+/* boxes inside a card (the Now view's were square) */
+.pu-why,.pu-tile,.pu-msg{border-radius:var(--p-radius-small)}
+.pu-tile{border-top-width:1px;border-top-color:var(--u-hair)}
+.pu-chip{border-radius:var(--round);padding:2px 8px;font-size:var(--fs-xs,var(--p-fs-1));letter-spacing:0}
+html .pu-tile .pu-chip{padding:0;background:none!important}
+.pu-left small,.pu-msg time,.pu-tile small{font-size:var(--fs-xs,var(--p-fs-1));letter-spacing:0}
+html[data-look="clean"] .pu-row{border-left:0;padding-left:0}
+html[data-look="clean"] :is(.pu-why,.pu-tile,.p-budget-num,.p-job,.p-copy,.job-card,.job-copy){background:var(--fill-soft);border-color:transparent}
+html[data-look="clean"] .pu-msg:not(.you){background:var(--fill-soft);border-color:transparent}
+.p-job-tier,.job-tier{font-family:var(--p-sans);text-transform:none;letter-spacing:0}
+
+/* buttons: round in Clean, inside cards too. The main one is solid green; the rest are a quiet fill. */
+.btn,.p-btn,.pu-act,.chip,.p-subtab,.p-tab,.tab,.hm-tile,.card.tap,.item,.key,.slot,.p-slot,.p-input,.input{
+  transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast),opacity var(--t-fast)}
+html[data-look="clean"] :is(.btn,.card-body .btn,.pu-act){border-radius:var(--round)}
+html[data-look="clean"] :is(.btn,.pu-act):not(.main,.go,.danger,.quiet,.armed,.chip,.job-star,.wb-btn,[aria-pressed="true"]),
+html[data-look="clean"] .p-btn:not(.main,.danger,.quiet,.armed,.p-chip,.p-link,.p-seg-btn,.p-file,.p-star,.p-stage-toggle,.p-book-tab,.p-danger-link,.p-deck-arrow,[aria-pressed="true"]):not(.p-menu *){
+  background:var(--fill);border-color:transparent}
+.btn:active,.key:active{background:var(--p-surface-2);color:var(--p-ink)}
+.btn.main:active,.btn.go:active{background:var(--p-accent);color:var(--p-on-accent)}
+.btn.danger:active{background:var(--bad-soft);color:var(--bad)}
+.card.tap:active,.hm-tile:active,.menu .item:active{background:var(--p-surface-2)}
+@media (hover:hover){
+  .p-btn:not(.main,.danger,.quiet,.p-link,[aria-pressed="true"],[aria-selected="true"]):hover:not([disabled]),.pu-act:not(.main):hover:not([disabled]),.p-subtab:not([aria-current]):hover{border-color:var(--control)}
+}
+.btn.danger,.p-btn.danger{border-color:currentColor}
+.p-btn[disabled],.btn:disabled,.pu-act[disabled]{opacity:.5}
+
+html[data-look="clean"] .btn.quiet{background:var(--fill-soft);border-color:transparent}
+
+/* chips: one shape, filled when on */
+html[data-look="clean"] :is(.chip,.p-subtab,.p-btn.p-chip):not([aria-pressed="true"],[aria-current="page"]){background:var(--fill);border-color:transparent}
+/* the ones on the page itself, not in a card, take the card color */
+html[data-look="clean"] .chips:not(.inset) > .btn.chip:not([aria-pressed="true"]),html:root[data-look="clean"] .p-sub > .p-subtab:not([aria-current="page"]){background:var(--p-surface)}
+.chips .chip{border-radius:var(--round)}
+
+html[data-look="clean"][data-theme="light"] :is(.hm-chip:not(.bad),.hm-say,.hm-round){background:var(--surface)}
+
+/* pills: a soft tint, no outline, so they do not look like buttons */
+html[data-look="clean"] :is(.pill,.p-pill,.p-job-tier,.job-tier,.pu-chip){border-color:transparent;background:var(--fill);font-weight:500}
+html[data-look="clean"] :is(.pill.ok,.p-pill.ok,.p-job-tier.target,.job-tier.target){background:var(--p-accent-soft)}
+html[data-look="clean"] .p-pill.bad{background:var(--p-bad-soft)}
+html[data-look="clean"] .pill.bad{background:var(--bad-soft)}
+
+/* fields, checks and switches: an outline that can be seen */
+.input,.p-input,.pu-add input{border-color:var(--control)}
+.input:focus,.p-input:focus,.pu-add input:focus{border-color:var(--p-accent);outline:2px solid var(--p-accent);outline-offset:-1px}
+.box,.p-check,.pu-check{border:1.5px solid var(--control);border-radius:7px}
+.pu-check.on,.p-todo.done .p-check,.todo.done .box{border-color:var(--p-accent)}
+.switch,.p-switch{border:1.5px solid var(--control);border-radius:var(--round);background:transparent}
+.switch::after{top:2.5px;left:2.5px}
+.p-switch-knob{border-radius:50%}
+.switch[aria-checked="true"],.p-switch[aria-checked="true"]{background:var(--p-accent);border-color:var(--p-accent)}
+.switch[aria-checked="true"]::after{background:var(--p-on-accent)}
+
+/* bars: one height, round ends; the mark on a bar stays readable */
+.meter,.p-meter,.pu-bar,.cat .meter{height:6px;border-radius:var(--round);background:var(--p-rule,var(--line))}
+.p-meter::-webkit-progress-bar{background:var(--p-rule,var(--line))}
+.p-meter::-webkit-progress-value{border-radius:var(--round)}
+.meter i,.pu-bar i{border-radius:var(--round)}
+
+html[data-look="clean"] .p-btn.p-book-tab{border-left-width:0;border-radius:var(--p-radius-small)}
+
+/* tab names: 12px, set in phone.css and panel.css on a phone; on the desk's rail, where the longest name has to fit the pill */
+.tab{letter-spacing:-.01em}
+@media (min-width:700px){.p-tab{font-size:12px;letter-spacing:-.025em}}
+
+/* icons: one line weight and round ends; the panel's icon files are drawn the same way */
+.tab svg,.top svg,.menu .icon,.item .chev{stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* the heart: pinned, or not (a workbook's row) */
+.pin-heart{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--p-ink-3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pin-heart svg{width:20px;height:20px;fill:transparent;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round}
+.pin-heart.on{color:var(--p-accent)}
+.pin-heart.on svg{fill:currentColor}
+.pin-heart:focus-visible{outline:2px solid var(--p-accent);outline-offset:-4px;border-radius:var(--p-radius-small)}
+@media (hover:hover){.pin-heart:hover{color:var(--p-accent)}}
+.with-more .pin-heart{margin:0 -8px 0 0;min-height:var(--tap)}
+
+/* the page stays in view behind a workbook while it grows out of its row (motion.js) */
+html.m-growing #app{visibility:visible}
+
+/* ---- 4. motion: quick, and only where it tells him something ---- */
+/* the ring around a status dot moves only while the assistant is working or something is wrong */
+.pu-dot:not(.busy,.bad)::after{animation:none;opacity:0}
+
+@media (prefers-reduced-motion:no-preference){
+  .sheet{transition:transform var(--t-slow) var(--ease-in)}
+  .sheet.open,.sheet.closing{transition:transform var(--t-slow) var(--ease-out)}
+  .scrim{transition:opacity var(--t-base)}
+  .toast{transition:transform var(--t-base) var(--ease-out),opacity var(--t-base)}
+  html[data-look="clean"] .m-glide.m-ready{transition:transform var(--t-slow) var(--ease-spring),width var(--t-slow) var(--ease-spring),height var(--t-slow) var(--ease-spring),opacity var(--t-fast)}
+  .m-tap{animation-duration:.16s}
+  .m-tap:is(.item,.todo,.p-todo){animation-name:m-tap-row}   /* a wide row dips less, or its ends jump */
+  @keyframes m-tap-row{35%{scale:.985}100%{scale:1}}
+  .m-pop{animation-duration:var(--t-slow)}
+  .p-menu{animation-duration:var(--t-base)}
+  .m-arrive > *,.m-arrive :is(.card,.menu,.list,.pu-card:not(.pu-in)),.pu-in{animation-duration:.24s}
+  .pu-in{animation-delay:calc(min(var(--i,0),3) * 30ms)}
+  .m-arrive > :nth-child(2){animation-delay:.03s}
+  .m-arrive > :nth-child(3){animation-delay:.06s}
+  .m-arrive > :nth-child(n+4){animation-delay:.09s}
+  .meter i{transition:width var(--t-slow) var(--ease-out)}
+  .pin-heart svg{transition:fill var(--t-base),color var(--t-fast)}
+}
+/* less motion: nothing moves; colors and pages change at once */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

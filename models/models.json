@@ -1,0 +1,5 @@
+[
+  { "file": "sample-motor-mount.step", "title": "Sample motor mount", "about": "A made-up part to show the viewer: a bracket, a motor and its shaft, from a STEP file." },
+  { "file": "sample-gears.3mf", "title": "Sample gear pair", "about": "A made-up pair of gears, from a 3MF file laid out the way Bambu Studio saves one." },
+  { "file": "sample-knob.stl", "title": "Sample knob", "about": "A made-up knob, hollow underneath, from an STL file. Try Cut on X." }
+]

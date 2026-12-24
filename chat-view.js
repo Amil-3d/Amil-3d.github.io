@@ -1,7 +1,8 @@
 /* The chat (Amil, Dec 24): one component for every chat he has, so the phone and the desk work the same.
      ChatView.assistant(root, io)   the Assistant: the same as texting it, or Local on his Mac (phone More > Chat, panel Today > Chat)
      ChatView.lab(root, io)         Hermes and the models at home (phone Homelab > Chat, panel Homelab > Chat)
-   io is what the page lends it: { ask, press, say, alive, tools }. tools is a bar to put Past chats and New chat in (the
+   io is what the page lends it: { ask, press, say, alive, tools, focus, docked }. focus: he came to write. docked: the chat
+   is a column beside a page, which stays free to scroll. tools is a bar to put Past chats and New chat in (the
    phone's top bar); without one it makes its own. Both return a function that puts everything back when the page is left.
 
    How it behaves:
@@ -272,7 +273,7 @@ window.ChatView = (function(){
     var pic = { can: {}, busy: false, live: null, most: 2000, mostPhoto: 15 * 1024 * 1024 };
     var rows = [], pend = [], live = null, photo = null, loaded = false, stopping = false;
 
-    var cv = el('div', 'cv cv-' + src.kind);
+    var cv = el('div', 'cv narrow cv-' + src.kind + (io.docked ? ' docked' : ''));
     var side = el('aside', 'cv-side'), shade = el('div', 'cv-shade'), main = el('div', 'cv-main');
     side.setAttribute('aria-label', 'Past chats');
     cv.appendChild(side); cv.appendChild(shade); cv.appendChild(main);
@@ -305,7 +306,7 @@ window.ChatView = (function(){
     var count = el('span', 'cv-count'), go = btn('cv-round cv-go', 'Send', 'up', '');
     go.type = 'submit';
     row.appendChild(plus);
-    src.controls(row, { focus: function(){ if(!TOUCH){ input.focus(); } }, changed: words });
+    src.controls(row, { focus: function(){ if(io.focus || (!TOUCH && !io.docked)){ input.focus(); } }, changed: words });
     row.appendChild(count); row.appendChild(go);
     box.appendChild(chip); box.appendChild(input); box.appendChild(pick); box.appendChild(row);
     dock.appendChild(box);
@@ -563,7 +564,7 @@ window.ChatView = (function(){
       else if(p.photo){ m.insertBefore(el('div', 'cv-photo-gone', 'Photo'), m.firstChild); }
       m.classList.add('open', p.state);
       if(p.state === 'failed'){
-        foot.appendChild(el('span', 'cv-unsent', 'Not sent' + (p.why ? ': ' + p.why : '')));
+        foot.appendChild(el('span', 'cv-unsent', (p.unsure ? 'No answer, so it may not have gone through' : 'Not sent') + (p.why ? ': ' + p.why : '')));
         foot.appendChild(btn('cv-act', '', 'again', 'Try again', function(){ if(!pic.busy && !sending()){ deliver(p); } else { say('Wait for the reply to end, then try again.', true); } }));
         foot.appendChild(btn('cv-act', '', 'edit', 'Edit', function(){ drop(p); reuseWords(p.text); if(p.photo){ photo = p.photo; drawChip(); } }));
       } else { foot.appendChild(el('span', 'cv-at', p.photo ? 'Sending the photo' : 'Sending')); }
@@ -584,7 +585,7 @@ window.ChatView = (function(){
       deliver(p);
     }
     function deliver(p){
-      p.state = 'sending'; p.why = ''; p.before = same(p);
+      p.state = 'sending'; p.why = ''; p.unsure = false; p.before = same(p);
       drawEmpty(); drawPending(p); ready();
       follow = 'turn'; put = list.scrollTop; stick();
       (p.photo ? p.photo.ready.then(function(o){
@@ -598,13 +599,18 @@ window.ChatView = (function(){
           fail(p, r.status === 200 && r.body && r.body.why || '');
           return;
         }
-        if(window.Steady && Steady.sent){ Steady.sent(src.kind); }
+        if(window.Steady && Steady.sent){
+          Steady.sent(src.kind);
+          if(input.value){ input.dispatchEvent(new Event('input', { bubbles: true })); }   /* what he typed meanwhile is kept again */
+        }
         p.state = 'sent';
         var now = src.sent(r.body);
         if(now){ apply(now); } else { look(); }
       }, function(e){
         if(dead){ return; }
-        fail(p, e && e.message === 'unreadable' ? 'that photo could not be read' : e && e.message === 'big' ? 'that photo is over 15 MB' : '');
+        var m = e && e.message || '';
+        p.unsure = /may have gone|may or may not|not be done twice|went through|still working|middle of that/.test(m);   /* steady.js: it can't tell */
+        fail(p, m === 'unreadable' ? 'that photo could not be read' : m === 'big' ? 'that photo is over 15 MB' : '');
         look();   /* the bot may have it although its answer was lost: then the row goes and the real one shows */
       });
     }
@@ -804,9 +810,11 @@ window.ChatView = (function(){
     /* iOS slides the keyboard over the page, or shrinks the page with it, depending on the version, so "keyboard up" is:
        the chat's box has focus on a touch screen, or the visible height is well under the tallest seen without focus. */
     var vv = window.visualViewport, tall = 0, html = document.documentElement, fitTimers = [];
-    html.classList.add('cv-lock');
+    if(!io.docked){ html.classList.add('cv-lock'); }
     function fit(){
       if(dead){ return; }
+      cv.classList.toggle('narrow', cv.clientWidth < 760);
+      if(io.docked){ stick(); return; }
       var h = vv ? vv.height : window.innerHeight, off = vv ? vv.offsetTop : 0, a = document.activeElement;
       if(vv && vv.scale > 1.05){ return; }     /* pinched in: leave it */
       var typing = TOUCH && a && cv.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName);
@@ -832,15 +840,19 @@ window.ChatView = (function(){
     window.addEventListener('orientationchange', turned);
     cv.addEventListener('focusin', fitSoon);
     cv.addEventListener('focusout', fitSoon);
-    var sized = window.ResizeObserver ? new ResizeObserver(function(){ stick(); }) : null;
-    if(sized){ sized.observe(list); sized.observe(inner); }
+    var sized = window.ResizeObserver ? new ResizeObserver(function(all){ if(all.some(function(x){ return x.target === cv; })){ fit(); } else { stick(); } }) : null;
+    if(sized){ sized.observe(cv); sized.observe(list); sized.observe(inner); }
 
     function back(){ if(!document.hidden){ look(); fitSoon(); } }
     document.addEventListener('visibilitychange', back);
     window.addEventListener('online', back);
+    window.addEventListener('steady:back', back);
+    /* the No signal bar takes a row */
+    var signal = document.querySelector('.steady-bar'), signalMoved = new MutationObserver(function(){ requestAnimationFrame(fit); });
+    if(signal){ signalMoved.observe(signal, { attributes: true, attributeFilter: ['hidden'] }); }
 
     var gone = new MutationObserver(function(){ if(!cv.isConnected){ leave(); } });
-    gone.observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
+    gone.observe(io.docked ? document.body : document.getElementById('view') || document.body, { childList: true, subtree: true });
     function leave(){
       if(dead){ return; }
       dead = true;
@@ -850,7 +862,8 @@ window.ChatView = (function(){
       if(vv){ vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
       window.removeEventListener('resize', fit); window.removeEventListener('orientationchange', turned); window.removeEventListener('online', back);
       document.removeEventListener('visibilitychange', back); document.removeEventListener('keydown', onKey);
-      html.classList.remove('cv-lock', 'cv-keyed'); html.style.removeProperty('--cv-vh'); html.style.removeProperty('--cv-off');
+      signalMoved.disconnect(); window.removeEventListener('steady:back', back);
+      if(!io.docked){ html.classList.remove('cv-lock', 'cv-keyed'); html.style.removeProperty('--cv-vh'); html.style.removeProperty('--cv-off'); }
       [pastB, freshB].forEach(function(b){ if(b.parentNode){ b.parentNode.removeChild(b); } });
     }
 
@@ -924,7 +937,7 @@ window.ChatView = (function(){
         if(photo){ args.photo = photo; }
         return io.press('chat_send', args);
       },
-      sent: function(b){ wasBusy = true; return { messages: (b.messages || []).map(line), busy: true, live: { text: '', for_s: 0 }, next: 450 }; },
+      sent: function(b){ wasBusy = !!b.messages; return b.messages && { messages: b.messages.map(line), busy: true, live: { text: '', for_s: 0 }, next: 450 }; },
       stop: function(){ return io.press('chat_stop', {}); },
       again: function(){ return io.press('chat_again', {}); },
       fresh: function(){
@@ -941,7 +954,7 @@ window.ChatView = (function(){
         return io.press('chat_open', { id: id }).then(function(r){
           if(r.status !== 200){ return null; }
           if(!r.body.ok){ io.say(r.body.why || 'That chat could not be opened.', true); return null; }
-          return { messages: r.body.messages.map(line), busy: false, live: null };
+          return r.body.messages ? { messages: r.body.messages.map(line), busy: false, live: null } : true;
         });
       },
       del: function(id){ return io.press('chat_delete', { id: id }).then(function(r){ if(r.status === 200 && !r.body.ok){ io.say(r.body.why, true); } return r.status === 200 && r.body.ok; }); }
