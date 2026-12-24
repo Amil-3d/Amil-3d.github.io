@@ -38,8 +38,8 @@
   var day = '';
   var KINDS = { sent: ['Texted', 'ok'], held: ['Held back', 'bad'], quiet: ['Quiet', ''], problem: ['Problem', 'bad'] };
   function showWhy(){
+    if(view !== 'why'){ return; }   /* answered after they moved to another tab */
     load('/panel/why' + (day ? '?day=' + day : ''), function(w){
-      day = w.day;
       body.textContent = '';
       var c = P.card(body, 'Heartbeat runs');
       var pick = el('select', 'p-input');
@@ -142,6 +142,7 @@
 
   /* ---------- Spend ---------- */
   function showSpend(){
+    if(view !== 'spend'){ return; }
     load('/panel/spend', function(s){
       body.textContent = '';
       var c = P.card(body, 'Today');
@@ -217,6 +218,7 @@
   /* Kernel's live view, or the MateBook's own (noVNC on its tailnet address, reachable only over Tailscale) */
   var SAFE_LINK = /^https:\/\/([a-z0-9.\-]+\.(kernel\.sh|onkernel\.com)(:\d+)?|amil-op\.tail0e9189\.ts\.net:8443)\//;
   function showLogins(){
+    if(view !== 'logins'){ return; }
     clearTimeout(timer);
     load('/panel/logins', function(w){
       body.textContent = '';

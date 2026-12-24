@@ -173,6 +173,7 @@ input,textarea,select{border-radius:var(--p-radius-small)}
 .p-row-side{font-family:var(--p-mono);font-size:var(--p-fs-2);color:var(--p-ink-2);white-space:nowrap}
 .p-row-sub{color:var(--p-ink-2);margin-top:2px}
 .p-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-family:var(--p-mono);font-size:var(--p-fs-1);color:var(--p-ink-3);margin-top:4px}
+.p-row-side.p-setting{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:70%;text-align:right}   /* a long setting wraps instead of pushing the page wide */
 .p-row-with-btn{display:flex;align-items:center;gap:10px}
 .p-row-with-btn > div{flex:1;min-width:0}
 .p-from-file{color:var(--p-accent-ink)}

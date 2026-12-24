@@ -37,6 +37,7 @@
   /* ---------- Memory ---------- */
   var open = null;   /* the file being shown: {source, path} */
   function showMemory(){
+    if(view !== 'memory'){ return; }
     if(open){ showFile(); return; }
     load('/panel/memory', function(m){
       body.textContent = '';
@@ -65,6 +66,7 @@
     load('/panel/memory/file' + q(at.source, at.path), function(f){ drawFile(at, f, undo); });
   }
   function drawFile(at, f, undo){
+    if(view !== 'memory' || open !== at){ return; }   /* answered after they moved on */
     body.textContent = '';
     var back = el('div', 'p-actions p-back');
     P.button(back, '‹ All memory', 'quiet p-link', function(){ open = null; P.say(''); showMemory(); });
@@ -154,9 +156,11 @@
     return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
   }
   function showRecipes(){
+    if(view !== 'recipes'){ return; }
     load('/panel/recipes', function(w){ drawRecipes(w); });
   }
   function drawRecipes(w){
+    if(view !== 'recipes'){ return; }
     body.textContent = '';
     if(!w.on){ line(P.card(body, 'Recipes'), 'p-empty', 'Recipes are switched off.'); return; }
     line(body, 'p-note', 'Scheduled texts you set up. To add one, text me, like "every Sunday at 8 PM, text me my week".');
@@ -264,6 +268,7 @@
     load('/panel/skills', function(w){ drawSkills(w); });
   }
   function drawSkills(w){
+    if(view !== 'skills'){ return; }
     body.textContent = '';
     line(body, 'p-note', 'How-tos saved after your jobs, and how you like emails written. Edits apply from the next job.');
     if(!w.on){ line(body, 'p-row-meta', 'Learning new skills is switched off. The saved ones are still used.'); }

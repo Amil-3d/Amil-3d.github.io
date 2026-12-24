@@ -29,6 +29,13 @@
     var theme = localStorage.getItem('theme');   /* the same choice as the rest of the site */
     if(theme){ document.documentElement.setAttribute('data-theme', theme); }
   }catch(e){}
+  /* Several tabs open at once: light or dark, signing out and signing in again all carry over to the others */
+  window.addEventListener('storage', function(e){
+    if(e.key === 'theme' && e.newValue){ document.documentElement.setAttribute('data-theme', e.newValue); }
+    if(e.key !== Login.key && e.key !== null){ return; }
+    if(!Login.has() && home){ leaveView(); signedOut('Signed out in another tab.'); }
+    else if(Login.has() && !home){ load(); }
+  });
 
   function $(id){ return document.getElementById(id); }
   function el(tag, cls, text){
@@ -91,7 +98,7 @@
   function button(parent, text, kind, onClick){
     var b = el('button', 'p-btn' + (kind ? ' ' + kind : ''), text);
     b.type = 'button';
-    b.addEventListener('click', function(){ onClick(b); });
+    b.addEventListener('click', function(e){ onClick(b, e); });
     parent.appendChild(b);
     return b;
   }
@@ -107,9 +114,13 @@
     parent.appendChild(b);
     return b;
   }
+  /* The second half of a double click is not a second tap: it comes too soon to have read "Tap again".
+     The clicks motion.js makes for press and hold are not from a mouse, so they pass. */
+  function tooSoon(armed, e){ return !!(e && e.isTrusted && Date.now() - armed < 400); }
   /* A button for anything that removes or signs out: it acts only on a second tap within 4 seconds */
   function twice(parent, text, again, kind, onSure){
-    var armed = 0, b = button(parent, text, kind, function(){
+    var armed = 0, b = button(parent, text, kind, function(b, e){
+      if(tooSoon(armed, e)){ return; }
       if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; onSure(b); return; }
       armed = Date.now();
       b.textContent = again;
@@ -129,27 +140,40 @@
     $('signout').hidden = true;
     $('device').textContent = '';
     $('banner').hidden = true;
+    $('view').textContent = '';   /* nothing of theirs stays in the page, and the timers of the open view stop */
     $('gate').hidden = false;
     form.reset();
     form.say(message || '', false);
   }
   function ask(path, options){
     return Login.call(path, options).then(function(r){
-      if(r.status === 401){ signedOut('Your login ran out. Enter the password again.'); throw new Error('signed out'); }
+      if(r.status === 401){
+        /* a late answer after they have signed out must not clear the login form they are filling in */
+        if(home || Login.has()){ leaveView(); signedOut('Your login ran out. Enter the password again.'); }
+        throw new Error('signed out');
+      }
       if(r.status === 503 && r.body && r.body.error === 'try_again'){ say('The bot is starting up. Try again in a moment.', true); }
       return r;
     });
   }
   /* Every button in the panel. The bot writes the press to the log before it answers. */
   function press(name, args, btn){
+    var had = btn && document.activeElement === btn;
+    function free(){
+      if(!btn){ return; }
+      btn.disabled = false;
+      if(window.Motion){ window.Motion.busy(btn, false); }
+      /* a button loses the keyboard while it is off: give it back unless they have moved on */
+      if(had && btn.isConnected && document.activeElement === document.body){ btn.focus({ preventScroll: true }); }
+    }
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
     return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
+      free();
       if(r.status === 429){ say('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ say('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
+      free();
       if(e.message !== 'signed out'){ say('The bot did not answer. Try again in a minute.', true); }
       throw e;
     });
@@ -180,22 +204,92 @@
   function link(parent, cls, href, text){
     var a = el('a', cls, text);
     a.href = '#' + href;
-    /* a click on the view that is open draws it again (Memory goes back to its list); other views come by hashchange */
+    /* a click on the view that is open draws it again (Memory goes back to its list); other views come by hashchange.
+       An area's own link counts as its open view, or each click on it would add a step for the Back button. */
     a.addEventListener('click', function(e){
-      if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || '#' + href !== location.hash){ return; }
+      if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (resolve(href) || {}).id !== current){ return; }
       e.preventDefault();
       show(href);
     });
     parent.appendChild(a);
     return a;
   }
-  function show(hash){
+  /* The open section is told before another view is drawn, so a workbook or a notebook that covers the window is
+     saved and closed by the Back button too, not only by its own */
+  var drawn = null;
+  function leaveView(){
+    var s = drawn;
+    drawn = null;
+    if(s && s.leave){ s.leave(); }
+  }
+  /* Back and forward return to the place they had scrolled to. Each step in the history has a number (in
+     history.state) and its place is kept here; the page is held at it while the view loads, until they move. */
+  var life = Date.now().toString(36) + '.', steps = 0, step = '', places = {}, holding = null;
+  try{ history.scrollRestoration = 'manual'; }catch(e){}
+  function letGo(){ if(holding){ holding.watch.disconnect(); clearTimeout(holding.timer); holding = null; } }
+  function holdPlace(y){
+    letGo();
+    if(!y || !window.ResizeObserver){ return; }
+    holding = { watch: new ResizeObserver(function(){ window.scrollTo(0, y); }), timer: setTimeout(letGo, 3000) };
+    holding.watch.observe($('view'));
+  }
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function(t){ window.addEventListener(t, letGo, { passive: true, capture: true }); });
+  window.addEventListener('scroll', function(){ if(!holding && step){ places[step] = window.scrollY; } }, { passive: true });
+
+  /* A row of tabs too long for the window: the open one is brought into view (the page itself does not move), and a
+     mouse wheel moves the row, which has no scroll bar to drag */
+  function reveal(){
+    [[$('tabs'), $('tabs')], [document.querySelector('.p-side'), $('tabs')], [$('subtabs'), $('subtabs')]].forEach(function(p){
+      var box = p[0], on = p[1].querySelector('[aria-current="page"]');
+      if(!box || !on || !on.offsetWidth){ return; }
+      var b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+      if(box.scrollWidth > box.clientWidth && (r.left < b.left || r.right > b.right)){ box.scrollLeft += r.left - b.left - (b.width - r.width) / 2; }
+      if(box.scrollHeight > box.clientHeight && (r.top < b.top || r.bottom > b.bottom)){ box.scrollTop += r.top - b.top - (b.height - r.height) / 2; }
+    });
+  }
+  window.addEventListener('resize', function(){ requestAnimationFrame(reveal); });
+  ['tabs', 'subtabs'].forEach(function(id){
+    $(id).addEventListener('wheel', function(e){
+      var bar = $(id);
+      if(e.ctrlKey || bar.scrollWidth <= bar.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)){ return; }
+      e.preventDefault();
+      bar.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    }, { passive: false });
+  });
+
+  /* Keyboard: most presses draw the view again, which used to drop them back at the top of the page. The same
+     button (by its words and its turn among those) gets the keyboard back. Only while they are using the keys. */
+  (function(){
+    var view = $('view'), keys = false, last = null;
+    function words(n){ return n.getAttribute('aria-label') || n.placeholder || n.textContent.replace(/^✓/, ''); }
+    function alike(n, f){ return Array.prototype.filter.call(view.querySelectorAll(n.tagName), f); }
+    window.addEventListener('keydown', function(){ keys = !window.matchMedia('(pointer: coarse)').matches; }, true);
+    window.addEventListener('pointerdown', function(){ keys = false; last = null; }, true);
+    document.addEventListener('focusin', function(e){
+      var n = e.target;
+      last = null;
+      if(!keys || !view.contains(n)){ return; }
+      var w = words(n), k = n.className;
+      last = { n: n, words: w, kind: k, turn: alike(n, function(x){ return words(x) === w; }).indexOf(n),
+               place: alike(n, function(x){ return x.className === k; }).indexOf(n) };
+    });
+    new MutationObserver(function(){
+      if(!last || last.n.isConnected || document.activeElement !== document.body){ return; }
+      var it = last, same = alike(it.n, function(x){ return words(x) === it.words && !x.disabled && x.offsetParent; }), to = same[Math.min(it.turn, same.length - 1)];
+      if(!to){ to = alike(it.n, function(x){ return x.className === it.kind && !x.disabled && x.offsetParent; })[it.place]; }
+      if(to){ to.focus({ preventScroll: true }); }
+    }).observe(view, { childList: true, subtree: true });
+  })();
+
+  function show(hash, y){
     var v = resolve(hash);
     if(!v){ return; }
+    leaveView();
     current = v.id;
     lastIn[v.area.id] = v.id;
     /* the section reads its own view from the address, so it is set before the section draws */
-    try{ history.replaceState(null, '', '#' + v.id); }catch(e){}
+    step = (history.state && history.state.step) || life + (++steps);
+    try{ history.replaceState({ step: step }, '', '#' + v.id); }catch(e){}
     $('ptitle').textContent = v.area.title;
     document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
     Array.prototype.forEach.call($('tabs').children, function(t){
@@ -203,21 +297,24 @@
       if(t.dataset.id === v.area.id){ t.setAttribute('aria-current', 'page'); }
       else { t.removeAttribute('aria-current'); }
     });
-    var sub = $('subtabs');
+    var sub = $('subtabs'), onTab = sub.contains(document.activeElement);
     sub.textContent = '';
     sub.hidden = v.area.views.length < 2;
     views().filter(function(x){ return x.area === v.area; }).forEach(function(x){
       var a = link(sub, 'p-subtab', x.id, x.title);
-      if(x.id === v.id){ a.setAttribute('aria-current', 'page'); }
+      if(x.id === v.id){ a.setAttribute('aria-current', 'page'); if(onTab){ a.focus({ preventScroll: true }); } }
     });
+    reveal();
     var view = $('view');
     view.textContent = '';
     $('app').classList.toggle('p-wide', !!WIDE[v.section]);
     say('');
     var stack = el('div', 'p-stack');
     view.appendChild(stack);
-    sections[v.section].render(stack, home);
+    drawn = sections[v.section];
+    drawn.render(stack, home);
     window.scrollTo(0, 0);
+    holdPlace(y);
   }
   /* Opened from the phone app's Homelab tab (panel.html?app#...): the bar at the bottom is the app's own, so he is
      never left in the full panel. Each tab goes back to the app; Homelab is the one that is open. */
@@ -274,15 +371,19 @@
   /* Drafts waiting on his yes are the one thing that needs him: a count on Inbox, which opens on Waiting */
   function waitingBadge(){
     ask('/panel/waiting').then(function(r){
-      var t = document.querySelector('.p-tab[data-id="inbox"]');
-      if(!t || r.status !== 200 || !r.body || !Array.isArray(r.body.waiting)){ return; }
-      var n = r.body.waiting.length, b = t.querySelector('.p-badge');
-      if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
-      if(current !== 'assistant/jobs'){ lastIn.inbox = 'assistant/waiting'; }   /* Inbox opens on Waiting while drafts wait */
-      if(!b){ b = el('span', 'p-badge'); b.setAttribute('aria-hidden', 'true'); t.appendChild(b); }
-      b.textContent = n > 9 ? '9+' : String(n);
-      t.setAttribute('aria-label', t.firstChild.textContent + ', ' + n + ' draft' + (n === 1 ? '' : 's') + ' waiting on you');
+      if(r.status === 200 && r.body && Array.isArray(r.body.waiting)){ badge(r.body.waiting.length); }
     }).catch(function(){});
+  }
+  /* The Waiting view calls this too, each time it reads the drafts, so the count goes down as they answer them */
+  function badge(n){
+    var t = document.querySelector('.p-tab[data-id="inbox"]');
+    if(!t){ return; }
+    var b = t.querySelector('.p-badge');
+    if(!n){ if(b){ b.remove(); } t.removeAttribute('aria-label'); return; }
+    if(current !== 'assistant/jobs'){ lastIn.inbox = 'assistant/waiting'; }   /* Inbox opens on Waiting while drafts wait */
+    if(!b){ b = el('span', 'p-badge'); b.setAttribute('aria-hidden', 'true'); t.appendChild(b); }
+    b.textContent = n > 9 ? '9+' : String(n);
+    t.setAttribute('aria-label', t.firstChild.textContent + ', ' + n + ' draft' + (n === 1 ? '' : 's') + ' waiting on you');
   }
 
   /* The line across the top while Pause Everything is on */
@@ -291,6 +392,7 @@
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: load });
   $('signout').addEventListener('click', function(){
+    leaveView();
     Login.signOut();
     signedOut('Signed out.');
   });
@@ -298,8 +400,9 @@
   window.Panel = {
     /* A section with an id that is already there takes that one's place, in the same spot */
     /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
+    /* s.leave, when there is one, runs before another view is drawn */
     section: function(s){ sections[s.id] = s; },
-    press: press, ask: ask, say: say, paused: paused,
+    press: press, ask: ask, say: say, paused: paused, waiting: badge, tooSoon: tooSoon,
     el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
   };
 
@@ -379,6 +482,7 @@
     list = rows(c);
     (s.switches || []).forEach(function(w){
       var r = row(list, w.name.replace(/_/g, ' '), w.value, w.note || '', 'from ' + w.from);
+      r.querySelector('.p-row-side').classList.add('p-setting');   /* a long value wraps */
       if(w.from === 'file'){ r.querySelector('.p-row-side').classList.add('p-from-file'); }
     });
     if((s.ignored || []).length){ c.appendChild(el('p', 'msg bad', 'Ignored in the file: ' + s.ignored.join(', '))); }
@@ -419,7 +523,7 @@
   }});
 
   /* A link or the back button that only changes the part after # */
-  window.addEventListener('hashchange', function(){ if(home){ show(location.hash.slice(1)); } });
+  window.addEventListener('hashchange', function(){ if(home){ show(location.hash.slice(1), places[(history.state || {}).step]); } });
 
   /* ---------- start ---------- */
   /* Waits for the page to finish loading, so sections added by later files are in the tabs too */
@@ -529,5 +633,15 @@
     if($('reloadbtn')){ reloadButton($('reloadbtn')); }
     buildTabs();
     if(Login.has()){ load(); } else { $('gate').hidden = false; }
+    /* A file dropped where nothing takes files: the browser would open it in place of the panel. Added last, so a
+       view that does take files (Files, or any file box) answers first. */
+    ['dragover', 'drop'].forEach(function(t){
+      window.addEventListener(t, function(e){
+        var files = e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
+        if(!files || e.defaultPrevented || (e.target.closest && e.target.closest('input[type="file"]'))){ return; }
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'none';
+      });
+    });
   });
 })();

@@ -12,6 +12,8 @@
     var h = +text.slice(0, 2);
     return (h % 12 || 12) + ':' + text.slice(3) + (h < 12 ? ' AM' : ' PM');
   }
+  /* Each show function below draws only while its own view is open: a press answered after they have moved to another
+     tab used to draw the old view over the new one */
   function load(path, then){
     var mine = ++run;
     return P.ask(path).then(function(r){
@@ -41,8 +43,10 @@
 
   /* ---------- Waiting on you ---------- */
   function showWaiting(){
+    if(view !== 'waiting'){ return; }
     clearTimeout(timer);
     load('/panel/waiting', function(w){
+      P.waiting(w.waiting.length);
       body.textContent = '';
       if(w.paused){ body.appendChild(el('p', 'p-note', 'Paused: nothing is sent or redone until you turn it back on.')); }
       if(!w.waiting.length){
@@ -121,10 +125,13 @@
   }
 
   /* ---------- Today ---------- */
-  var day = '', picked = {}, undo = null;
+  var day = '', picked = {}, pickedFor = '', undo = null;
   function showToday(){
+    if(view !== 'today'){ return; }
     load('/panel/today' + (day ? '?day=' + day : ''), function(t){
-      day = t.day;
+      /* today stays "today", so a panel left open overnight moves on to the new day; slots picked for one day are not kept for another */
+      day = t.now_slot >= 0 ? '' : t.day;
+      if(t.day !== pickedFor){ picked = {}; pickedFor = t.day; }
       body.textContent = '';
       body.classList.add('p-day');
       var days = el('div', 'p-chips');
@@ -289,6 +296,7 @@
     return s;
   }
   function showSwitches(){
+    if(view !== 'switches'){ return; }
     load('/panel/switches', function(w){
       body.textContent = '';
       P.paused(w.paused);
