@@ -41,7 +41,8 @@
   function iconBtn(parent, iconName, label, onTap){ var b = btn(parent, '', 'nb-icon', onTap, iconName); b.setAttribute('aria-label', label); b.title = label; return b; }
   /* removes or deletes only on a second tap within 4 seconds */
   function twice(parent, text, again, cls, onSure){
-    var armed = 0, b = btn(parent, text, cls, function(){
+    var armed = 0, b = btn(parent, text, cls, function(b, e){
+      if(e && e.isTrusted && Date.now() - armed < 400){ return; }   /* the second half of a double click */
       if(Date.now() - armed < 4000){ armed = 0; b.lastChild.textContent = text; onSure(b); return; }
       armed = Date.now(); b.lastChild.textContent = again;
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.lastChild.textContent = text; } }, 4100);
@@ -709,7 +710,14 @@
   if(!P || !P.section){ return; }
   var shown = null;
   P.section({ id: 'notes', title: 'Notes', after: 'study', render: function(root){
-    if(shown){ shown.leave(); }
     shown = window.NotesApp.mount(root, { ask: P.ask, press: P.press, say: P.say });
+  }, leave: function(){
+    if(shown){ shown.leave(); shown = null; }
+    if(!window.NotesApp.isOpen()){ return; }
+    /* Back with a notebook open: it covers the window, so it goes at once and finishes saving behind the next view */
+    window.NotesApp.close();
+    var full = document.querySelector('.nb-full');
+    if(full){ full.hidden = true; }
+    document.documentElement.classList.remove('nb-open');
   } });
 })();

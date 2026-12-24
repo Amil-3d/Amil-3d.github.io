@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D models · Amil Dhookie</title>
+<meta name="description" content="Parts by Amil Dhookie you can turn, zoom and cut through in the browser.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="cad-viewer.css">
+<link rel="stylesheet" href="motion.css">
+<script src="look.js"></script>
+<style>@view-transition{navigation:auto}</style>
+</head>
+<body class="pf" data-page="models">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+<header class="tb m">
+  <a class="cell" href="index.html"><small>Name</small><b>Amil Dhookie</b></a>
+  <div class="hide-s"><small>Discipline</small><b>Mechanical Eng.</b></div>
+  <div class="hide-s"><small>School</small><b>Virginia Tech</b></div>
+  <nav class="nav" aria-label="Main"><a href="index.html#work" aria-current="page">Work</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="Amil-Dhookie-Resume.pdf">Résumé</a><button id="theme" aria-label="Switch light or dark"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button></nav>
+</header>
+
+<main id="main">
+<section class="ph-head">
+  <div class="t">
+    <a class="crumb m" href="index.html#work">&larr; All projects</a>
+    <h1>3D models</h1>
+    <p class="brief">Drag to turn a part, pinch or scroll to zoom. Cut slices it open.</p>
+  </div>
+</section>
+<section class="cv-card" aria-labelledby="mtitle">
+  <div class="mdl-list" id="list" role="group" aria-label="Pick a model"></div>
+  <div id="view"><div class="cv-stage"></div></div>
+  <div class="mdl-about"><h2 id="mtitle">Loading…</h2><p id="mabout" hidden></p></div>
+</section>
+</main>
+<footer class="foot m">
+  <span>© <span id="yr">2026</span> Amil Dhookie</span>
+  <nav aria-label="Footer"><a href="https://www.linkedin.com/in/amildhookie">LinkedIn</a><a href="https://github.com/Amil-3d">GitHub</a><a href="assistant.html">My texting bot</a></nav>
+</footer>
+</div>
+<script src="portfolio.js"></script>
+<script src="motion.js"></script>
+<script type="module" src="models.js"></script>
+</body>
+</html>

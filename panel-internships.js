@@ -410,13 +410,20 @@
       d.sort === 'like' ? 'The ones you\'d like most first, then the soonest due.' :
       d.sort === 'tier' ? 'Target first, then Reach, then Safety.' :
       'Soonest due first, then the ones open with no date, then the rest. Applied and finished ones go last.'));
+    /* The tier and status chips wait behind one button that names what is on (fewer choices on screen at once) */
+    var on = [s.tier, s.filter].filter(function(v){ return v !== 'All'; }), fold = el('div');
+    var foldBtn = P.button(c, 'Filter: ' + (on.join(' · ') || 'all ' + d.rows.length), '', function(){
+      s.filters = !s.filters; fold.hidden = !s.filters; foldBtn.setAttribute('aria-expanded', s.filters ? 'true' : 'false');
+    });
+    fold.hidden = !s.filters; foldBtn.setAttribute('aria-expanded', s.filters ? 'true' : 'false');
+    c.appendChild(fold);
     var tiers = el('div', 'p-chips p-job-status');
     ['All'].concat(d.tiers).forEach(function(name){
       var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return (r.tier || 'Reach') === name; }).length;
       var b = P.button(tiers, name + ' ' + n, 'p-chip', function(){ s.tier = name; s.at = null; draw(s); });
       b.setAttribute('aria-pressed', s.tier === name ? 'true' : 'false');
     });
-    c.appendChild(tiers);
+    fold.appendChild(tiers);
     var chips = el('div', 'p-chips p-job-status');
     ['All'].concat(d.statuses).forEach(function(name){
       var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return r.status === name; }).length;
@@ -424,7 +431,7 @@
       var b = P.button(chips, (name === 'All' ? 'Any status' : name) + ' ' + n, 'p-chip', function(){ s.filter = name; s.at = null; draw(s); });
       b.setAttribute('aria-pressed', s.filter === name ? 'true' : 'false');
     });
-    c.appendChild(chips);
+    fold.appendChild(chips);
     var bar = el('div', 'p-job-bar');
     var search = el('input', 'p-input');
     search.type = 'search'; search.placeholder = 'Find a company, field or place'; search.value = s.find;

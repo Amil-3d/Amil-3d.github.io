@@ -30,6 +30,7 @@
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var view = 'plan', body = null, run = 0, data = null, search = '', listener = null, leave = null;
+  var inside = false;   /* a workbook or a card set is open */
   var shelf = null, part = null;   /* the notebook open in the Library (null is everything) and its section (null is all of it) */
 
   /* ---------- small helpers ---------- */
@@ -96,11 +97,14 @@
       if(e.message !== 'signed out' && mine === run){ clear(); line(body, 'p-empty', 'The bot did not answer. Try again in a minute.'); }
     });
   }
-  function refresh(){ SHOW[view](); }
+  /* A press answered after they opened a workbook, a card set or another tab must not draw over it */
+  function moved(v){ return inside || view !== v; }
+  function refresh(){ if(!inside){ SHOW[view](); } }
 
   /* ---------- Schedule ---------- */
   var editing = null;
   function showPlan(){
+    if(moved('plan')){ return; }
     fetchAll(function(d){
       clear();
       var today = d.tests.filter(function(t){ return t.today && t.on && !t.past; });
@@ -232,6 +236,7 @@
   /* The Library is laid out like a notebook: each class is a notebook down the side, each test is a
      section across the top, and each workbook or card set is a page in it. */
   function showLibrary(){
+    if(moved('library')){ return; }
     fetchAll(function(d){
       clear();
       var c = P.card(body, 'Library');
@@ -464,11 +469,28 @@
     var a = el('div', 'p-actions');
     if(i.archived){ P.button(a, 'Restore', 'main', function(b){ archive(i, false, b); }); }
     P.button(a, cards ? 'Study' : 'Open', i.archived ? '' : 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
-    if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
+    if(!i.archived){ a.appendChild(heart(i)); }
     more(a, i);
     li.appendChild(a);
   }
 
+  /* The heart pins or unpins in one tap (reel idea, Dec 25); it fills at once and goes back if the bot says no */
+  function heart(i){
+    var NS = 'http://www.w3.org/2000/svg', h = el('button', 'pin-heart' + (i.pinned ? ' on' : '')), s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', 'M12 20.5 4.4 13A4.9 4.9 0 0 1 11.3 6l.7.7.7-.7a4.9 4.9 0 0 1 6.9 7z');
+    s.appendChild(p); h.appendChild(s);
+    h.type = 'button'; h.title = i.pinned ? 'Unpin' : 'Pin';
+    h.setAttribute('aria-label', 'Pin ' + i.title); h.setAttribute('aria-pressed', i.pinned ? 'true' : 'false');
+    function fill(on){ h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    h.addEventListener('click', function(){
+      fill(!i.pinned);
+      P.press('study_pin', { id: i.id, pinned: !i.pinned }, h).then(function(r){
+        if(told(r, i.pinned ? 'Unpinned.' : 'Pinned.')){ refresh(); } else{ fill(!!i.pinned); }
+      }).catch(function(){ fill(!!i.pinned); });
+    });
+    return h;
+  }
   /* The ⋯ menu on a library item: pin, finished or not, archive or restore, mock test or not, move to another notebook, delete */
   var openMenu = null;
   function closeMenu(){
@@ -663,6 +685,7 @@
   }
   /* A card set's study page: Flashcards, Learn, Test and Match (study-cards.js, shared with the phone app) */
   function review(id){
+    inside = true;
     ++run;
     clear();
     var mine = run;
@@ -682,6 +705,7 @@
 
   /* ---------- a workbook, in its sealed frame ---------- */
   function openBook(id){
+    inside = true;
     var mine = ++run;
     clear();
     line(body, 'p-empty', 'Loading…');
@@ -690,7 +714,9 @@
       if(mine !== run){ return; }
       clear();
       if(r.status !== 200){ line(body, 'p-empty', 'That workbook could not be opened just now.'); return; }
-      var book = r.body, pending = null, timer = null, last = '';
+      var book = r.body, pending = null, timer = null, last = '', had = book.state || '', Steady = window.Steady;
+      var kept = Steady.keptWork(book.id, had);   /* answers from last time that never reached the bot */
+      if(kept){ pending = kept; book.state = kept.state; book.done = kept.done; }
       /* The workbook takes the whole window, over the panel's own bars. One thin bar of the panel's stays
          on top of it: the way back, the title and the saved line. */
       if(window.PanelEdges){ window.PanelEdges(); }
@@ -755,9 +781,17 @@
           if(x.status === 200 && x.body.ok){
             var line = 'Saved · ' + sending.done + ' of ' + sending.total + ' done';
             if(asked){ said = line; } else{ status.textContent = line; }   /* a short line from Next question is showing */
-          } else{ last = ''; }
-        }).catch(function(){ last = ''; });
+            had = sending.state;
+            Steady.keepWork(book.id, pending.state === sending.state ? null : pending, had);
+          } else{ unsaved(); }
+        }).catch(unsaved);
       }
+      function unsaved(){
+        var line = 'Kept on this device, not saved yet';
+        last = '';
+        if(asked){ said = line; } else{ status.textContent = line; }
+      }
+      window.addEventListener('steady:back', save);
       /* The only thing the workbook can do to this page: send it a message. Nothing in it is trusted. */
       listener = function(e){
         if(e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object'){ return; }
@@ -772,10 +806,12 @@
         if(typeof state !== 'string' || state.length > 20000){ return; }
         if(!(Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total >= 0 && total <= 100000)){ return; }
         pending = { done: Math.min(done, total || done), total: total, state: state };
+        if(state !== had){ Steady.keepWork(book.id, pending, had); }
         if(!timer){ timer = setTimeout(save, 15000); }       /* at most one save every 15 seconds */
       };
       window.addEventListener('message', listener);
-      leave = save;
+      leave = function(){ save(); window.removeEventListener('steady:back', save); };
+      if(kept){ save(); }
     }).catch(function(e){ if(e.message !== 'signed out' && mine === run){ clear(); line(body, 'p-empty', 'The bot did not answer.'); } });
   }
 
@@ -792,13 +828,14 @@
   function pick(v){
     if(v !== view){ location.hash = 'study/' + v; return; }
     P.say('');
+    inside = false;
     clear();
     line(body, 'p-empty', 'Loading…');
     SHOW[view]();
   }
-  P.section({ id: 'study', render: function(root){
+  /* leave: a review or a workbook left open is saved and let go, also when Back goes to another area */
+  P.section({ id: 'study', busy: function(){ return inside; }, leave: function(){ if(body){ ++run; clear(); } inside = false; }, render: function(root){
     var asked = (/^#study\/(\w+)/.exec(location.hash) || [])[1];
-    if(body){ clear(); }   /* a review or a workbook left open by another view is saved and let go */
     view = SHOW[asked] ? asked : 'plan';
     body = root;
     line(body, 'p-empty', 'Loading…');

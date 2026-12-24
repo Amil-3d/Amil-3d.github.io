@@ -21,8 +21,9 @@ window.PanelCache = (function(){
                '/panel/internships': [], '/panel/study': [], '/panel/apps': ['at'], '/panel/tailnet': ['age_s'],
                '/panel/misc': [], '/panel/texts': [] };
 
-  function wrap(ask){
-    var kept = {}, flying = {}, era = 0, drawing = '', view = null, asked = [], pressed = false, turn = 0;
+  /* askAhead: what ahead() asks with, so a tab he has not opened puts no warning on the one he is on */
+  function wrap(ask, askAhead){
+    var kept = {}, flying = {}, era = 0, drawing = '', view = null;
 
     function forget(){ kept = {}; flying = {}; era++; }
     /* the answer as text without its changing parts, to tell whether it is news */
@@ -40,9 +41,9 @@ window.PanelCache = (function(){
     }
     function has(path){ return !!kept[path] && Date.now() - kept[path].at < MOST_AGE; }
     /* asks the bot; two askers at once share one question. Says whether the answer was news. */
-    function fetchIt(path){
+    function fetchIt(path, quiet){
       if(flying[path]){ return flying[path]; }
-      var mine = era, p = ask(path).then(function(r){
+      var mine = era, p = (quiet ? askAhead : ask)(path).then(function(r){
         if(flying[path] === p){ delete flying[path]; }
         if(r.status !== 200 || mine !== era){ return { r: r, news: false }; }
         var g = gist(path, r.body), news = !kept[path] || kept[path].gist !== g;
@@ -61,14 +62,14 @@ window.PanelCache = (function(){
         function(e){ if(kept[path]){ return copy(path); } throw e; });
     }
 
+    /* a press on its way: what was true before it may not be now, both while it runs and after */
+    function pressing(p){
+      forget();
+      return p.then(function(r){ forget(); return r; }, function(e){ forget(); throw e; });
+    }
     function quick(path, options){
-      if(options){   /* a press: what was true before it may not be now, both while it runs and after */
-        forget();
-        pressed = true;
-        return ask(path, options).then(function(r){ forget(); return r; }, function(e){ forget(); throw e; });
-      }
+      if(options){ return pressing(ask(path, options)); }
       if(!KEEP[path.split('?')[0]]){ return ask(path); }
-      if(drawing && asked.indexOf(path) < 0){ asked.push(path); }
       if(!drawing || !has(path)){ return fresh(path); }
       if(drawing === 'first'){
         var v = view;
@@ -97,23 +98,12 @@ window.PanelCache = (function(){
       if(view){ clearTimeout(view.timer); }
       view = { root: root, how: how, timer: 0, used: false };
       var mine = view;
-      drawing = mode || 'first'; asked = []; pressed = false; turn++;
+      drawing = mode || 'first';
       try{ how(drawing === 'again'); }
       finally{ setTimeout(function(){ if(view === mine){ drawing = ''; } }, 0); }   /* after the kept answers and what they ask for */
     }
-    /* The same view again after a press, or after he was away (back): the page stays as it is until the new answers
-       are here, instead of going blank and back to the top. False when a plain draw() is what is needed. */
-    function refresh(root, how, back){
-      var paths = asked.slice(), mine = ++turn;
-      if(!view || !paths.length || !(pressed || back)){ return false; }
-      Promise.all(paths.map(fetchIt)).then(function(xs){
-        if(mine !== turn){ return; }
-        if(xs.every(function(x){ return x.r.status === 200; })){ redraw({ root: root, how: how }); } else if(!back){ draw(root, how); }
-      }, function(){ if(mine === turn && !back){ draw(root, how); } });
-      return true;
-    }
     /* A view that must not use kept answers */
-    function plain(){ if(view){ clearTimeout(view.timer); } view = null; drawing = ''; asked = []; turn++; }
+    function plain(){ if(view){ clearTimeout(view.timer); } view = null; drawing = ''; }
 
     /* once he has pressed or typed something in a view it is his: a workbook, a card set or a form may be open in it */
     ['click', 'input'].forEach(function(t){
@@ -121,9 +111,9 @@ window.PanelCache = (function(){
     });
 
     /* What the other tabs will ask for, asked once the first view is up, so their first opening is quick too */
-    function ahead(paths){ paths.forEach(function(path){ if(!has(path)){ fetchIt(path).catch(function(){}); } }); }
+    function ahead(paths){ paths.forEach(function(path){ if(!has(path)){ fetchIt(path, true).catch(function(){}); } }); }
 
-    quick.ahead = ahead; quick.draw = draw; quick.refresh = refresh; quick.plain = plain; quick.forget = forget;
+    quick.ahead = ahead; quick.draw = draw; quick.pressing = pressing; quick.plain = plain; quick.forget = forget;
     return quick;
   }
 
