@@ -47,6 +47,8 @@
     net: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 8v4M12 12l-6 4M12 12l6 4',   /* Tailscale devices */
     dots: 'M5 12h.01M12 12h.01M19 12h.01',   /* a row's ⋯ menu */
     plus: 'M12 5v14M5 12h14',
+    files: 'M3 6h6l2 2h10v11H3z',
+    gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',   /* settings: two sliders */
     up: 'M12 19V6M6 11.5l6-6 6 6',   /* send, in the chat */
     down: 'M12 5v13M6 12.5l6 6 6-6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1'
@@ -205,20 +207,62 @@
   /* Four tabs and More (Dec 15; Dec 17: "fold the notes into the productivity and make money a tab"). Productivity
      holds Study, Notes, scratch paper and Internships; Money is its own tab and still a row on Home. Mail, a new idea
      and the switches are one tap into More, with the switch for scratch paper's periodic table. Chat (Dec 17) is one tap
-     into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting. */
+     into More too, for Claude or the Local model on his Mac and for sending a photo; Claude there is the same as texting.
+     Dec 24: the More tab slides up over the page he is on (moreSheet), so every page is two taps from any other. */
   var TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['homelab', 'Homelab'], ['more', 'More']];
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
   var SNUG = { chat: 1 };   /* pages whose own box sits right on the tabs (the chat) */   /* pages that fill the space between the bars themselves */
-  var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0 };
+  var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
   function go(name){
     if(location.hash.slice(1) === name){ render(); } else { location.hash = name; }
   }
+  /* Back goes to the page he came from, at the height he left it, not always to the page above. Each history entry
+     holds its number (at) and the page before it (from), so a swipe back and the Back button do the same thing. */
+  var heights = {};
+  try{ history.scrollRestoration = 'manual'; }catch(e){}
+  function place(name){
+    var s = history.state, back = false;
+    if(s && s.at){ back = s.at !== state.at && heights[s.at] != null; state.at = s.at; }
+    else{
+      state.at++;
+      try{ history.replaceState({ at: state.at, from: state.route && state.route !== name ? state.route : '' }, ''); }catch(e){}
+      Object.keys(heights).forEach(function(k){ if(+k >= state.at){ delete heights[k]; } });   /* the way forward is gone */
+    }
+    return back ? heights[state.at] : 0;
+  }
+  /* The chat, ready to type. iOS opens the keyboard only inside the tap itself, so this draws the page at once
+     instead of waiting for the address to change. */
+  function writeNow(){
+    state.typeNow = true;
+    history.pushState(null, '', '#chat');
+    render();
+    edgesSoon();
+  }
+  function goBack(){
+    var s = history.state;
+    if(s && s.from && PAGES[s.from]){ history.back(); } else { go(PAGES[state.route].back || 'home'); }
+  }
+  /* The page fills in as the bot answers, so wait until it is tall enough; a touch means he moved on. */
+  function returnTo(y, alive){
+    var until = Date.now() + 3000;
+    function stop(){ until = 0; }
+    window.addEventListener('touchstart', stop, { once: true, passive: true });
+    window.addEventListener('wheel', stop, { once: true, passive: true });
+    (function look(){
+      if(!alive() || !until){ return; }
+      if(document.documentElement.scrollHeight - window.innerHeight >= y || Date.now() > until){ window.scrollTo(0, y); return; }
+      setTimeout(look, 50);
+    })();
+  }
   function render(){
     var name = location.hash.slice(1);
-    if(!PAGES[name]){ name = 'home'; try{ history.replaceState(null, '', '#home'); }catch(e){} }
+    if(!PAGES[name]){ name = 'home'; try{ history.replaceState(history.state, '', '#home'); }catch(e){} }
+    if(state.route && state.route !== name){ heights[state.at] = window.pageYOffset; }
+    var y = place(name), here = state.route === name ? window.pageYOffset : 0;
+    if(FILL[name] || SNUG[name]){ y = 0; } else if(here > 8){ y = here; }   /* a redraw after a press keeps his place */
     if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }
     closeSheet();
     closeDock();
@@ -230,7 +274,7 @@
     document.body.classList.toggle('scratch-open', name === 'scratch');
     $('title').textContent = typeof p.title === 'function' ? p.title() : p.title;
     $('back').hidden = !p.back;
-    $('back').onclick = function(){ go(p.back); };
+    $('back').onclick = goBack;
     Array.prototype.forEach.call($('tabs').children, function(t){
       if(t.dataset.id === p.tab){ t.setAttribute('aria-current', 'page'); } else { t.removeAttribute('aria-current'); }
     });
@@ -241,7 +285,9 @@
     var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     if(moved && window.Motion){ window.Motion.arrive(root); }   /* skeleton handoff: cards rise in as they load (motion.css) */
     window.scrollTo(0, 0);
-    p.render(root, function alive(){ return mine === state.run && root.isConnected; });
+    function alive(){ return mine === state.run && root.isConnected; }
+    p.render(root, alive);
+    if(y){ returnTo(y, alive); }
   }
   window.addEventListener('hashchange', render);
 
@@ -290,40 +336,94 @@
 
   /* =====================================================================
      Home: the day at a glance, on one screen (Amil, Dec 17: "make the home tab all fit on the phone screen with no
-     scrolling needed to get any info"). Each part is one short card that opens its own page: the next thing due
-     (the full Now view), the newsletter's headlines turning in a box (the reading page), the tracker now and the
-     to-dos (Day), then tiles for money, drafts waiting, internships and the assistant. fit() takes to-do rows and
-     tiles off the bottom until nothing scrolls, so a smaller phone still sees every part.
+     scrolling needed to get any info"). Top to bottom (Dec 24): what needs him, the next thing due, the newsletter's
+     headlines, the tracker now with its Fill button, the to-dos, three tiles (money, internships, the workbook to go on
+     with) and, right over the tabs where his thumb is, a bar for the chat, his drafts and a new idea. What the
+     assistant is doing sits beside the date in the title bar and opens the full Now view. fit() takes to-do rows, then
+     the tiles, then the headlines off until nothing scrolls, so a smaller phone still sees every other part.
      ===================================================================== */
   var newsState = { items: [], at: 0, day: '' };
-  page('home', 'Assistant', 'home', function(root, alive){
-    if(state.paused){
-      var p = tapCard(root, function(){ go('switches'); }, 'alert');
-      add(p, el('p', 'label', 'Paused'), el('p', 'note', 'No agent runs, emails or check-ins. Tap to turn it back on.'));
-    }
+  function dateTitle(){ return new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  page('home', dateTitle, 'home', function(root, alive){
+    var needBox = add(root, el('div', 'hm-need')).lastChild;
+    needBox.setAttribute('role', 'group'); needBox.setAttribute('aria-label', 'Needs you');
+    var needSays = add(needBox, el('p', 'meta', 'Checking what needs you…')).lastChild, needAsked = 3;
     var dueBox = add(root, el('div', 'hm-due')).lastChild, newsBox = add(root, el('div', 'hm-news')).lastChild;
     var dayBox = add(root, el('div', 'stack hm-day')).lastChild, tiles = add(root, el('div', 'hm-tiles')).lastChild;
-    skeleton(dayBox);
-    var today = null, todoMost = 5, timers = [], adding = null;   /* adding: the Home to-do box while it is open */
-    state.leave = function(){ timers.forEach(function(t){ clearInterval(t); }); };
+    /* each part holds its place until its answer comes, so nothing jumps under his thumb */
+    skeleton(dueBox); skeleton(newsBox); skeleton(dayBox, 2);
+    var waitingTiles = skeleton(tiles, 3);
+    var bar = add(root, el('div', 'hm-bar')).lastChild, mailCount = null;
+    (function(){
+      var say = el('button', 'hm-say'), mail = el('button', 'hm-round'), idea = el('button', 'hm-round');
+      say.type = mail.type = idea.type = 'button';
+      add(say, icon('chat'), el('span', '', 'Message Claude'));
+      say.addEventListener('click', writeNow);
+      mail.setAttribute('aria-label', 'Mail'); mail.appendChild(icon('mail'));
+      mail.addEventListener('click', function(){ go('mail'); });
+      idea.setAttribute('aria-label', 'New idea'); idea.appendChild(icon('idea'));
+      idea.addEventListener('click', function(){ go('idea'); });
+      add(bar, say, mail, idea);
+      mailCount = function(n){
+        if(n){ add(mail, el('span', 'badge', n > 9 ? '9+' : String(n))).lastChild.setAttribute('aria-hidden', 'true'); }
+        mail.setAttribute('aria-label', n ? 'Mail, ' + n + ' waiting' : 'Mail');
+      };
+    })();
+    /* what the assistant is doing, beside the date, only on this page */
+    var live = el('button', 'hm-live');
+    live.type = 'button'; live.hidden = true;
+    live.addEventListener('click', function(){ go('now'); });
+    document.querySelector('.top').insertBefore(live, $('reload'));
+
+    /* ---------- what needs him: one tap to each thing, nothing when all is done ---------- */
+    function need(order, text, onTap, tone){
+      var old = needBox.querySelector('[data-order="' + order + '"]');
+      if(old){ old.remove(); }
+      if(text){
+        var b = el('button', 'hm-chip' + (tone ? ' ' + tone : ''), text);
+        b.type = 'button'; b.dataset.order = order;
+        b.addEventListener('click', onTap);
+        needBox.insertBefore(b, Array.prototype.filter.call(needBox.querySelectorAll('.hm-chip'), function(x){ return +x.dataset.order > order; })[0] || needSays);
+      }
+      saysNow();
+    }
+    var needMissed = false;
+    function needDone(ok){ needAsked--; if(!ok){ needMissed = true; } saysNow(); }
+    function saysNow(){
+      needSays.hidden = !!needBox.querySelector('.hm-chip');
+      needSays.textContent = needAsked > 0 ? 'Checking what needs you…' : needMissed ? 'Some of this could not be read just now.' : 'Nothing needs you right now.';
+    }
+    if(state.paused){ need(0, 'Paused', function(){ go('switches'); }, 'bad'); }
+    var today = null, todoMost = 5, timers = [], adding = null, filling = false;   /* adding: the Home to-do box while it is open */
+    state.leave = function(){
+      timers.forEach(function(t){ clearInterval(t); });
+      live.remove();
+      if(filling){ dayState.picked = {}; }   /* a slot picked here is not still picked on Day */
+    };
     function every(f, ms){ var t = setInterval(function(){ if(!alive()){ clearInterval(t); return; } f(); }, ms); timers.push(t); }
 
-    /* fit: fewer to-dos first (down to 2), then the last tiles, then one more to-do. Only on a narrow screen. */
+    /* fit: fewer to-dos first (down to 2), then the tiles, the headlines, and the last to-dos. */
     function over(){ return document.documentElement.scrollHeight > window.innerHeight + 1; }
     function fit(){
-      if(!alive() || window.innerWidth >= 600){ return; }
-      tiles.querySelectorAll('.hm-tile').forEach(function(t){ t.hidden = false; });
-      var rows = today && !adding;   /* while he types a to-do, only tiles go, never the box he is typing in */
+      if(!alive() || document.body.classList.contains('docked')){ return; }
+      tiles.hidden = newsBox.hidden = false;
+      var rows = today && !adding;   /* while he types a to-do, only the other parts go, never the box he is typing in */
       if(rows && todoMost < 5){ drawTodos(5); }   /* start from the most each time, then take off what does not fit */
       while(over() && rows && todoMost > 2 && drawTodos(todoMost - 1)){}
-      var shown = Array.prototype.slice.call(tiles.querySelectorAll('.hm-tile'));
-      while(over() && shown.length > 2){ shown.pop().hidden = true; }
+      if(over()){ tiles.hidden = true; }
+      if(over()){ newsBox.hidden = true; }
       while(over() && rows && todoMost > 1 && drawTodos(todoMost - 1)){}
     }
+    function refit(){ requestAnimationFrame(fit); }
+    window.addEventListener('resize', refit);
+    var left = state.leave;
+    state.leave = function(){ window.removeEventListener('resize', refit); left(); };
 
     /* ---------- the next thing due, from the Now view's own numbers ---------- */
     ask('/panel/pulse').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
+      if(!alive()){ return; }
+      dueBox.textContent = '';
+      if(r.status !== 200){ fit(); return; }
       var d = r.body, skew = Date.parse(d.now) - Date.now(), now = function(){ return new Date(Date.now() + (isNaN(skew) ? 0 : skew)); };
       var items = (d.deadlines && Array.isArray(d.deadlines.items) ? d.deadlines.items : []).filter(function(x){ return !x.done && new Date(x.due) > now(); });
       var tests = (Array.isArray(d.tests) ? d.tests : []).map(function(t){ return { title: t.class + ' ' + t.title, due: t.date + 'T' + (t.time || '00:00') + ':00', course: t.final ? 'Final' : 'Test' }; })
@@ -331,8 +431,10 @@
       var next = items.concat(tests).sort(function(a, b){ return new Date(a.due) - new Date(b.due); })[0];
       var doing = d.doing || {}, busy = (doing.jobs || []).some(function(j){ return j.status === 'running'; }) || (doing.long_jobs || []).length > 0;
       var hb = doing.heartbeat || {};
-      tile(3, 'Assistant', doing.paused ? 'Paused' : busy ? 'Working' : 'Idle',
-        hb.snoozed_until ? 'Check-ins snoozed' : items.length ? plural(items.length, 'deadline') + ' ahead' : 'Watching', function(){ go('now'); });
+      live.hidden = !!doing.paused;   /* the bar already says Paused */
+      live.textContent = '';
+      add(live, el('i', busy ? 'on' : ''), el('span', '', busy ? 'Working' : hb.snoozed_until ? 'Snoozed' : 'Idle'));
+      live.setAttribute('aria-label', 'The assistant is ' + (busy ? 'working' : hb.snoozed_until ? 'snoozed' : 'idle') + '. Open Now.');
       if(next){
         var b = tapCard(dueBox, function(){ go('now'); }), line = add(b, el('div', 'hm-due-line')).lastChild;
         var count = el('b', 'hm-count'), what = add(el('div', 'hm-due-what'), el('p', 'label', 'Next due'), el('div', 'hm-due-title', next.title), el('p', 'meta', next.course + ' · ' + dueText(new Date(next.due))));
@@ -343,9 +445,11 @@
           count.className = 'hm-count' + (ms < 3 * 3600000 ? ' bad' : ms < 24 * 3600000 ? ' warn' : '');
         };
         paint(); every(paint, 30000);
+      } else {
+        add(tapCard(dueBox, function(){ go('now'); }), el('p', 'label', 'Next due'), el('div', 'hm-due-title', 'Nothing coming up'));
       }
       fit();
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ dueBox.textContent = ''; fit(); } });
     function dueText(at){
       var t = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), n = new Date();
       var days = Math.round((new Date(at.toDateString()) - new Date(n.toDateString())) / 86400000);
@@ -354,7 +458,9 @@
 
     /* ---------- the newsletter: headlines turning in a box; a tap opens the reading page ---------- */
     ask('/panel/newsletter').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      if(!alive()){ return; }
+      newsBox.textContent = '';
+      if(r.status !== 200 || !r.body.on){ fit(); return; }
       if(!(r.body.items || []).length){
         /* Amil, Dec 17: "where is the news thing?" Until the first morning report brings headlines, the box still
            shows, so he knows where they will be. */
@@ -378,7 +484,7 @@
       mark(0);
       if(newsState.items.length > 1){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
       fit();
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ newsBox.textContent = ''; fit(); } });
 
     /* ---------- the tracker now and the to-dos ---------- */
     function drawTodos(most){
@@ -386,12 +492,20 @@
       dayBox.textContent = '';
       var t = today;
       if(t.can_fill && Array.isArray(t.slots) && t.now_slot >= 0 && t.slots[t.now_slot]){
-        var s = t.slots[t.now_slot], next = t.slots[t.now_slot + 1];
-        var b = tapCard(dayBox, function(){ go('day'); }, 'hm-slim'), line = add(b, el('div', 'row')).lastChild;
-        add(line, add(el('div'), el('p', 'label', 'Tracker now · ' + s.time + (next ? ' · next ' + next.time : '')),
-          el('div', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty')));
-        var empty = t.slots.slice(0, t.now_slot).filter(function(x){ return !x.value; }).length;
-        if(empty){ add(line, el('span', 'pill bad', plural(empty, 'gap'))); }
+        var s = t.slots[t.now_slot];
+        /* the row opens Day; Fill docks the same picker as Day for this half hour, without leaving Home */
+        var box = add(dayBox, el('section', 'card hm-slim')).lastChild, b = el('button', 'hm-track'), f = el('button', 'btn hm-fill' + (s.value ? '' : ' main'), s.value ? 'Change' : 'Fill');
+        b.type = f.type = 'button';
+        add(b, el('span', 'label', 'Tracker · ' + s.time),
+          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty'));
+        b.addEventListener('click', function(){ go('day'); });
+        f.setAttribute('aria-label', (s.value ? 'Change ' : 'Fill ') + s.time + ' in the tracker');
+        f.addEventListener('click', function(){
+          filling = true;
+          dayState.picked = {}; dayState.picked[t.now_slot] = true;
+          picker(t);
+        });
+        add(box, b, f);
       }
       if(Array.isArray(t.todos)){
         var open = t.todos.filter(function(i){ return i.open; });
@@ -407,7 +521,7 @@
         if(adding){ addBox(c, t); }
         if(!open.length && !adding){ c.appendChild(el('p', 'empty', t.todos.length ? 'All done.' : 'Nothing on the list.')); }
         var list = add(c, el('ul', 'list')).lastChild;
-        open.slice(0, most).forEach(function(item){ todoRow(list, t, item, function(){ go('home'); }); });
+        open.slice(0, most).forEach(function(item){ todoRow(list, t, item, refresh); });
       }
       return true;
     }
@@ -437,57 +551,74 @@
           if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
           if(r.status !== 200 || !alive()){ return; }
           adding = null;
-          return ask('/panel/today').then(function(r2){
-            if(!alive() || r2.status !== 200){ return; }
-            today = r2.body; drawTodos(5); fit();
-          });
+          return refresh();
         }).catch(function(){});
       });
     }
-    ask('/panel/today').then(function(r){
-      if(!alive()){ return; }
-      dayBox.textContent = '';
-      if(r.status !== 200){ return; }
-      today = r.body;
-      drawTodos(5);
-      fit();
-    }).catch(function(e){ if(alive()){ failed(dayBox, e); } });
+    /* only the tracker and to-dos are read again after a tap here, so the rest of Home stays still */
+    function refresh(){
+      return ask('/panel/today').then(function(r){
+        if(!alive()){ return; }
+        if(r.status !== 200){ if(!today){ dayBox.textContent = ''; } return; }
+        today = r.body;
+        drawTodos(5);
+        fit();
+        if(!Array.isArray(today.slots)){ return; }
+        var gaps = today.can_fill ? today.slots.slice(0, Math.max(0, today.now_slot)).filter(function(x){ return !x.value; }).length : 0;
+        need(2, gaps ? plural(gaps, 'tracker gap') : '', function(){ go('day'); });
+        return true;
+      });
+    }
+    refresh().then(needDone, function(e){ if(alive()){ failed(dayBox, e); needDone(false); } });
 
     /* ---------- tiles, in a fixed order whatever answers first ---------- */
     function tile(order, label, big, sub, onTap, tone){
+      waitingTiles[order].remove();
+      if(!label){ fit(); return; }
       var b = el('button', 'hm-tile' + (tone ? ' ' + tone : ''));
       b.type = 'button'; b.dataset.order = order;
       b.addEventListener('click', onTap);
       add(b, el('span', 'label', label), el('b', '', big), el('small', '', sub || ''));
-      var after = Array.prototype.filter.call(tiles.children, function(x){ return +x.dataset.order > order; })[0];
-      tiles.insertBefore(b, after || null);
+      /* after the lower ones that are already there, before the higher ones and the places still waiting */
+      var before = Array.prototype.filter.call(tiles.children, function(x){ return x.dataset.order ? +x.dataset.order > order : waitingTiles.indexOf(x) > order; })[0];
+      tiles.insertBefore(b, before || null);
       fit();
-      return b;
     }
     ask('/panel/budget').then(function(r){
-      if(!alive() || !moneyOn(r)){ return; }
+      if(!alive()){ return; }
+      if(!moneyOn(r)){ tile(0); return; }
       var d = r.body;
-      tile(0, 'Money · left now', d.now ? money(d.now.cents) : '–', d.total ? money(d.spent, true) + ' of ' + money(d.total, true) + ' spent' : money(d.spent, true) + ' spent',
+      tile(0, 'Money left', d.now ? money(d.now.cents, Math.abs(d.now.cents) >= 100000) : '–', money(d.spent, true) + (d.total ? ' of ' + money(d.total, true) : ' spent'),
         function(){ go('money'); }, d.now && d.now.cents < 0 ? 'bad' : '');
-    }).catch(function(){});
+    }).catch(function(){ if(alive()){ tile(0); } });
     ask('/panel/waiting').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
-      var n = r.body.waiting.length;
-      setBadge('more', n);
-      if(n){ tile(1, 'Mail', String(n), n === 1 ? 'Draft waiting on your yes' : 'Drafts waiting on your yes', function(){ go('mail'); }, 'warn'); }
-    }).catch(function(){});
+      if(!alive()){ return; }
+      if(r.status === 200){
+        var n = r.body.waiting.length;
+        setBadge('more', n); mailCount(n);
+        need(1, n ? plural(n, 'draft') : '', function(){ go('mail'); }, 'warn');
+      }
+      needDone(r.status === 200);
+    }).catch(function(){ if(alive()){ needDone(false); } });
     ask('/panel/internships').then(function(r){
-      if(!alive() || r.status !== 200 || !r.body.on){ return; }
+      if(!alive()){ return; }
+      needDone(r.status === 200);
+      if(r.status !== 200 || !r.body.on){ tile(1); return; }
       var d = r.body, due = (d.due || []).length;
+      need(3, due ? plural(due, 'follow-up') : '', function(){ go('internships'); }, 'warn');
       var targets = (d.rows || []).filter(function(x){ return x.tier === 'Target' && x.status === 'Not started' && x.open !== 'closed'; }).length;
-      tile(2, 'Internships', d.count + ' / ' + d.goal, due ? plural(due, 'follow-up') + ' due' : plural(targets, 'target') + ' to apply to',
-        function(){ go('internships'); }, due ? 'warn' : '');
-    }).catch(function(){});
+      tile(1, 'Internships', d.count + ' / ' + d.goal, targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+    }).catch(function(){ if(alive()){ tile(1); needDone(false); } });
+    /* the workbook to go on with: his newest pin, or the last one he opened and has not finished */
     ask('/panel/study').then(function(r){
-      if(!alive() || r.status !== 200){ return; }
-      var pins = pinsOf(r.body);
-      if(pins.length){ tile(4, 'Pinned', String(pins.length), pins[0].title, function(){ go('study'); }); }
-    }).catch(function(){});
+      if(!alive()){ return; }
+      var all = r.status === 200 ? r.body.items || [] : [];
+      var book = pinsOf(r.body).concat(all.filter(function(i){ return !i.archived && i.kind !== 'cards' && i.opened && !finished(i); }).sort(newestFirst))[0];
+      if(!book){ tile(2); return; }
+      tile(2, 'Study', book.kind === 'cards' ? plural(book.count, 'card') : book.total ? book.done + ' / ' + book.total : 'Open', book.title, function(){
+        if(book.kind === 'cards'){ state.openSet = book.id; go('cards'); } else { openWorkbook(book.id); }
+      });
+    }).catch(function(){ if(alive()){ tile(2); } });
   });
 
   /* The full Now view (pulse.js): every deadline, tests and finals, what the assistant is doing, snooze. From Home's
@@ -726,7 +857,7 @@
           changed.forEach(function(x){ back[x.slot] = x.old; expect[x.slot] = x.new; });
           press('slot_undo', { day: t.day, back: back, expect: expect }, b).then(function(u){
             if(u.status === 200 && !u.body.ok){ toast(u.body.why, true); return; }
-            if(u.status === 200){ toast('Put back.'); if(state.route === 'day'){ render(); } }
+            if(u.status === 200){ if(state.route === 'day' || state.route === 'home'){ render(); } toast('Put back.'); }
           }).catch(function(){});
         } });
       }).catch(function(){});
@@ -829,29 +960,49 @@
   }
 
   /* =====================================================================
-     More, and the pages under it
+     More, and the pages under it. The tab opens it as a sheet over the page he is on, no taller than two thirds of the
+     screen so the shortcuts sit where his thumb is; #more (from the panel's own bar, and on a wide screen) is the same
+     list as a page. The parts that only the full panel has open there with ?app, so the app's bar stays.
      ===================================================================== */
-  page('more', 'More', 'more', function(root, alive){
+  page('more', 'More', 'more', function(root, alive){ moreList(root, alive); });
+  function moreSheet(){
+    sheet(function(body){ body.classList.add('pg-more'); moreList(body, function(){ return body.isConnected; }); });
+    var s = document.querySelector('.sheet:last-of-type');
+    s.classList.add('more-sheet'); s.setAttribute('aria-label', 'More');
+  }
+  function moreList(root, alive){
     var m;
-    function item(iconName, title, sub, onTap, side){
-      var b = el('button', 'item');
-      b.type = 'button';
-      b.addEventListener('click', onTap);
+    function list(title){ if(title){ root.appendChild(el('p', 'label more-label', title)); } m = add(root, el('ul', 'list menu')).lastChild; }
+    function item(iconName, title, sub, onTap, side, href){
+      var b = el(href ? 'a' : 'button', 'item' + (href ? ' plain' : ''));
+      if(href){ b.href = href; } else { b.type = 'button'; b.addEventListener('click', onTap); }
       var s = el('span', 'item-side', side || '');
       add(m, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), sub ? el('div', 'item-sub', sub) : null), s, icon('chev', 'chev'))));
       return s;
     }
-    m = add(root, el('ul', 'list menu')).lastChild;
-    var mail = item('mail', 'Mail', 'Drafts waiting on your yes', function(){ go('mail'); });
-    item('idea', 'New idea', 'A note on the Ideas board', function(){ go('idea'); });
-    item('chat', 'Chat', 'Claude or the Local model on your Mac, photos too', function(){ go('chat'); });
-    m = add(root, el('ul', 'list menu')).lastChild;
-    item('power', 'Pause and switches', 'Check-ins, inbox watch, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+    /* the pages that are not tabs, each one tap from here */
+    var grid = add(root, el('div', 'more-grid')).lastChild, mail = null;
+    [['chat', 'Chat', 'chat'], ['mail', 'Mail', 'mail'], ['idea', 'New idea', 'idea'], ['now', 'Now', 'look'],
+     ['notes', 'Notes', 'notes'], ['cards', 'Flashcards', 'cards'], ['scratch', 'Scratch', 'scratch'], ['internships', 'Internships', 'brief']].forEach(function(x){
+      var b = el('button', 'more-tile');
+      b.type = 'button';
+      add(b, icon(x[2]), el('span', '', x[1]));
+      b.addEventListener('click', function(){ go(x[0]); });
+      if(x[0] === 'mail'){ mail = b; }
+      grid.appendChild(b);
+    });
 
-    m = add(root, el('ul', 'list menu')).lastChild;
-    var openPanel = el('a', 'item plain');
-    openPanel.href = 'panel.html';
-    add(m, add(el('li'), add(openPanel, icon('open', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Full panel'), el('div', 'item-sub', 'Settings, study library, Ideas board, files')), icon('chev', 'chev'))));
+    list();
+    item('power', 'Pause and switches', 'Check-ins, inbox watch, time zone, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
+
+    list('In the full panel');
+    item('idea', 'Ideas board', '', null, '', 'panel.html?app#ideas');
+    item('files', 'Files', '', null, '', 'panel.html?app#misc');
+    item('study', 'Study library and schedule', '', null, '', 'panel.html?app#study/library');
+    item('gear', 'Settings', 'Check-ins, logins, memory, skills, log', null, '', 'panel.html?app#settings');
+    item('open', 'Everything', 'The full panel as on your computer', null, '', 'panel.html');
+
+    list('This phone');
     item('theme', 'Light or dark', '', function(e){
       if(window.Pulse){ window.Pulse.flipTheme(e.currentTarget, setThemeColor); return; }
       var next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';   /* black unless he picked light */
@@ -886,10 +1037,10 @@
     ask('/panel/waiting').then(function(r){
       if(!alive() || r.status !== 200){ return; }
       var n = r.body.waiting.length;
-      mail.textContent = n ? n + ' waiting' : '';
+      if(n){ add(mail, el('span', 'badge', n > 9 ? '9+' : String(n))); mail.setAttribute('aria-label', 'Mail, ' + n + ' waiting'); }
       setBadge('more', n);
     }).catch(function(){});
-  });
+  }
 
   /* =====================================================================
      Homelab (Amil, Dec 23: "Make homelab a tab on the app and move all the ai and the other home lab stuff into there"):
@@ -2016,6 +2167,7 @@
     note();
     ready();
     look();
+    if(state.typeNow){ state.typeNow = false; input.focus(); }   /* opened to write: Home's bar */
     state.leave = function(){
       clearTimeout(timer);
       window.removeEventListener('scroll', onScroll);
@@ -2261,12 +2413,22 @@
     if(m){ m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000000'); }
   }
 
+  /* The tab that is open: back to the top of the page first, then a fresh look. More opens over the page. */
+  function tapTab(id){
+    if(id === 'more' && window.innerWidth < 700){ moreSheet(); return; }
+    if(id === state.route && window.pageYOffset > 8){
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      return;
+    }
+    go(id);
+  }
   TABS.forEach(function(t){
     var b = el('button', 'tab');
     b.type = 'button';
     b.dataset.id = t[0];
     add(b, icon(t[0]), el('span', '', t[1]));
-    b.addEventListener('click', function(){ go(t[0]); });
+    b.addEventListener('click', function(){ tapTab(t[0]); });
     $('tabs').appendChild(b);
   });
   $('back').appendChild(icon('back'));
