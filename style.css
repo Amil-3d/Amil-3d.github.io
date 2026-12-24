@@ -161,7 +161,7 @@ html.m-growing #app{visibility:visible}
 
 @media (prefers-reduced-motion:no-preference){
   .sheet{transition:transform var(--t-slow) var(--ease-in)}
-  .sheet.open{transition:transform var(--t-slow) var(--ease-out)}
+  .sheet.open,.sheet.closing{transition:transform var(--t-slow) var(--ease-out)}
   .scrim{transition:opacity var(--t-base)}
   .toast{transition:transform var(--t-base) var(--ease-out),opacity var(--t-base)}
   html[data-look="clean"] .m-glide.m-ready{transition:transform var(--t-slow) var(--ease-spring),width var(--t-slow) var(--ease-spring),height var(--t-slow) var(--ease-spring),opacity var(--t-fast)}

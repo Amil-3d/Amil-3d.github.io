@@ -190,7 +190,7 @@
       s.style.transition = s.style.transform = scrim.style.transition = scrim.style.opacity = '';
       scrim.classList.add('closing'); s.classList.add('closing');   /* on its way out it takes no more taps */
       scrim.classList.remove('open'); s.classList.remove('open');
-      setTimeout(function(){ scrim.remove(); s.remove(); }, 280);
+      setTimeout(function(){ scrim.remove(); s.remove(); }, 340);   /* after the slide: --t-slow in style.css */
       if(me.onClose){ me.onClose(); }
     } };
     sheetOpen = me;
@@ -356,6 +356,7 @@
   }
   function render(){
     var name = location.hash.slice(1);
+    if(name === 'apps'){ name = 'homelab'; try{ history.replaceState(history.state, '', '#homelab'); }catch(e){} }   /* its old address */
     if(!PAGES[name]){ name = 'home'; try{ history.replaceState(history.state, '', '#home'); }catch(e){} }
     if(state.route && state.route !== name){ heights[state.at] = window.pageYOffset; }
     var y = place(name), here = state.route === name ? window.pageYOffset : 0;
