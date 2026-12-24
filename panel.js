@@ -122,6 +122,9 @@
   /* ---------- talking to the bot ---------- */
   function signedOut(message){
     Login.forget();
+    ask.forget();
+    ask.plain();
+    early = false;
     home = null;
     $('app').hidden = true;
     $('tabs').hidden = true;
@@ -140,6 +143,7 @@
       return r;
     });
   }
+  ask = window.PanelCache.wrap(ask);   /* the last answers, shown at once while the bot is asked again (panel-cache.js) */
   /* Every button in the panel. The bot writes the press to the log before it answers. */
   function press(name, args, btn){
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
@@ -189,9 +193,18 @@
     parent.appendChild(a);
     return a;
   }
+  /* Views that may open on the last answers; the rest (waiting drafts, switches, chat, live runs) always wait for the bot */
+  var KEPT = /^(now|assistant\/today|texts|study\/.*|internships|budget|misc|apps)$/;
+  /* Views that show the bot's own /panel/home answer, so they cannot be drawn before it is here */
+  var NEEDS_HOME = /^(system|brain\/.*)$/;
   function show(hash){
     var v = resolve(hash);
     if(!v){ return; }
+    if(KEPT.test(v.id)){ ask.draw($('view'), function(again){ drawView(v, again); }); }
+    else{ ask.plain(); drawView(v); }
+  }
+  /* again: the same view from newer answers, so nothing moves or fades */
+  function drawView(v, again){
     current = v.id;
     lastIn[v.area.id] = v.id;
     /* the section reads its own view from the address, so it is set before the section draws */
@@ -213,11 +226,12 @@
     var view = $('view');
     view.textContent = '';
     $('app').classList.toggle('p-wide', !!WIDE[v.section]);
-    say('');
+    if(!again){ say(''); }
     var stack = el('div', 'p-stack');
+    if(again){ stack.style.animation = 'none'; }
     view.appendChild(stack);
     sections[v.section].render(stack, home);
-    window.scrollTo(0, 0);
+    if(!again){ window.scrollTo(0, 0); }
   }
   /* Opened from the phone app's Homelab tab (panel.html?app#...): the bar at the bottom is the app's own, so he is
      never left in the full panel. Each tab goes back to the app; Homelab is the one that is open. */
@@ -244,21 +258,36 @@
       link($('tabs'), 'p-tab', a.id, a.title).dataset.id = a.id;
     });
   }
+  /* Signed in before: the frame and the view are drawn at the same time as the login is checked, not after it, which
+     saves a whole round trip to the bot. If the login has run out or the bot is down, load() puts the gate back. */
+  var early = false;
+  function frame(){
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    $('tabs').hidden = false;
+    $('signout').hidden = false;
+  }
+  function start(){
+    var v = resolve(location.hash);
+    if(v && !NEEDS_HOME.test(v.id)){ early = true; frame(); show(location.hash); }
+    load();
+  }
   function load(){
     return ask('/panel/home').then(function(r){
       if(r.status !== 200){ throw new Error('status ' + r.status); }
       home = r.body;
       load.tries = 0;
-      $('gate').hidden = true;
-      $('app').hidden = false;
-      $('tabs').hidden = false;
-      $('signout').hidden = false;
+      frame();
       $('device').textContent = home.device.label;
       paused(home.paused);
-      show(current || location.hash);
+      if(!early || NEEDS_HOME.test(current)){ show(current || location.hash); }
+      early = false;
       waitingBadge();
+      window.PanelCache.later();
+      ask.ahead(['/panel/today', '/panel/budget', '/panel/internships', '/panel/study']);
     }).catch(function(e){
       if(e.message === 'signed out'){ return; }
+      if(early){ early = false; $('app').hidden = true; $('tabs').hidden = true; $('signout').hidden = true; }
       if($('app').hidden){
         $('gate').hidden = false;
         /* signed in but the bot is starting up (a restart after an update, or the Render backup waking up): try again by itself for 90 s */
@@ -418,8 +447,18 @@
     });
   }});
 
+  /* Notebooks are a big part of the panel that few visits open: notes.js is loaded when they are, and puts its own
+     section in this one's place */
+  Panel.section({ id: 'notes', render: function(root){
+    var note = el('p', 'p-empty', 'Loading…');
+    root.appendChild(note);
+    window.PanelCache.need('notes').then(function(){
+      if(root.isConnected){ root.textContent = ''; sections.notes.render(root); }
+    }).catch(function(){ note.textContent = 'The notebooks could not be loaded. Open the tab again to try again.'; });
+  }});
+
   /* A link or the back button that only changes the part after # */
-  window.addEventListener('hashchange', function(){ if(home){ show(location.hash.slice(1)); } });
+  window.addEventListener('hashchange', function(){ if(home || early){ show(location.hash.slice(1)); } });
 
   /* ---------- start ---------- */
   /* Waits for the page to finish loading, so sections added by later files are in the tabs too */
@@ -477,6 +516,7 @@
       var u = n.getAttribute('src') || n.getAttribute('href');
       if(u && !/^[a-z]+:|^\/\//i.test(u)){ files.push(u); }   /* this site's own files only */
     });
+    window.PanelCache.files().forEach(function(f){ if(files.indexOf(f) < 0){ files.push(f); } });
     var done = false;
     function go(){ if(done){ return; } done = true; location.reload(); }
     setTimeout(go, 6000);   /* never stuck on a slow file */
@@ -528,6 +568,6 @@
     edgesSoon();
     if($('reloadbtn')){ reloadButton($('reloadbtn')); }
     buildTabs();
-    if(Login.has()){ load(); } else { $('gate').hidden = false; }
+    if(Login.has()){ start(); } else { $('gate').hidden = false; }
   });
 })();

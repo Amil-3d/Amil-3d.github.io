@@ -14,8 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Assistant">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="phone.webmanifest">
+<!-- the first question to the bot leaves as soon as the page is read: its connection is made while the files load -->
+<link rel="preconnect" href="https://amil-op.tail0e9189.ts.net" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="look.js" data-fonts></script>
 <!-- The Assistant on his phone. Its own stylesheet and script; the full panel (panel.html) is untouched. -->
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="pulse.css">
@@ -24,7 +27,15 @@
 <link rel="stylesheet" href="study-cards.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
+<!-- "defer", up here: every file is asked for at once and they run in this order once the page is read. At the foot of the
+     page the browser asked for them one after another, a round trip each. panel-cache.js also loads scratch paper, the
+     notebooks and the flashcards, when they are needed. -->
+<script defer src="assistant-login.js"></script>
+<script defer src="panel-cache.js"></script>
+<script defer src="scroll-keep.js"></script>
+<script defer src="pulse.js"></script>
+<script defer src="phone.js"></script>
+<script defer src="motion.js"></script>
 </head>
 <body>
 
@@ -54,18 +65,5 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="assistant-login.js"></script>
-<script src="scroll-keep.js"></script>
-<script src="pulse.js"></script>
-<script src="scratch-tools.js"></script>
-<script src="panel-scratch.js"></script>
-<script src="notes-store.js"></script>
-<script src="notes-ink.js"></script>
-<script src="notes-pdf.js"></script>
-<script src="notes.js"></script>
-<script src="study-cards.js"></script>
-<script src="phone.js"></script>
-<script src="motion.js"></script>
 </body>
 </html>

@@ -105,6 +105,11 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
+- `panel-cache.js` makes the panel and the phone app quick on a slow line. It keeps the bot's last answers in memory
+  (never on the device, ten minutes at most, forgotten after every button press), so a tab opens on them at once and
+  updates itself when the new answer lands. It also loads the big parts few visits open (scratch paper, notebooks,
+  flashcards) after the first page is up: a page that uses one calls `PanelCache.need('scratch' | 'notes' | 'cards')`
+  first. New reads are fetched every time unless they are added to `KEEP` there.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.
 - `panel.css` is the panel's main stylesheet. To reskin the panel, change the values at the top of that file: colors,
   the six type sizes (`--p-fs-1` to `--p-fs-6`, 11 to 26px), radii and the rail and page widths.

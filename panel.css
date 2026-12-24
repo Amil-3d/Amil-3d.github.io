@@ -3,7 +3,7 @@
    To reskin the panel, change the values in the first block. Everything below reads from them.
    Desk first: the rail, page header and grid at the end of the file are for 700px and wider (the open Duo too); under that the same
    parts stack for a phone. */
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+/* The Board look's web fonts are asked for by look.js, only when that look is on, so they never hold the page up */
 
 :root{
   /* colors: black first (Dec 2026 brand pass); light is his choice from the theme button */
