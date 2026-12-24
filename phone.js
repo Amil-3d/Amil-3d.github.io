@@ -540,8 +540,10 @@
     }
     function refit(){ requestAnimationFrame(fit); }
     window.addEventListener('resize', refit);
+    var signal = document.querySelector('.steady-bar'), barMoved = new MutationObserver(refit);   /* the No signal bar takes a row */
+    if(signal){ barMoved.observe(signal, { attributes: true, attributeFilter: ['hidden'] }); }
     var left = state.leave;
-    state.leave = function(){ window.removeEventListener('resize', refit); left(); };
+    state.leave = function(){ window.removeEventListener('resize', refit); barMoved.disconnect(); left(); };
 
     /* ---------- the next thing due, from the Now view's own numbers ---------- */
     ask('/panel/pulse').then(function(r){

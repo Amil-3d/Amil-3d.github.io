@@ -64,7 +64,7 @@ html[data-look="clean"] .stage-archive .card-head h3::before{background:none;bor
 html[data-look="clean"] .hm-tile.warn b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:var(--s2);border-radius:50%;background:currentColor;vertical-align:.12em}
 
 /* card headings: one size and weight everywhere */
-html .card-head h3,html:root .p-card h2,html:root .pu-h,html .pu-h span{font-size:13px;font-weight:500;color:var(--p-ink-3);letter-spacing:0}
+html .card-head h3,html:root .p-card h2:not(.hl-line h2,.d-dock h2),html:root .pu-h,html .pu-h span{font-size:13px;font-weight:500;color:var(--p-ink-3);letter-spacing:0}
 
 /* boxes inside a card (the Now view's were square) */
 .pu-why,.pu-tile,.pu-msg{border-radius:var(--p-radius-small)}
@@ -102,6 +102,8 @@ html[data-look="clean"] :is(.chip,.p-subtab,.p-btn.p-chip):not([aria-pressed="tr
 html[data-look="clean"] .chips:not(.inset) > .btn.chip:not([aria-pressed="true"]),html:root[data-look="clean"] .p-sub > .p-subtab:not([aria-current="page"]){background:var(--p-surface)}
 .chips .chip{border-radius:var(--round)}
 
+html[data-look="clean"][data-theme="light"] :is(.hm-chip:not(.bad),.hm-say,.hm-round){background:var(--surface)}
+
 /* pills: a soft tint, no outline, so they do not look like buttons */
 html[data-look="clean"] :is(.pill,.p-pill,.p-job-tier,.job-tier,.pu-chip){border-color:transparent;background:var(--fill);font-weight:500}
 html[data-look="clean"] :is(.pill.ok,.p-pill.ok,.p-job-tier.target,.job-tier.target){background:var(--p-accent-soft)}
@@ -127,9 +129,8 @@ html[data-look="clean"] .pill.bad{background:var(--bad-soft)}
 
 html[data-look="clean"] .p-btn.p-book-tab{border-left-width:0;border-radius:var(--p-radius-small)}
 
-/* tab names: 11px is the floor on a phone, 12px on the desk's rail, where the longest name has to fit the pill */
+/* tab names: 12px, set in phone.css and panel.css on a phone; on the desk's rail, where the longest name has to fit the pill */
 .tab{letter-spacing:-.01em}
-@media (max-width:699px){.tab,.p-tab{font-size:11px}}
 @media (min-width:700px){.p-tab{font-size:12px;letter-spacing:-.025em}}
 
 /* icons: one line weight and round ends; the panel's icon files are drawn the same way */

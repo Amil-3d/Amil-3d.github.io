@@ -10,6 +10,7 @@
 .steady-bar button[hidden]{display:none}
 /* phone: right under the top bar, and it stays there */
 .top + .steady-bar{position:sticky;top:calc(var(--top,0px) + 63px);z-index:19;padding:0 calc(var(--pad,16px) + var(--right,0px)) 0 calc(var(--pad,16px) + var(--left,0px))}
+.steady-bar:not([hidden]) + #view .stack.pg-home{min-height:calc(100dvh - var(--top) - 136px - var(--tabs) - var(--bottom))}   /* Home still ends at the tabs */
 /* panel: inside the page header, which already sticks */
 .p-head .steady-bar{margin:12px 0;padding:0 12px;border-radius:var(--p-radius-small)}
 .steady-fail{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 16px;text-align:center}

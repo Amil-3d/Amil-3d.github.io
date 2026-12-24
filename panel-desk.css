@@ -61,6 +61,7 @@
   html:not(.d-folded) .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:600}
   /* an area with one view is itself the open page */
   html:not(.d-folded) .p-tab[aria-current="page"]:not(:has(+ .d-views)){color:var(--p-accent-ink);background:var(--p-accent-soft)}
+  html[data-look="clean"]:not(.d-folded) .p-tab[aria-current="page"]:not(:has(+ .d-views)){background:var(--p-accent-soft)}   /* look.css clears it for the pill the wide sidebar hides */
   html:not(.d-folded) .p-badge{position:static;margin-left:auto}
   html:not(.d-folded) .d-views{display:block;flex:none;margin:1px 0 6px 20px;padding-left:9px;border-left:1px solid var(--p-line-strong)}
   html:not(.d-folded) .p-tools{display:flex;flex-direction:row;flex:none;flex-wrap:nowrap;align-items:center;gap:2px;padding-top:10px}
@@ -115,6 +116,7 @@
   .pu.wide > .pu-col > div:empty{display:none}
 }
 .pu-glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-radius:var(--p-radius);overflow:hidden;background:var(--u-surface)}
+html:not([data-look="clean"]) .pu-glance{border:1px solid var(--u-rule)}
 .pu-glance button{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:9px;padding:12px 18px;cursor:pointer;box-shadow:-1px -1px 0 var(--u-hair);transition:background-color var(--t-fast,.12s)}
 .pu-glance button:hover{background:var(--u-hair)}
 .pu-glance button:focus-visible{outline:2px solid var(--u-accent);outline-offset:-2px;border-radius:var(--p-radius)}
