@@ -140,7 +140,7 @@ window.Pulse = (function(){
       hero: add(colA, el('div')).lastChild, after: opts.after ? add(colA, opts.after).lastChild : null, due: add(colA, el('div')).lastChild, tests: add(colA, el('div')).lastChild,
       today: opts.compact ? null : add(colDay, el('div')).lastChild,
       devices: opts.wide ? null : add(colA, el('div')).lastChild,
-      doing: add(colC, el('div')).lastChild, acts: add(colB, el('div')).lastChild,
+      doing: add(colC, el('div')).lastChild, acts: add(colB, el('div')).lastChild, run: add(colB, el('div')).lastChild,
       news: add(colC, el('div')).lastChild, texts: add(colB, el('div')).lastChild
     };
     var state = { data: null, skew: 0, got: 0, ticking: [], first: true, showAll: false, timer: null, tick: null, stopped: false };
@@ -492,6 +492,47 @@ window.Pulse = (function(){
       }
     }
 
+    /* ---------- Run now: his recipes as buttons (from the reels Amil sent: a dashboard with a button for each
+       skill). A run is real, so it takes a second tap or a hold. While one runs the card says so, then shows its result. */
+    var runAgain = null;
+    function runs(watch){
+      clearTimeout(runAgain);
+      opts.ask('/panel/recipes').then(function(r){
+        if(!alive()){ return; }
+        var w = r.status === 200 && r.body, all = w && w.on && Array.isArray(w.recipes) ? w.recipes : [];
+        slots.run.textContent = '';
+        if(!all.length){ return; }
+        var c = card(slots.run, 'Run now', 5), row = add(c, el('div', 'pu-acts')).lastChild, said = add(c, el('p', 'pu-said')).lastChild;
+        c.classList.remove('pu-in');   /* drawn again after a run: no second rise-in */
+        function tell(text, bad){ said.textContent = text; said.className = 'pu-said' + (bad ? ' bad' : ''); }
+        var asked = watch && all.filter(function(x){ return x.n === watch.n; })[0];
+        if(w.paused){ tell('Everything is paused, so nothing runs.', true); }
+        else if(w.running){ tell(asked ? 'Running ' + asked.name + '…' : 'A recipe is running…'); }
+        else if(asked && asked.last && asked.last !== watch.last){ tell(asked.name + ': ' + asked.last.replace(/^\d\d-\d\d \d\d:\d\d /, ''), / failed/.test(asked.last)); }
+        else if(asked){ tell(asked.name + ' is done.'); }
+        else{ tell('Your recipes. A run can text you, and it counts toward the spending cap.'); }
+        all.forEach(function(x){
+          var b = add(row, el('button', 'pu-act', x.name)).lastChild, armed = 0;
+          b.type = 'button'; b.disabled = !!(w.paused || w.running);
+          b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
+          b.addEventListener('click', function(e){
+            if(e.isTrusted && Date.now() - armed < 400){ return; }   /* the second half of a double tap is not a yes */
+            if(Date.now() - armed >= 4000){
+              armed = Date.now(); b.textContent = 'Tap again to run';
+              setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = x.name; } }, 4100);
+              return;
+            }
+            armed = 0; b.textContent = x.name;
+            opts.press('recipe_run', { number: x.n }, b).then(function(r){
+              if(r.status === 200 && r.body.started){ tell('Running ' + x.name + '…'); runs({ n: x.n, last: x.last }); }
+              else{ tell('Not started' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
+            }).catch(function(){ tell('The bot did not answer.', true); });
+          });
+        });
+        if(w.running){ runAgain = setTimeout(function(){ if(alive()){ runs(watch); } }, 10000); }
+      }).catch(function(){});
+    }
+
     /* ---------- today: the slot right now and the open to-dos (the full panel only) ---------- */
     function today(){
       if(!slots.today){ return; }
@@ -555,7 +596,7 @@ window.Pulse = (function(){
       if(hb && hb.counts && hb.mode !== 'off'){ count('checkins', hb.counts.texted || 0); }
       waiting();
       devices();
-      if(state.first){ today(); news(); }
+      if(state.first){ today(); news(); runs(); }
       state.first = false;
       if(!calm){ wrap.querySelectorAll('.pu-in').forEach(function(n){ n.classList.remove('pu-in'); }); }
       tick();
@@ -580,7 +621,7 @@ window.Pulse = (function(){
     function visible(){ if(document.visibilityState === 'visible' && alive() && Date.now() - state.got > 20000){ refresh(); } }
     function stop(){
       state.stopped = true;
-      clearInterval(state.tick); clearInterval(state.timer);
+      clearInterval(state.tick); clearInterval(state.timer); clearTimeout(runAgain);
       document.removeEventListener('visibilitychange', visible);
     }
     document.addEventListener('visibilitychange', visible);

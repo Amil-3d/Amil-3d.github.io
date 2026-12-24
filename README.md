@@ -141,8 +141,9 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `pulse.js` and `pulse.css` are the Now view, shared by both pages: the next deadline counting down, everything
   due on Canvas in the next 10 days (red under 6 hours, amber under a day, green after, grey once checked off),
   finals, what the assistant is doing (jobs, the next check-in look and why the last one texted or stayed quiet),
-  the newest texts, today's slot and to-dos, and quick actions (ask the chat, add a to-do, snooze check-ins). On the
-  panel it opens with a strip of counts that lead to their views, then two columns, or three where there is room.
+  the newest texts, today's slot and to-dos, quick actions (ask the chat, add a to-do, snooze check-ins), and
+  Run now, a button for each recipe (`GET /panel/recipes`; a second tap or a hold runs it). On the panel it opens
+  with a strip of counts that lead to their views, then two columns, or three where there is room.
   It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
