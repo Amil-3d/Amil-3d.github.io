@@ -33,7 +33,7 @@
     var b = e.target.closest && e.target.closest('[data-hold]');
     if(!b || b.disabled){ return; }
     endHold();
-    holding = { b: b, timer: setTimeout(function(){
+    holding = { b: b, x: e.clientX, y: e.clientY, timer: setTimeout(function(){
       var it = holding; holding = null;
       if(!it){ return; }
       it.b.classList.remove('m-holding');
@@ -43,6 +43,10 @@
     b.classList.add('m-holding');
   });
   ['pointerup', 'pointercancel'].forEach(function(n){ document.addEventListener(n, endHold, true); });
+  /* a finger that slides away has changed its mind; touch sends no pointerleave until it lifts */
+  document.addEventListener('pointermove', function(e){
+    if(holding && e.pointerType === 'touch' && Math.abs(e.clientX - holding.x) + Math.abs(e.clientY - holding.y) > 14){ endHold(); }
+  }, { capture: true, passive: true });
   document.addEventListener('pointerleave', function(e){ if(holding && e.target === holding.b){ endHold(); } }, true);
   document.addEventListener('click', function(e){
     if(Date.now() < swallowUntil && e.isTrusted && e.target.closest && e.target.closest('[data-hold]')){

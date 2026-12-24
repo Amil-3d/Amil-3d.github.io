@@ -69,11 +69,13 @@
   }
   /* A button that wants a second tap within 4 seconds before it does what cannot be taken back */
   function twice(parent, text, again, cls, onSure){
-    var armed = 0, b = button(parent, text, cls, function(){
+    var armed = 0, finger = false, b = button(parent, text, cls, function(){
+      if(finger && Date.now() - armed < 400){ return; }   /* one shaky double tap is not a yes; a hold (motion.js) presses it itself */
       if(Date.now() - armed < 4000){ armed = 0; b.textContent = text; b.classList.remove('armed'); onSure(b); return; }
       armed = Date.now(); b.textContent = again; b.classList.add('armed');
       setTimeout(function(){ if(armed && Date.now() - armed >= 4000){ armed = 0; b.textContent = text; b.classList.remove('armed'); } }, 4100);
     });
+    b.addEventListener('click', function(e){ finger = e.isTrusted; }, true);
     b.dataset.hold = '1'; b.title = 'Tap twice, or press and hold';   /* hold to confirm: motion.js */
     return b;
   }
@@ -140,11 +142,35 @@
     toastTimer = setTimeout(function(){ t.className = 'toast' + (bad ? ' bad' : ''); }, action ? 7000 : bad ? 5000 : 2600);
   }
 
-  /* ---------- the sheet: slides up over the page ---------- */
+  /* Keeps a drag that starts on a panel over the page (a sheet, the dim area behind it, the tracker's picker) from
+     scrolling the page underneath. iOS hands the drag to the page whenever the panel itself has nowhere to scroll. */
+  function roomIn(from, stop, dx, dy){
+    for(var n = from; n && n.nodeType === 1; n = n.parentElement){
+      var cs = getComputedStyle(n), sideways = Math.abs(dx) > Math.abs(dy);
+      if(sideways && /auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1){ return true; }
+      if(!sideways && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 &&
+         (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)){ return true; }
+      if(n === stop){ break; }
+    }
+    return false;
+  }
+  function fence(box){
+    var at = null;
+    box.addEventListener('touchstart', function(e){ at = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    box.addEventListener('touchmove', function(e){
+      if(!at || !e.cancelable || e.target.type === 'range'){ return; }
+      var dx = e.touches[0].clientX - at.x, dy = e.touches[0].clientY - at.y;
+      if(Math.abs(dx) + Math.abs(dy) > 4 && !roomIn(e.target, box, dx, dy)){ e.preventDefault(); }
+    }, { passive: false });
+  }
+
+  /* ---------- the sheet: slides up over the page ----------
+     The page behind it stays put. Drag it down by its handle, or from anywhere once it is at its top, to close it; a
+     short or slow drag springs back. Once something is typed in it, only its own buttons close it. */
   var sheetOpen = null;
   function sheet(build){
     closeSheet();
-    var scrim = el('div', 'scrim'), s = el('div', 'sheet');
+    var scrim = el('div', 'scrim'), s = el('div', 'sheet'), typed = false, born = Date.now();
     s.setAttribute('role', 'dialog');
     s.setAttribute('aria-modal', 'true');
     s.appendChild(el('div', 'grab'));
@@ -154,15 +180,71 @@
     var me = { close: function(){
       if(sheetOpen !== me){ return; }
       sheetOpen = null;
+      document.documentElement.classList.remove('sheet-open');
+      s.style.transition = s.style.transform = scrim.style.transition = scrim.style.opacity = '';
+      scrim.classList.add('closing'); s.classList.add('closing');   /* on its way out it takes no more taps */
       scrim.classList.remove('open'); s.classList.remove('open');
       setTimeout(function(){ scrim.remove(); s.remove(); }, 280);
       if(me.onClose){ me.onClose(); }
     } };
     sheetOpen = me;
-    scrim.addEventListener('click', me.close);
+    document.documentElement.classList.add('sheet-open');
+    function dismiss(){
+      if(typed){ toast('Not saved yet. Use the buttons at the bottom to save or cancel.', true); return false; }
+      me.close(); return true;
+    }
+    s.addEventListener('input', function(){ typed = true; });
+    /* the second tap of a double tap on the row that opened it is not a tap on the sheet or outside it */
+    [scrim, s].forEach(function(n){
+      n.addEventListener('click', function(e){ if(e.isTrusted && Date.now() - born < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
+    });
+    scrim.addEventListener('click', function(){ if(Date.now() - born >= 350){ dismiss(); } });
+    fence(scrim); fence(s);
+    dragDown(s, scrim, function(){ return typed; }, dismiss);
     build(body, me);
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ scrim.classList.add('open'); s.classList.add('open'); }); });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      if(sheetOpen === me){ scrim.classList.add('open'); s.classList.add('open'); }
+    }); });
     return me;
+  }
+  function dragDown(s, scrim, stiff, dismiss){
+    var d = null;
+    s.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1){ back(); return; }
+      var t = e.touches[0], handle = t.clientY - s.getBoundingClientRect().top < 36;
+      d = { x: t.clientX, y: t.clientY, handle: handle, on: false, by: 0, trail: [] };
+      /* in a text box a drag moves the cursor or its text */
+      if(!handle && e.target.closest('input,textarea,select')){ d = null; }
+    }, { passive: true });
+    s.addEventListener('touchmove', function(e){
+      if(!d){ return; }
+      var t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+      if(!d.on){
+        if(Math.abs(dx) + Math.abs(dy) <= 4){ return; }
+        if(!e.cancelable || dy <= Math.abs(dx) || (!d.handle && roomIn(e.target, s, dx, dy))){ d = null; return; }
+        d.on = true;
+        s.style.transition = scrim.style.transition = 'none';
+      }
+      if(e.cancelable){ e.preventDefault(); }
+      d.by = Math.max(0, dy) * (stiff() ? 0.25 : 1);
+      d.trail.push([Date.now(), t.clientY]);
+      if(d.trail.length > 6){ d.trail.shift(); }
+      s.style.transform = 'translateY(' + d.by + 'px)';
+      scrim.style.opacity = String(Math.max(0, 1 - d.by / s.offsetHeight));
+    }, { passive: false });
+    function back(){
+      if(d && d.on){ s.style.transition = s.style.transform = scrim.style.transition = scrim.style.opacity = ''; }
+      d = null;
+    }
+    s.addEventListener('touchend', function(){
+      if(!d || !d.on){ d = null; return; }
+      var a = d.trail[0], z = d.trail[d.trail.length - 1], still = Date.now() - z[0] > 100;
+      var speed = still ? 0 : (z[1] - a[1]) / Math.max(1, z[0] - a[0]);   /* pixels a millisecond, downward */
+      var away = d.by > s.offsetHeight * 0.4 || (speed > 0.5 && d.by > 20);
+      if(stiff() ? z[1] - d.y > 60 : away){ if(!dismiss()){ back(); } d = null; return; }
+      back();
+    });
+    s.addEventListener('touchcancel', back);
   }
   function closeSheet(){ if(sheetOpen){ sheetOpen.close(); } }
 
@@ -220,6 +302,7 @@
     var name = location.hash.slice(1);
     if(!PAGES[name]){ name = 'home'; try{ history.replaceState(null, '', '#home'); }catch(e){} }
     if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }
+    dropOld();
     closeSheet();
     closeDock();
     toast('');
@@ -235,14 +318,32 @@
       if(t.dataset.id === p.tab){ t.setAttribute('aria-current', 'page'); } else { t.removeAttribute('aria-current'); }
     });
     var view = $('view');
-    view.textContent = '';
+    /* a redraw of the page he is on (a slot filled, a switch flipped) keeps his place: see holdPlace */
+    var old = !moved && !state.toTop && name !== 'home' && window.scrollY > 0 ? view.firstElementChild : null;
+    state.toTop = false;
+    if(!old){ view.textContent = ''; }
     view.className = 'page' + (FILL[name] ? ' full' : '') + (SNUG[name] ? ' snug' : '');
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
     var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     if(moved && window.Motion){ window.Motion.arrive(root); }   /* skeleton handoff: cards rise in as they load (motion.css) */
-    window.scrollTo(0, 0);
+    if(old){ holdPlace(old, root); } else { window.scrollTo(0, 0); }
     p.render(root, function alive(){ return mine === state.run && root.isConnected; });
   }
+  /* The page as it was stays on screen, not tappable, until the new one has its numbers. Emptying it first made the
+     page too short to stay scrolled, so every press on a long page threw him back to the top. */
+  var dropOld = function(){};
+  function holdPlace(old, root){
+    var timer = 0, since = Date.now();
+    old.inert = true;
+    root.style.left = old.offsetLeft + 'px'; root.style.width = old.offsetWidth + 'px';   /* laid out at its real width, so a row of chips can scroll to its place */
+    root.classList.add('loading-behind');
+    dropOld = function(){ clearTimeout(timer); dropOld = function(){}; old.remove(); root.classList.remove('loading-behind'); root.style.left = root.style.width = ''; };
+    (function look(){
+      if((root.children.length && !root.querySelector('.skeleton')) || Date.now() - since > 8000){ dropOld(); return; }
+      timer = setTimeout(look, 40);
+    })();
+  }
+  function renderTop(){ state.toTop = true; render(); }
   window.addEventListener('hashchange', render);
 
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
@@ -565,6 +666,13 @@
       var b = button(row, o[1], 'chip', function(){ onPick(o[0], b, row); });
       b.setAttribute('aria-pressed', o[0] === pressed ? 'true' : 'false');
     });
+    /* a row wider than the screen opens with the picked one in view */
+    requestAnimationFrame(function(){
+      var on = row.querySelector('[aria-pressed="true"]');
+      if(!on || row.scrollWidth <= row.clientWidth + 1){ return; }
+      var a = on.getBoundingClientRect(), z = row.getBoundingClientRect();
+      row.scrollLeft += a.left - z.left - (z.width - a.width) / 2;
+    });
     return row;
   }
   function press1(row, b){ Array.prototype.forEach.call(row.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
@@ -612,7 +720,7 @@
       if(t.day !== dayState.day){ dayState.picked = {}; }
       dayState.day = t.day;
       $('title').textContent = t.name;
-      if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v){ dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
+      if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v, b, row){ press1(row, b); dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
       todos(root, t);
       if(t.can_fill){ tracker(root, t, alive); }
     }).catch(function(e){ if(alive()){ failed(root, e); } });
@@ -657,6 +765,9 @@
         if(dayState.picked[n]){ delete dayState.picked[n]; } else { dayState.picked[n] = true; }
         b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
         picker(t);
+        /* the picker must not cover the slot just picked */
+        var under = dock && dayState.picked[n] ? b.getBoundingClientRect().bottom - dock.el.getBoundingClientRect().top + 12 : 0;
+        if(under > 0){ window.scrollBy({ top: under, behavior: 'smooth' }); }
       });
       buttons.push(b);
       add(list, add(el('li'), b));
@@ -705,6 +816,7 @@
       row.appendChild(split);
       button(row, 'Set', '', function(b){ if(split.value.trim()){ set(split.value.trim(), b); } });
       button(row, 'Clear', 'danger', function(b){ set('', b); });
+      fence(box);
       document.body.appendChild(box);
       document.body.classList.add('docked');
     }
@@ -712,6 +824,7 @@
     dock.title.textContent = plural(s.length, 'slot') + ' · ' + t.slots[s[0]].time + (s.length > 1 ? ' to ' + t.slots[s[s.length - 1]].time : '');
     dock.notes.textContent = s.filter(function(n){ return t.slots[n].note; }).map(function(n){ return t.slots[n].time + ': ' + t.slots[n].note; }).join(' · ');
     dock.notes.hidden = !dock.notes.textContent;
+    document.body.style.setProperty('--dock', dock.el.offsetHeight + 'px');   /* the page leaves this much room under the last slot */
     function set(code, btn){
       press('slot_set', { day: t.day, slots: chosen(), code: code }, btn).then(function(r){
         if(r.status !== 200){ return; }
@@ -1032,7 +1145,7 @@
       var d = r.body;
       if(!d.on){ root.appendChild(el('p', 'empty center', 'The money watch needs the data repo, and it is not set up.')); return; }
       moneyMonth = d.month;
-      if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m){ moneyMonth = m; render(); }); }
+      if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m, b, row){ press1(row, b); moneyMonth = m; render(); }); }
       var top = card(root, d.label);
       add(top, el('div', 'big' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–'),
         el('p', 'meta', d.now ? (d.this_month ? 'Left now, ' : 'Ended the month with, ') + d.now.words + '.' : 'PNC has not given a balance yet.'));
@@ -1241,9 +1354,13 @@
   }
   /* finished as the panel counts it: marked finished, or every question done */
   function finished(i){ return !!(i.finished || (i.total && i.done >= i.total)); }
+  var opening = false;
   function openWorkbook(id){
+    if(opening || document.querySelector('.wb-full')){ return; }   /* a double tap opened it twice, one over the other */
+    opening = true;
     toast('Opening…');
     ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
+      opening = false;
       toast('');
       if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
       var book = r.body, pending = null, timer = null, last = '', listener = null;
@@ -1318,7 +1435,7 @@
       };
       window.addEventListener('message', listener);
       state.leave = function(){ close(true); };
-    }).catch(function(e){ if(e.message !== 'signed out'){ toast('The bot did not answer.', true); } });
+    }).catch(function(e){ opening = false; if(e.message !== 'signed out'){ toast('The bot did not answer.', true); } });
   }
 
   /* ---------- Notes: the same notebooks as the panel's Notes tab (notes.js) ---------- */
@@ -1368,12 +1485,12 @@
   }, 'study');
   function study(root, id){
     window.scrollTo(0, 0);
-    $('back').onclick = function(){ render(); };   /* back to the sets; leaving saves what was studied */
+    $('back').onclick = renderTop;   /* back to the sets; leaving saves what was studied */
     window.StudyCards.open(root, id, {
       ask: ask,
       press: function(name, args){ return press(name, args); },
       say: function(text, bad){ toast(text, bad); },
-      exit: function(){ render(); },
+      exit: renderTop,
       setLeave: function(fn){ state.leave = fn; },
       ownBack: true            /* the phone's top bar already has Back, so the set page does not add a second one */
     });
@@ -2184,6 +2301,28 @@
     });
     return got;
   }
+  /* The iPhone's keyboard covers the page instead of shortening it, so a sheet's buttons and the tracker's Split box sat
+     under it. --kb is how much of the bottom it covers and --vvh the height left; phone.css lifts them (html.keyed). */
+  function keyboardRoom(){
+    var v = window.visualViewport, root = document.documentElement, a = document.activeElement;
+    var typing = !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    var keyed = typing && v.scale < 1.05 && root.clientHeight - v.height > 80;
+    root.classList.toggle('keyed', keyed);
+    if(!keyed){ root.style.removeProperty('--kb'); root.style.removeProperty('--vvh'); return; }
+    root.style.setProperty('--kb', Math.max(0, Math.round(root.clientHeight - v.height - v.offsetTop)) + 'px');
+    root.style.setProperty('--vvh', Math.round(v.height) + 'px');
+    var box = a.closest('.sheet,.dock');
+    if(!box){ return; }
+    var r = a.getBoundingClientRect(), z = box.getBoundingClientRect();
+    if(r.bottom > z.bottom - 12){ box.scrollTop += Math.min(r.bottom - z.bottom + 12, r.top - z.top - 12); }
+    else if(r.top < z.top + 12){ box.scrollTop -= z.top + 12 - r.top; }
+  }
+  if(window.visualViewport){
+    visualViewport.addEventListener('resize', keyboardRoom);
+    visualViewport.addEventListener('scroll', keyboardRoom);
+    document.addEventListener('focusin', keyboardRoom);
+    document.addEventListener('focusout', function(){ setTimeout(keyboardRoom, 60); });
+  }
   /* a fold, turn or return settles over a second or so on iOS, so measure now and a few times after */
   var edgeTimers = [];
   /* Unfolding sends a burst of resize events, one or more a frame for half a second. Measuring forces the whole
@@ -2266,7 +2405,11 @@
     b.type = 'button';
     b.dataset.id = t[0];
     add(b, icon(t[0]), el('span', '', t[1]));
-    b.addEventListener('click', function(){ go(t[0]); });
+    b.addEventListener('click', function(){
+      if(state.route === t[0] && Date.now() - state.shownAt < 700){ return; }   /* a burst of taps asks the bot once */
+      state.toTop = true;
+      go(t[0]);
+    });
     $('tabs').appendChild(b);
   });
   $('back').appendChild(icon('back'));
