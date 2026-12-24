@@ -74,14 +74,14 @@ tabs under a page header that stays at the top. A button's result shows in that 
 | Productivity | Schedule (`study/plan`), Internships (`internships`), Library, Pinned, Archive (`study/...`), Notes (`notes`). The area's id is still `study`, so old addresses work |
 | Money | Budget (`budget`), Assistant spend (`inside/spend`) |
 | Ideas & files | Ideas (`ideas`), Files (`misc`) |
-| Homelab | Apps (`apps`: up or down and Open; links open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`), Mac (`mac`) |
+| Homelab | Overview (`apps`: what is up, what is down and since when, the apps and their links, which open only with Tailscale on), then the Local AI lab: AI now, Live run, History (`lab/...`), Chat (`qchat`), Mac (`mac`) |
 | Settings | Switches (`assistant/switches`), Check-ins (`inside/why`), Logins (`inside/logins`), Memory, Recipes, Skills (`brain/...`), Log (`log`), System (`system`) |
 
 Older addresses still land on the same view: `#assistant` opens Day, `#inside` Check-ins, `#brain` Memory,
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: five tabs and More
-  at the bottom (Home, Day, Productivity, Money, Homelab, More; Homelab, Dec 23, holds Apps, Tailscale devices and the
+  at the bottom (Home, Day, Productivity, Money, Homelab, More; Homelab, Dec 23, holds the overview, Tailscale devices and the
   Local AI views, which open the panel with `?app` so the app's bar stays; Dec 17: Notes, flashcards, scratch paper and Internships are rows
   in Productivity, and Money is its own tab and also a tile on Home. Mail, a new idea and the switches are in More, with
   the drafts count on More and a switch for scratch paper's periodic table). No chat on the phone: texting does the
@@ -147,8 +147,11 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
-- `panel-apps.js` is the Apps area (Dec 23): the apps on the home server from `GET /panel/apps`, up or down, one click to
-  open. No address is in this repo; the bot gives them.
+- `homelab.js` and `homelab.css` are the Homelab overview (Dec 24), shared by the phone app's Homelab tab and the panel's
+  Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
+  what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
+  says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
+- `panel-apps.js` puts that view in the panel (its address is still `#apps`).
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
   activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the

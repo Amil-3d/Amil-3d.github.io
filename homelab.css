@@ -1,0 +1,58 @@
+/* The Homelab overview (homelab.js), shared by the phone app and the full panel. It reads each page's own colors: the
+   panel's --p-* names, which phone.css also sets. State is never color alone: every row says it in a word, and a dot is
+   filled for up, a ring for off on purpose or asleep, a square for a problem. */
+.hl-box{container-type:inline-size;min-width:0}
+.hl{--hl-warn:var(--warn,var(--p-ink-2));--hl-gap:var(--p-gap,14px);display:grid;gap:var(--hl-gap);min-width:0;font-size:var(--p-fs-3,var(--fs-sm))}
+.hl-slot{min-width:0}
+.hl-slot:empty{display:none}
+.hl p{margin:0}
+.hl ul{list-style:none;margin:0;padding:0}
+
+.hl-slot-top .card-body{padding-top:16px}
+.hl-line{display:flex;align-items:baseline;gap:12px}
+.hl .hl-line h2{margin:0;font-size:var(--p-fs-5,var(--fs-lg));font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--p-ink);text-wrap:balance}
+.hl-say{color:var(--p-ink-2)}
+.hl-line + .hl-say,.hl-line + .hl-do{margin-top:8px}
+.hl p.hl-foot{margin-top:12px;font-size:var(--p-fs-2,var(--fs-xs));color:var(--p-ink-3)}
+.hl p.hl-problem{margin-top:4px;color:var(--hl-warn)}
+.hl-do li{color:var(--p-ink);overflow-wrap:anywhere}
+.hl-do li + li{margin-top:8px}
+.hl p.hl-foot + .hl-notes{margin-top:4px}
+
+.hl-dot{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--p-ink-3);background:none}
+.hl-dot.is-ok,.hl-dot.is-plain{border-color:var(--p-accent);background:var(--p-accent)}
+.hl-dot.is-down{border-radius:2px;border-color:var(--p-bad);background:var(--p-bad)}
+.hl-dot.is-part,.hl-dot.is-wait{border-color:var(--hl-warn);background:var(--hl-warn)}
+
+.hl-row{display:flex;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--p-line)}
+.hl-row:first-child{border-top:0;padding-top:4px}
+.hl-row:last-child{padding-bottom:0}
+.hl-main{flex:1;min-width:0}
+.hl-name{display:flex;align-items:baseline;gap:8px;min-width:0}
+.hl-name b{flex:1;min-width:0;font-size:var(--p-fs-4,var(--fs-md));font-weight:600;overflow-wrap:anywhere}
+.hl-state{flex:none;font-size:var(--p-fs-2,var(--fs-xs));color:var(--p-ink-3)}
+.hl-row.is-ok .hl-state{color:var(--p-accent-ink)}
+.hl-row.is-down .hl-state{color:var(--p-bad);font-weight:600}
+.hl-row.is-part .hl-state,.hl-row.is-wait .hl-state{color:var(--hl-warn)}
+.hl-sub{font-size:var(--p-fs-2,var(--fs-xs));color:var(--p-ink-3);margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.hl-why{margin-top:4px;color:var(--p-ink-2);overflow-wrap:anywhere}
+
+.hl-apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hl-app{display:block;min-height:64px;padding:12px;border-radius:var(--p-radius-small);background:var(--p-surface-2,var(--p-bg));color:var(--p-ink);text-decoration:none;
+  -webkit-touch-callout:none;transition:background-color var(--t-fast,.12s)}
+a.hl-app:active{background:var(--p-accent-soft)}
+@media (hover:hover){a.hl-app:hover{background:var(--p-accent-soft)}}
+.hl-app .hl-why{font-size:var(--p-fs-2,var(--fs-xs))}
+.hl-app.is-down .hl-why{color:var(--p-bad)}
+.hl-more{display:inline-flex;align-items:center;min-height:44px;margin:8px 0 -8px;padding:0;border:0;background:none;color:var(--p-accent-ink,var(--p-accent));font:inherit;font-weight:600;cursor:pointer}
+.hl-more[disabled]{opacity:.55}
+.hl-app:focus-visible,.hl-more:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px;border-radius:var(--p-radius-small)}
+.m-arrive .hl-settled :is(.card,.p-card){animation:none}
+
+/* two columns when there is room: the line on top, machines beside the apps and the local AI */
+@container (min-width:640px){
+  .hl{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start}
+  .hl-slot-top{grid-column:1 / -1}
+  .hl-slot-machines{grid-column:1;grid-row:2 / span 2}
+  .hl-slot-apps,.hl-slot-ai{grid-column:2}
+}
