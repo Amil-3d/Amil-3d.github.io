@@ -25,8 +25,14 @@
       draw(s);
       /* a file on its way to Drive: look again in a few seconds */
       if((r.body.files || []).some(function(f){ return f.drive.state === 'sending'; })){
-        clearTimeout(s.timer);
-        s.timer = setTimeout(function(){ if(alive(s)){ load(s); } }, 4000);
+        (function later(){
+          clearTimeout(s.timer);
+          s.timer = setTimeout(function(){
+            if(!alive(s)){ return; }
+            /* not while they are typing a note or files are being saved: drawing the list again would undo both */
+            if(s.saving || s.root.querySelector('.p-misc-list .p-edit')){ later(); } else { load(s); }
+          }, 4000);
+        })();
       }
     }).catch(function(e){ if(e.message !== 'signed out' && alive(s)){ P.say('The bot did not answer. Try again in a minute.', true); } });
   }
@@ -102,6 +108,7 @@
     var files = s.staged.slice(), max = s.data.max_bytes, saved = 0, problems = [];
     if(!files.length){ P.say('Drop or pick a file first.', true); return; }
     btn.disabled = true;
+    s.saving = true;
     var chain = Promise.resolve();
     files.forEach(function(f){
       chain = chain.then(function(){
@@ -117,6 +124,7 @@
     });
     chain.then(function(){
       btn.disabled = false;
+      s.saving = false;
       if(!alive(s)){ return; }
       if(!problems.length){ s.note = ''; }
       P.say((saved ? 'Saved ' + saved + (saved === 1 ? ' file.' : ' files.') : '') + (problems.length ? ' ' + problems.join('. ') + '.' : ''), problems.length > 0);

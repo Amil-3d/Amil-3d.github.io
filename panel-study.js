@@ -30,6 +30,7 @@
   var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var view = 'plan', body = null, run = 0, data = null, search = '', listener = null, leave = null;
+  var inside = false;   /* a workbook or a card set is open */
   var shelf = null, part = null;   /* the notebook open in the Library (null is everything) and its section (null is all of it) */
 
   /* ---------- small helpers ---------- */
@@ -96,11 +97,14 @@
       if(e.message !== 'signed out' && mine === run){ clear(); line(body, 'p-empty', 'The bot did not answer. Try again in a minute.'); }
     });
   }
-  function refresh(){ SHOW[view](); }
+  /* A press answered after they opened a workbook, a card set or another tab must not draw over it */
+  function moved(v){ return inside || view !== v; }
+  function refresh(){ if(!inside){ SHOW[view](); } }
 
   /* ---------- Schedule ---------- */
   var editing = null;
   function showPlan(){
+    if(moved('plan')){ return; }
     fetchAll(function(d){
       clear();
       var today = d.tests.filter(function(t){ return t.today && t.on && !t.past; });
@@ -232,6 +236,7 @@
   /* The Library is laid out like a notebook: each class is a notebook down the side, each test is a
      section across the top, and each workbook or card set is a page in it. */
   function showLibrary(){
+    if(moved('library')){ return; }
     fetchAll(function(d){
       clear();
       var c = P.card(body, 'Library');
@@ -663,6 +668,7 @@
   }
   /* A card set's study page: Flashcards, Learn, Test and Match (study-cards.js, shared with the phone app) */
   function review(id){
+    inside = true;
     ++run;
     clear();
     window.StudyCards.open(body, id, {
@@ -676,6 +682,7 @@
 
   /* ---------- a workbook, in its sealed frame ---------- */
   function openBook(id){
+    inside = true;
     var mine = ++run;
     clear();
     line(body, 'p-empty', 'Loading…');
@@ -785,13 +792,14 @@
   function pick(v){
     if(v !== view){ location.hash = 'study/' + v; return; }
     P.say('');
+    inside = false;
     clear();
     line(body, 'p-empty', 'Loading…');
     SHOW[view]();
   }
-  P.section({ id: 'study', render: function(root){
+  /* leave: a review or a workbook left open is saved and let go, also when Back goes to another area */
+  P.section({ id: 'study', leave: function(){ if(body){ ++run; clear(); } inside = false; }, render: function(root){
     var asked = (/^#study\/(\w+)/.exec(location.hash) || [])[1];
-    if(body){ clear(); }   /* a review or a workbook left open by another view is saved and let go */
     view = SHOW[asked] ? asked : 'plan';
     body = root;
     line(body, 'p-empty', 'Loading…');

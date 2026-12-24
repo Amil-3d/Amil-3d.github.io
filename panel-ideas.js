@@ -142,7 +142,8 @@
     var acts = el('div', 'p-sticky-acts');
     P.button(acts, 'Edit', 'quiet', function(){ edit(s, n, box); });
     if(n.kind !== 'note'){ P.button(acts, '+ Note', 'quiet', function(){ addBeside(s, n); }); }
-    var armed = 0, del = P.button(acts, 'Delete', 'quiet p-sticky-del', function(b){
+    var armed = 0, del = P.button(acts, 'Delete', 'quiet p-sticky-del', function(b, e){
+      if(P.tooSoon(armed, e)){ return; }
       if(Date.now() - armed > 4000){ armed = Date.now(); b.textContent = 'Sure?'; return; }
       P.press('board_delete', { board: BOARD, n: n.n }, b).then(function(r){
         if(!told(r) || !alive(s)){ return; }
@@ -178,7 +179,10 @@
         draw(s);
       }).catch(function(){});
     });
+    var done = false;
     function cancel(){
+      if(done){ return; }
+      done = true;
       s.editing = 0;
       if(n.text !== '…'){ draw(s); return; }
       /* a note made a moment ago and never written in is taken away again */
@@ -197,13 +201,20 @@
   }
   function addBeside(s, n){
     /* no browser dialogs: a small note is stuck on beside its idea and opens straight into its editor */
-    P.press('board_add', { board: BOARD, text: '…', kind: 'note', near: n.n }).then(function(r){
+    addEmpty(s, { board: BOARD, text: '…', kind: 'note', near: n.n });
+  }
+  /* one at a time: a double click used to stick on two */
+  function addEmpty(s, args){
+    if(s.adding){ return; }
+    s.adding = true;
+    P.press('board_add', args).then(function(r){
+      s.adding = false;
       if(!told(r) || !alive(s)){ return; }
       apply(s, r.body.note);
       s.fresh = r.body.note.n;
       s.openEdit = r.body.note.n;
       draw(s);
-    }).catch(function(){});
+    }).catch(function(){ s.adding = false; });
   }
 
   /* ---------- dragging, on the note's top strip only, so the board still scrolls on a phone ---------- */
@@ -224,7 +235,18 @@
         box.style.top = n.y + 'px';
         lines(s);
       }
+      /* Escape puts the note back where it was */
+      function esc(ev){
+        if(ev.key !== 'Escape'){ return; }
+        ev.preventDefault();
+        n.x = start.x; n.y = start.y; moved = false;
+        box.style.left = n.x + 'px';
+        box.style.top = n.y + 'px';
+        lines(s);
+        up();
+      }
       function up(){
+        window.removeEventListener('keydown', esc, true);
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', up);
         handle.removeEventListener('pointercancel', up);
@@ -245,6 +267,7 @@
           if(r.status !== 200 && alive(s)){ load(s); }
         }).catch(function(){});
       }
+      window.addEventListener('keydown', esc, true);
       handle.addEventListener('pointermove', move);
       handle.addEventListener('pointerup', up);
       handle.addEventListener('pointercancel', up);
@@ -259,8 +282,15 @@
       box.style.left = n.x + 'px';
       box.style.top = n.y + 'px';
       lines(s);
+      /* every note moved since the last save goes in one press, not only the last one touched */
+      s.keyMoves = s.keyMoves || {};
+      s.keyMoves[n.n] = { n: n.n, x: n.x, y: n.y };
       clearTimeout(s.keyTimer);
-      s.keyTimer = setTimeout(function(){ P.press('board_move', { board: BOARD, moves: [{ n: n.n, x: n.x, y: n.y }] }).catch(function(){}); }, 600);
+      s.keyTimer = setTimeout(function(){
+        var moves = Object.keys(s.keyMoves).map(function(k){ return s.keyMoves[k]; });
+        s.keyMoves = null;
+        P.press('board_move', { board: BOARD, moves: moves }).catch(function(){});
+      }, 600);
     });
   }
 
@@ -331,13 +361,7 @@
       if(e.target !== board && e.target !== s.svg){ return; }
       var rect = board.getBoundingClientRect();
       var x = snap((e.clientX - rect.left) / s.scale), y = snap((e.clientY - rect.top) / s.scale);
-      P.press('board_add', { board: BOARD, text: '…', x: x, y: y }).then(function(r){
-        if(!told(r) || !alive(s)){ return; }
-        apply(s, r.body.note);
-        s.fresh = r.body.note.n;
-        s.openEdit = r.body.note.n;
-        draw(s);
-      }).catch(function(){});
+      addEmpty(s, { board: BOARD, text: '…', x: x, y: y });
     });
     sizer.appendChild(board);
     wrap.appendChild(sizer);
@@ -386,7 +410,7 @@
     if(st){ clearTimeout(st.timer); }
     var s = st = { root: root, data: null, view: recall('view', window.innerWidth < 640 ? 'list' : 'board'), scale: 1, fit: true,
                    editing: 0, dragging: false, fresh: 0, openEdit: 0, timer: null };
-    s.busy = function(){ return s.dragging || !!s.editing || !!(document.activeElement && document.activeElement.closest &&
+    s.busy = function(){ return s.dragging || !!s.keyMoves || !!s.editing || !!(document.activeElement && document.activeElement.closest &&
                                                               document.activeElement.closest('.p-ideas-bar textarea')); };
     var wait = el('p', 'p-empty', 'Loading the board…');
     root.appendChild(wait);

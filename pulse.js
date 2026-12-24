@@ -430,10 +430,15 @@ window.Pulse = (function(){
 
     /* ---------- quick actions ---------- */
     function actions(d){
+      /* the card is drawn again every minute: a to-do they are in the middle of typing, and an answer
+         from the last few seconds, stay */
+      var old = slots.acts.querySelector('.pu-add'), was = null, oldSaid = slots.acts.querySelector('.pu-said');
+      if(old && !old.hidden){ was = { text: old.firstChild.value, at: old.firstChild.selectionStart, focus: document.activeElement === old.firstChild }; }
       slots.acts.textContent = '';
       var c = card(slots.acts, 'Quick actions', 4), row = add(c, el('div', 'pu-acts')).lastChild, said = el('p', 'pu-said');
       function act(text, cls, run){ var b = add(row, el('button', 'pu-act' + (cls ? ' ' + cls : ''), text)).lastChild; b.type = 'button'; b.addEventListener('click', function(){ run(b); }); return b; }
-      function tell(text, bad){ said.textContent = text; said.className = 'pu-said' + (bad ? ' bad' : ''); }
+      /* on the card as it is now: it may have been drawn again since the press */
+      function tell(text, bad){ var s = slots.acts.querySelector('.pu-said') || said; s.textContent = text; s.className = 'pu-said' + (bad ? ' bad' : ''); s.told = Date.now(); }
       function askIt(text){
         return function(b){
           tell('Asking…');
@@ -474,11 +479,17 @@ window.Pulse = (function(){
         var text = input.value.trim();
         if(!text){ return; }
         opts.press('todo_add', { item: text, day: dayKey(now()).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2') }, addBtn).then(function(r){
-          if(r.status === 200 && r.body.ok !== false){ input.value = ''; form.hidden = true; tell('Added to today.'); if(slots.today){ today(); } }
+          if(r.status === 200 && r.body.ok !== false){ var f = slots.acts.querySelector('.pu-add') || form; f.firstChild.value = ''; f.hidden = true; tell('Added to today.'); if(slots.today){ today(); } }
           else{ tell('Not added' + (r.body.why ? ': ' + r.body.why : '') + '.', true); }
         }).catch(function(){ tell('The bot did not answer.', true); });
       });
       c.appendChild(said);
+      if(oldSaid && Date.now() - (oldSaid.told || 0) < 10000){ said.told = oldSaid.told; said.textContent = oldSaid.textContent; said.className = oldSaid.className; }
+      if(was){
+        form.hidden = false;
+        input.value = was.text;
+        if(was.focus){ input.focus({ preventScroll: true }); input.setSelectionRange(was.at, was.at); }
+      }
     }
 
     /* ---------- today: the slot right now and the open to-dos (the full panel only) ---------- */

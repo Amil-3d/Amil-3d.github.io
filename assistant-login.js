@@ -13,6 +13,9 @@ window.AssistantLogin = (function(){
   var KEY = 'assistant-device';
   var token = null;
   try{ token = localStorage.getItem(KEY); }catch(e){}
+  /* another tab signed in or out: use the same login here */
+  function kept(){ try{ return localStorage.getItem(KEY); }catch(e){ return token; } }
+  window.addEventListener('storage', function(e){ if(e.key === KEY || e.key === null){ token = kept(); } });
   try{ sessionStorage.removeItem('assistant-login'); }catch(e){}  /* the old 12 hour login */
 
   function remember(value){
@@ -26,7 +29,8 @@ window.AssistantLogin = (function(){
     options.cache = 'no-store';
     options.credentials = 'omit';
     options.headers = options.headers || {};
-    if(token){ options.headers['Authorization'] = 'Bearer ' + token; }
+    var sent = token;
+    if(sent){ options.headers['Authorization'] = 'Bearer ' + sent; }
     if(options.json !== undefined){
       options.method = options.method || 'POST';
       options.headers['Content-Type'] = 'application/json';
@@ -36,8 +40,17 @@ window.AssistantLogin = (function(){
     function answer(r){
       return r.json().catch(function(){ return {}; }).then(function(body){ return { status: r.status, body: body }; });
     }
+    /* Turned away with an old login while a newer one is here (they signed in again, maybe in another tab): once more
+       with the new one, so the old answer does not sign them out everywhere. */
+    function checked(got){
+      var now = kept();
+      if(got.status !== 401 || !sent || !now || now === sent){ return got; }
+      token = sent = now;
+      options.headers['Authorization'] = 'Bearer ' + now;
+      return fetch(API + path, options).then(answer);
+    }
     var tried = API;
-    return fetch(tried + path, options).then(answer, function(error){
+    return fetch(tried + path, options).then(answer).then(checked, function(error){
       /* no answer at all (not an error reply): that host is down, so the other one is the live copy */
       var other = HOSTS[1 - HOSTS.indexOf(tried)];
       return fetch(other + path, options).then(function(r){
@@ -138,6 +151,6 @@ window.AssistantLogin = (function(){
     return sent;
   }
 
-  return { get api(){ return API; }, call: call, wire: wire, signOut: signOut, forget: function(){ remember(null); },
+  return { key: KEY, get api(){ return API; }, call: call, wire: wire, signOut: signOut, forget: function(){ remember(null); },
            has: function(){ return !!token; }, minutes: minutes };
 })();
