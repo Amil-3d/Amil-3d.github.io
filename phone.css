@@ -1,7 +1,7 @@
 /* The Assistant on his phone (phone.html). Its own stylesheet, so the full panel is never changed by it.
    The colors and type are the panel's (docs/design-tokens.md); the layout is made for one hand:
    tabs at the bottom, big rows, sheets that slide up, nothing narrower than a thumb. */
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+/* The Board look's web fonts are asked for by look.js, only when that look is on, so they never hold the page up */
 
 :root{
   /* black first (Dec 2026 brand pass); light only when he picks it */

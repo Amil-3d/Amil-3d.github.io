@@ -6,8 +6,20 @@
   var KEY = 'look', LOOKS = ['board', 'clean'], root = document.documentElement;
   /* Clean is the default from Dec 16 (Amil's ask); Board stays one press away and is kept once picked */
   function read(){ try{ return localStorage.getItem(KEY) || 'clean'; }catch(e){ return 'clean'; } }
+  /* The panel and the phone app (<script src="look.js" data-fonts>) use web fonts only in the Board look, so only
+     then are they fetched, and the page never waits for them. The portfolio pages link the fonts themselves. */
+  var FONTS = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap';
+  var wantsFonts = !!document.currentScript && document.currentScript.hasAttribute('data-fonts');
+  function fonts(){
+    if(!wantsFonts){ return; }
+    wantsFonts = false;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = FONTS;
+    document.head.appendChild(l);
+  }
   function apply(v){
     if(LOOKS.indexOf(v) < 0){ v = 'clean'; }
+    if(v === 'board'){ fonts(); }
     if(v === 'board'){ root.removeAttribute('data-look'); } else { root.setAttribute('data-look', v); }
     return v;
   }

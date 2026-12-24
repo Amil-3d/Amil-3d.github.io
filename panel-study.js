@@ -688,13 +688,19 @@
     inside = true;
     ++run;
     clear();
-    window.StudyCards.open(body, id, {
-      ask: P.ask,
-      press: function(name, args){ return P.press(name, args); },
-      say: function(text, bad){ P.say(text, bad); },
-      exit: function(){ pick(view); },
-      setLeave: function(fn){ leave = fn; }
-    });
+    var mine = run;
+    if(!window.StudyCards){ line(body, 'p-empty', 'Loading…'); }
+    window.PanelCache.need('cards').then(function(){
+      if(mine !== run){ return; }
+      clear();
+      window.StudyCards.open(body, id, {
+        ask: P.ask,
+        press: function(name, args){ return P.press(name, args); },
+        say: function(text, bad){ P.say(text, bad); },
+        exit: function(){ pick(view); },
+        setLeave: function(fn){ leave = fn; }
+      });
+    }).catch(function(){ if(mine === run){ clear(); line(body, 'p-empty', 'The cards could not be loaded. Try again in a moment.'); } });
   }
 
   /* ---------- a workbook, in its sealed frame ---------- */
@@ -703,7 +709,8 @@
     var mine = ++run;
     clear();
     line(body, 'p-empty', 'Loading…');
-    P.ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
+    Promise.all([P.ask('/panel/study/workbook?id=' + encodeURIComponent(id)), window.PanelCache.need('scratch')]).then(function(got){
+      var r = got[0];
       if(mine !== run){ return; }
       clear();
       if(r.status !== 200){ line(body, 'p-empty', 'That workbook could not be opened just now.'); return; }

@@ -12,8 +12,11 @@
      unfolded Duo kept an empty black band above every page (Amil, Dec 13). -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- the first question to the bot leaves as soon as the page is read: its connection is made while the files load -->
+<link rel="preconnect" href="https://amil-op.tail0e9189.ts.net" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="look.js" data-fonts></script>
 <!-- style.css, loaded last, holds the shared colors, sizes, timings and pieces. Reskin the panel and the phone app there. -->
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="pulse.css">
@@ -27,7 +30,35 @@
 <link rel="stylesheet" href="panel-desk.css">
 <link rel="stylesheet" href="steady.css">
 <link rel="stylesheet" href="style.css">
-<script src="look.js"></script>
+<!-- "defer", up here: every file is asked for at once and they run in this order once the page is read. At the foot of the
+     page the browser asked for them one after another, a round trip each. panel-cache.js also loads scratch paper, the
+     notebooks and the flashcards, when they are needed. -->
+<script defer src="assistant-login.js"></script>
+<script defer src="steady.js"></script>
+<script defer src="panel-cache.js"></script>
+<script defer src="scroll-keep.js"></script>
+<script defer src="pulse.js"></script>
+<script defer src="panel.js"></script>
+<script defer src="panel-now.js"></script>
+<script defer src="chat-view.js"></script>
+<script defer src="panel-extras.js"></script>
+<script defer src="panel-texts.js"></script>
+<script defer src="panel-daily.js"></script>
+<script defer src="panel-inside.js"></script>
+<script defer src="panel-brain.js"></script>
+<script defer src="panel-study.js"></script>
+<script defer src="panel-ideas.js"></script>
+<script defer src="panel-misc.js"></script>
+<script defer src="panel-internships.js"></script>
+<script defer src="panel-budget.js"></script>
+<script defer src="panel-lab.js"></script>
+<script defer src="panel-qchat.js"></script>
+<script defer src="panel-mac.js"></script>
+<script defer src="homelab.js"></script>
+<script defer src="panel-apps.js"></script>
+<script defer src="panel-zoom.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="panel-desk.js"></script>
 </head>
 <body>
 
@@ -71,37 +102,5 @@
     <div id="view"></div>
   </div>
 </main>
-
-<script src="assistant-login.js"></script>
-<script src="steady.js"></script>
-<script src="scroll-keep.js"></script>
-<script src="pulse.js"></script>
-<script src="panel.js"></script>
-<script src="panel-now.js"></script>
-<script src="chat-view.js"></script>
-<script src="panel-extras.js"></script>
-<script src="panel-texts.js"></script>
-<script src="panel-daily.js"></script>
-<script src="panel-inside.js"></script>
-<script src="panel-brain.js"></script>
-<script src="panel-scratch.js"></script>
-<script src="study-cards.js"></script>
-<script src="panel-study.js"></script>
-<script src="panel-ideas.js"></script>
-<script src="notes-store.js"></script>
-<script src="notes-ink.js"></script>
-<script src="notes-pdf.js"></script>
-<script src="notes.js"></script>
-<script src="panel-misc.js"></script>
-<script src="panel-internships.js"></script>
-<script src="panel-budget.js"></script>
-<script src="panel-lab.js"></script>
-<script src="panel-qchat.js"></script>
-<script src="panel-mac.js"></script>
-<script src="homelab.js"></script>
-<script src="panel-apps.js"></script>
-<script src="panel-zoom.js"></script>
-<script src="motion.js"></script>
-<script src="panel-desk.js"></script>
 </body>
 </html>

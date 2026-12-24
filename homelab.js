@@ -174,5 +174,10 @@ window.Homelab = (function(){
     else { add(opts.card(slots.top, ''), add(el('div', 'hl-line'), dot('old'), el('h2', '', 'Checking on home…'))); }
     poll();
   }
-  return { mount: mount, forget: function(){ last = null; } };
+  /* read before he opens it, so the first opening is not a wait */
+  function ahead(ask){
+    if(last){ return; }
+    read(ask).then(function(r){ if(!last && r.status === 200 && r.body && typeof r.body.on === 'boolean'){ last = { body: r.body, at: Date.now() }; } }).catch(function(){});
+  }
+  return { mount: mount, ahead: ahead, forget: function(){ last = null; } };
 })();

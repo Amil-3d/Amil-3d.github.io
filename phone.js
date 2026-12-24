@@ -266,11 +266,13 @@
     if(r.status === 503 && r.body && r.body.error === 'try_again'){ failedRead = true; }
     return r;
   }
+  ask = window.PanelCache.wrap(ask, Steady.get);   /* the last answers, shown at once while the bot is asked again (panel-cache.js) */
+  var need = window.PanelCache.need;
   /* Every button. The bot writes the press to the panel's log before it answers. */
   function press(name, args, btn){
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
     function free(){ if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } } }
-    return Steady.press(name, args).then(entry).then(function(r){
+    return ask.pressing(Steady.press(name, args)).then(entry).then(function(r){
       free();
       if(r.status === 429){ toast('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ toast('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
@@ -310,6 +312,8 @@
   var PAGES = {};
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
+  /* pages that may open on the last answers; the rest (mail, switches, chat) always wait for the bot */
+  var KEPT = { home: 1, now: 1, news: 1, day: 1, study: 1, money: 1, internships: 1, tailnet: 1, more: 1 };
   var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chats) */   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
@@ -364,9 +368,16 @@
     if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }
     dropOld();
     closeSheet();
-    closeDock();
     toast('');
-    failedRead = false;
+    if(KEPT[name]){ ask.draw($('view'), function(again){ drawPage(name, y, again); }); }
+    else{ ask.plain(); drawPage(name, y); }
+  }
+  /* again: the same page from newer answers, so nothing moves and a toast stays */
+  function drawPage(name, y, again){
+    if(again){
+      if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }
+      dropOld();
+    } else { failedRead = false; }
     var p = PAGES[name], mine = ++state.run;
     var moved = state.route !== name;   /* a new tab, not a redraw after a press */
     state.route = name;
@@ -387,10 +398,10 @@
     /* on a wide screen (600px and up, like the open Duo) these pages lay their cards out in two columns: phone.css */
     var root = add(view, el('div', 'stack pg-' + name + (COLS[name] ? ' cols' : ''))).lastChild;
     if(moved && window.Motion){ window.Motion.arrive(root); }   /* skeleton handoff: cards rise in as they load (motion.css) */
-    if(old){ holdPlace(old, root); } else { window.scrollTo(0, 0); }
+    if(old){ holdPlace(old, root); } else if(!again){ window.scrollTo(0, 0); }
     function alive(){ return mine === state.run && root.isConnected; }
     p.render(root, alive);
-    if(y && !old){ returnTo(y, alive); }   /* when the old page is held, his place never moved */
+    if(y && !old && !again){ returnTo(y, alive); }   /* when the old page is held, his place never moved */
   }
   /* The page as it was stays on screen, not tappable, until the new one has its numbers. Emptying it first made the
      page too short to stay scrolled, so every press on a long page threw him back to the top. */
@@ -413,7 +424,7 @@
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'steady.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -852,7 +863,7 @@
   /* =====================================================================
      Day: to-dos and the tracker
      ===================================================================== */
-  var dayState = { day: '', picked: {}, scrolled: '' };
+  var dayState = { day: '', shown: '', picked: {}, scrolled: '' };
   function todoRow(list, t, item, after){
     var li = el('li'), b = el('button', 'todo' + (item.open ? '' : ' done'));
     b.type = 'button';
@@ -876,8 +887,9 @@
       root.textContent = '';
       if(r.status !== 200){ unread(root); dayState.day = ''; return; }
       var t = r.body;
-      if(t.day !== dayState.day){ dayState.picked = {}; }
-      dayState.day = t.day;
+      if(t.day !== dayState.shown){ dayState.picked = {}; }
+      dayState.shown = t.day;
+      dayState.day = t.now_slot >= 0 ? '' : t.day;   /* today is asked for without a date, the same question Home asks */
       $('title').textContent = t.name;
       if(t.days.length > 1){ chips(root, t.days.map(function(d){ return [d.day, d.name]; }), t.day, function(v, b, row){ press1(row, b); dayState.day = v; dayState.picked = {}; render(); }, 'sticky'); }
       todos(root, t);
@@ -1161,7 +1173,9 @@
       }, window.Look.name());
     }
     /* Scratch paper's periodic table tool can be switched off here (Amil, Dec 15). Kept on this phone, like the paper. */
-    if(window.ScratchTools){
+    var looks = m;
+    function tableRow(){
+      if(!alive()){ return; }
       var tableOn = window.ScratchTools.tableOn(), ts = el('button', 'switch');
       ts.type = 'button'; ts.setAttribute('role', 'switch'); ts.setAttribute('aria-label', 'Periodic table in Scratch');
       ts.setAttribute('aria-checked', tableOn ? 'true' : 'false');
@@ -1171,9 +1185,10 @@
         ts.setAttribute('aria-checked', tableOn ? 'true' : 'false');
         toast(tableOn ? 'The periodic table is back in Scratch.' : 'The periodic table is off in Scratch.');
       });
-      add(m, add(el('li'), add(el('div', 'item'), icon('table', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Periodic table in Scratch'),
+      add(looks, add(el('li'), add(el('div', 'item'), icon('table', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Periodic table in Scratch'),
         el('div', 'item-sub', 'A tool on scratch paper, next to the calculator')), ts)));
     }
+    if(window.ScratchTools){ tableRow(); } else{ need('scratch').then(tableRow, function(){}); }
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); Steady.forget(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
@@ -1292,7 +1307,7 @@
       if(r.status !== 200){ unread(root); return; }
       var d = r.body;
       if(!d.on){ root.appendChild(el('p', 'empty center', 'The money watch needs the data repo, and it is not set up.')); return; }
-      moneyMonth = d.month;
+      moneyMonth = d.this_month ? '' : d.month;   /* this month is asked for without a name, the same question Home asks */
       if(d.months.length > 1){ chips(root, d.months.map(function(m){ return [m, monthName(m)]; }), d.month, function(m, b, row){ press1(row, b); moneyMonth = m; render(); }); }
       var top = card(root, d.label);
       add(top, el('div', 'big' + (d.now && d.now.cents < 0 ? ' bad' : ''), d.now ? money(d.now.cents) : '–'),
@@ -1521,7 +1536,8 @@
     if(opening || document.querySelector('.wb-full')){ return; }   /* a double tap opened it twice, one over the other */
     opening = true;
     toast('Opening…');
-    ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
+    Promise.all([ask('/panel/study/workbook?id=' + encodeURIComponent(id)), need('scratch')]).then(function(got){
+      var r = got[0];
       opening = false;
       toast('');
       if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
@@ -1611,13 +1627,18 @@
   }
 
   /* ---------- Notes: the same notebooks as the panel's Notes tab (notes.js) ---------- */
-  page('notes', 'Notes', 'study', function(root){
-    var shown = window.NotesApp.mount(root, { ask: ask, press: press, say: function(text, bad){ toast(text, bad); } });
-    state.leave = function(){ shown.leave(); if(window.NotesApp.isOpen()){ window.NotesApp.close(); } };
+  page('notes', 'Notes', 'study', function(root, alive){
+    skeleton(root, 2);
+    need('notes').then(function(){
+      if(!alive()){ return; }
+      root.textContent = '';
+      var shown = window.NotesApp.mount(root, { ask: ask, press: press, say: function(text, bad){ toast(text, bad); } });
+      state.leave = function(){ shown.leave(); if(window.NotesApp.isOpen()){ window.NotesApp.close(); } };
+    }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
 
   /* ---------- Scratch: scratch paper on its own, kept on this phone ---------- */
-  page('scratch', 'Scratch', 'study', function(root){
+  page('scratch', 'Scratch', 'study', function(root, alive){
     root.className = 'scr-sheet';
     var top = document.querySelector('.top');
     function place(){ if(top && window.innerWidth < 700){ root.style.top = top.getBoundingClientRect().bottom + 'px'; } else { root.style.top = ''; } }
@@ -1625,7 +1646,9 @@
     function placeSoon(){ place(); setTimeout(place, 300); setTimeout(place, 750); }
     place();
     window.addEventListener('resize', placeSoon);
-    window.Scratch.sheet(root, 'phone', { calc: true, table: true });   /* with the calculator and the periodic table (scratch-tools.js) */
+    need('scratch').then(function(){
+      if(alive()){ window.Scratch.sheet(root, 'phone', { calc: true, table: true }); }   /* with the calculator and the periodic table (scratch-tools.js) */
+    }).catch(function(e){ if(alive()){ failed(root, e); } });
     state.leave = function(){ window.removeEventListener('resize', placeSoon); };
   }, 'study');
 
@@ -1658,14 +1681,19 @@
   function study(root, id){
     window.scrollTo(0, 0);
     $('back').onclick = renderTop;   /* back to the sets; leaving saves what was studied */
-    window.StudyCards.open(root, id, {
-      ask: ask,
-      press: function(name, args){ return press(name, args); },
-      say: function(text, bad){ toast(text, bad); },
-      exit: renderTop,
-      setLeave: function(fn){ state.leave = fn; },
-      ownBack: true            /* the phone's top bar already has Back, so the set page does not add a second one */
-    });
+    var mine = state.run;
+    if(!window.StudyCards){ root.textContent = ''; skeleton(root, 2); }
+    need('cards').then(function(){
+      if(mine !== state.run){ return; }
+      window.StudyCards.open(root, id, {
+        ask: ask,
+        press: function(name, args){ return press(name, args); },
+        say: function(text, bad){ toast(text, bad); },
+        exit: renderTop,
+        setLeave: function(fn){ state.leave = fn; },
+        ownBack: true            /* the phone's top bar already has Back, so the set page does not add a second one */
+      });
+    }).catch(function(e){ if(mine === state.run){ failed(root, e); } });
   }
 
   /* ---------- Internships ---------- */
@@ -2220,6 +2248,8 @@
      ===================================================================== */
   function signedOut(message){
     Login.forget();
+    ask.forget();
+    ask.plain();
     Steady.quiet();
     waking(false);
     closeSheet();
@@ -2342,20 +2372,32 @@
   }
   holdForEdges($('reload'));
 
-  var startTimer = null;
+  /* Signed in before: the page is drawn at the same time as the login is checked, not after it, which saves a whole
+     round trip to the bot. If the login has run out or the bot is down, the way below takes over as before. */
+  var early = false, startTimer = null;
   function start(){
     clearTimeout(startTimer);
+    if(Login.has() && !$('gate').classList.contains('waking')){
+      early = true;
+      $('gate').hidden = true;
+      $('app').hidden = false;
+      render();
+    }
     loadHome().then(function(){
       waking(false);
       $('gate').hidden = true;
       $('app').hidden = false;
-      render();
+      if(!early || (state.paused && /^(home|more)$/.test(state.route))){ render(); }   /* those two say when he paused everything */
+      early = false;
+      window.PanelCache.later();
+      window.Homelab.ahead(ask);   /* Home has asked for the other tabs' */
       window.PhonePush.start(ask);
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
-      ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('more', r.body.waiting.length); } }).catch(function(){});
+      if(!/^(home|more|mail)$/.test(state.route)){ ask('/panel/waiting').then(function(r){ if(r.status === 200){ setBadge('more', r.body.waiting.length); } }).catch(function(){}); }   /* those three set it themselves */
     }).catch(function(e){
+      early = false;
       if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
       $('gate').hidden = false;
