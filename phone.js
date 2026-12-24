@@ -248,7 +248,7 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css', 'style.css',
                    'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone.js', 'motion.js'];
   function reloadApp(e){

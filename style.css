@@ -1,0 +1,42 @@
+/* ---------- the shared style (Dec 25) ----------
+   One set of values and one set of pieces for the full panel (panel.html) and the phone app (phone.html). Loaded
+   last on both, so what is here wins over panel.css, phone.css, pulse.css and look.css. The portfolio does not load it.
+   New screens: use these names, never a number of your own. docs/design-tokens.md lists what each one is for.
+   Both pages keep the names they had (--p-ink in the panel, --ink in the app); here they are set together. */
+
+/* ---- 1. values that are the same in every theme ---- */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  /* motion: fast = color and presses, base = menus, chips and notes, slow = sheets and pages */
+  --t-fast:.12s; --t-base:.2s; --t-slow:.3s;
+  --ease-out:cubic-bezier(.2,.8,.2,1);       /* things arriving */
+  --ease-in:cubic-bezier(.4,0,1,1);          /* things leaving */
+  --ease-spring:cubic-bezier(.3,1.25,.5,1);  /* knobs, checks and the tab pill only */
+  --p-ease:var(--ease-out); --ease:var(--ease-out);
+  /* the panel's type steps; the app's (--fs-xs to --fs-2xl) were already these sizes */
+  --p-fs-1:12px; --p-fs-2:13px;
+  --round:999px;
+}
+
+/* ---- 2. colors. Every text color is 4.5:1 or better on the page, on a card and on a raised fill; --control is 3:1 ---- */
+:root:not([data-theme="light"]){
+  --surface-2:#171a18; --p-surface-2:#171a18; --control:#737873;
+  --warn:#f2c14e; --warn-soft:#2b2410;
+}
+:root[data-theme="light"]{
+  --surface-2:#eceef0; --p-surface-2:#eceef0; --control:#7f858d;
+  --bad:#b93c0a; --p-bad:#b93c0a; --warn:#8a5300; --warn-soft:#f6ecd2;
+}
+:root[data-look="clean"]:not([data-theme="light"]){
+  --surface:#121312; --surface-2:#1c1e1c; --hair:#262826; --line:#343734; --ink-2:#c9ccc8; --ink-3:#a3a7a2;
+  --p-surface:#121312; --p-surface-2:#1c1e1c; --p-line:#262826; --p-line-strong:#343734; --p-rule:#343734;
+  --p-ink-2:#c9ccc8; --p-ink-3:#a3a7a2; --p-board:#121312;
+  --accent-soft:#0f2a1a; --p-accent-soft:#0f2a1a;
+}
+/* light: the page is a soft grey, so white cards stand out without an outline */
+:root[data-look="clean"][data-theme="light"]{
+  --bg:#f4f5f6; --surface-2:#eceef0; --hair:#e6e8eb; --line:#d5d9de;
+  --p-bg:#f4f5f6; --p-surface-2:#eceef0; --p-line:#e6e8eb; --p-line-strong:#d5d9de; --p-rule:#d5d9de;
+}
+:root[data-look="clean"]{--p-fs-5:22px; --p-fs-6:32px; --fs-2xl:40px}
+:root .pu{--u-warn:var(--warn);--u-warn-soft:var(--warn-soft)}
