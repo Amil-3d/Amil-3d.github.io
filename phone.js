@@ -29,6 +29,7 @@
     back: 'M15 5l-7 7 7 7',
     chev: 'M9 5l7 7-7 7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    heart: 'M12 20.5 4.4 13A4.9 4.9 0 0 1 11.3 6l.7.7.7-.7a4.9 4.9 0 0 1 6.9 7z',   /* pinned */
     homelab: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01',
     money: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 9v6M18 9v6',
     cards: 'M8 3h12v14H8zM4 7v14h12',
@@ -125,6 +126,8 @@
     return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) : (iso || '');
   }
   function monthName(ym){ return new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleString('en-US', { month: 'long' }); }
+  /* true when the phone asks for less motion */
+  function still(){ return !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
   /* ---------- the toast: one line above the tabs ---------- */
@@ -408,7 +411,7 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css', 'steady.css',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
                    'look.js', 'assistant-login.js', 'steady.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
@@ -562,7 +565,7 @@
         var paint = function(){
           var ms = new Date(next.due) - now(), h = Math.floor(ms / 3600000), m = Math.max(0, Math.floor(ms / 60000) % 60);
           count.textContent = ms <= 0 ? 'Now' : h >= 48 ? Math.round(h / 24) + 'd' : h ? h + 'h ' + m + 'm' : m + 'm';
-          count.className = 'hm-count' + (ms < 3 * 3600000 ? ' bad' : ms < 24 * 3600000 ? ' warn' : '');
+          count.className = 'hm-count' + (ms < 6 * 3600000 ? ' bad' : ms < 24 * 3600000 ? ' warn' : '');
         };
         paint(); every(paint, 30000);
       } else {
@@ -602,7 +605,7 @@
       strip.addEventListener('scroll', function(){ mark(Math.max(0, Math.min(newsState.items.length - 1, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))))); });
       strip.addEventListener('touchstart', function(){ touched = true; }, { passive: true });
       mark(0);
-      if(newsState.items.length > 1){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
+      if(newsState.items.length > 1 && !still()){ every(function(){ if(!touched){ strip.scrollTo({ left: ((at + 1) % newsState.items.length) * strip.clientWidth, behavior: 'smooth' }); } }, 6000); }
       fit();
     }).catch(function(){ if(alive()){ newsBox.textContent = ''; fit(); } });
 
@@ -928,7 +931,7 @@
     /* open on the current half hour the first time today's row is shown */
     if(t.now_slot >= 0 && dayState.scrolled !== t.day && buttons[t.now_slot]){
       dayState.scrolled = t.day;
-      setTimeout(function(){ if(alive()){ buttons[Math.max(0, t.now_slot - 3)].scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 60);
+      setTimeout(function(){ if(alive()){ buttons[Math.max(0, t.now_slot - 3)].scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); } }, 60);
     }
     if(Object.keys(dayState.picked).length){ picker(t); }
   }
@@ -1435,7 +1438,21 @@
     var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
-      side ? el('span', 'count', side) : null, icon('chev', 'chev')));
+      side ? el('span', 'count', side) : null, i.archived ? icon('chev', 'chev') : null));
+    /* the heart pins or unpins in one tap (reel idea, Dec 25); it fills at once and goes back if the bot says no */
+    if(!i.archived){
+      var h = add(li, el('button', 'pin-heart' + (i.pinned ? ' on' : ''))).lastChild;
+      h.type = 'button'; h.setAttribute('aria-label', 'Pin ' + i.title); h.setAttribute('aria-pressed', i.pinned ? 'true' : 'false');
+      h.appendChild(icon('heart'));
+      h.addEventListener('click', function(){
+        function fill(on){ h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        fill(!i.pinned);
+        press('study_pin', { id: i.id, pinned: !i.pinned }, h).then(function(r){
+          if(!told(r)){ fill(!!i.pinned); return; }
+          render(); toast(i.pinned ? 'Unpinned.' : 'Pinned.');
+        }).catch(function(){ fill(!!i.pinned); });
+      });
+    }
     var m = el('button', 'row-more'); m.type = 'button'; m.appendChild(icon('dots'));   /* unslop item 12: an icon like the rest, not a text glyph */
     m.setAttribute('aria-label', 'More for ' + i.title);
     m.addEventListener('click', function(){ bookMenu(i); });

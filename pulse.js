@@ -108,7 +108,7 @@ window.Pulse = (function(){
       var vt = document.startViewTransition(apply);
       vt.ready.then(function(){
         root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
-          { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' });
+          { duration: 400, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' });
       }).catch(function(){});
       vt.finished.then(function(){ root.classList.remove('flip'); }, function(){ root.classList.remove('flip'); });
       return;

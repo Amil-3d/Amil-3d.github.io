@@ -19,7 +19,7 @@
 
   /* ---- pulse to confirm: a to-do box pops when it's pressed ---- */
   document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('.todo,.pu-check,.p-todo');
+    var t = e.target.closest && e.target.closest('.todo,.pu-check,.p-todo,.pin-heart');
     if(!t){ return; }
     var box = t.classList.contains('pu-check') ? t : (t.querySelector('.box,.p-check,.p-box') || t);
     box.classList.remove('m-pop'); void box.offsetWidth; box.classList.add('m-pop');
@@ -80,6 +80,29 @@
     window.addEventListener('resize', function(){ pill.classList.remove('m-ready'); soon(); });
     soon();
   }
+
+  /* ---- a row opens into its page: a workbook grows out of the row he tapped (Dec 25) ---- */
+  var from = null;
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('.item,.p-rows li,.card.tap');
+    if(t){ from = { box: t.getBoundingClientRect(), at: Date.now() }; }
+  }, true);
+  function grow(page){
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(still || !page.animate || !from || Date.now() - from.at > 4000){ return; }   /* too long ago: just open */
+    var b = from.box, W = window.innerWidth, H = window.innerHeight; from = null;
+    if(b.bottom < 0 || b.top > H){ return; }
+    var inset = [Math.max(0, b.top), Math.max(0, W - b.right), Math.max(0, H - b.bottom), Math.max(0, b.left)].map(function(n){ return Math.round(n) + 'px'; }).join(' ');
+    root.classList.add('m-growing');
+    var a = page.animate([{ clipPath: 'inset(' + inset + ' round 16px)', opacity: .4 }, { opacity: 1, offset: .4 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }],
+      { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });   /* no fill, so nothing is left on the page afterwards */
+    a.onfinish = a.oncancel = function(){ root.classList.remove('m-growing'); };
+  }
+  if(document.getElementById('gate')){ new MutationObserver(function(list){   /* the panel and the app only */
+    list.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){
+      if(n.classList && (n.classList.contains('wb-full') || n.classList.contains('p-book-full'))){ grow(n); }
+    }); });
+  }).observe(document.body, { childList: true, subtree: true }); }
 
   /* ---- button to progress: the page scripts mark a button while the bot works on its press ---- */
   window.Motion = {

@@ -469,11 +469,28 @@
     var a = el('div', 'p-actions');
     if(i.archived){ P.button(a, 'Restore', 'main', function(b){ archive(i, false, b); }); }
     P.button(a, cards ? 'Study' : 'Open', i.archived ? '' : 'main', function(){ if(cards){ review(i.id); } else{ openBook(i.id); } });
-    if(i.pinned){ a.appendChild(el('span', 'p-pin-mark', 'Pinned')); }
+    if(!i.archived){ a.appendChild(heart(i)); }
     more(a, i);
     li.appendChild(a);
   }
 
+  /* The heart pins or unpins in one tap (reel idea, Dec 25); it fills at once and goes back if the bot says no */
+  function heart(i){
+    var NS = 'http://www.w3.org/2000/svg', h = el('button', 'pin-heart' + (i.pinned ? ' on' : '')), s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', 'M12 20.5 4.4 13A4.9 4.9 0 0 1 11.3 6l.7.7.7-.7a4.9 4.9 0 0 1 6.9 7z');
+    s.appendChild(p); h.appendChild(s);
+    h.type = 'button'; h.title = i.pinned ? 'Unpin' : 'Pin';
+    h.setAttribute('aria-label', 'Pin ' + i.title); h.setAttribute('aria-pressed', i.pinned ? 'true' : 'false');
+    function fill(on){ h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    h.addEventListener('click', function(){
+      fill(!i.pinned);
+      P.press('study_pin', { id: i.id, pinned: !i.pinned }, h).then(function(r){
+        if(told(r, i.pinned ? 'Unpinned.' : 'Pinned.')){ refresh(); } else{ fill(!!i.pinned); }
+      }).catch(function(){ fill(!!i.pinned); });
+    });
+    return h;
+  }
   /* The ⋯ menu on a library item: pin, finished or not, archive or restore, mock test or not, move to another notebook, delete */
   var openMenu = null;
   function closeMenu(){
