@@ -28,6 +28,25 @@ navigation. Keep photos under ~1 MB each; landscape crops best.
 Put the `.mp4` and a poster frame in `video/`, then fill the three video fields in the editor
 (file, poster, label). The video is the second slide on that project's page and plays inline. Keep videos web-sized — 1280 px long edge, faststart enabled.
 
+## Adding a 3D model
+
+1. In Fusion, export the part as STEP, STL or 3MF (a Bambu Studio project file works too)
+2. Open `models/` in this repo on github.com, **Add file → Upload files**, drag it in, commit
+3. About a minute later it is on <https://amil-3d.github.io/models.html>, titled after its file name
+
+GitHub takes files up to 25 MB this way. STL and 3MF open fastest; STEP keeps the parts' colours but needs about 3 MB more
+the first time. The page has no download button, but the repo is
+public, so anyone can get a file from it. Only upload what may be shared.
+
+Two extras, both optional:
+
+- `models/models.json` gives a file a title, a line of text and its place in the order:
+  `{ "file": "part.step", "title": "Wing rib", "about": "What it is." }`. Add `"up": "y"` if it lies on its side.
+- To show a model on a project's page, list it in that project's **3D models** box in the editor:
+  `models/part.step | what it is`. The page gets a "See it in 3D" button.
+
+The three `sample-` files are made up and can be deleted.
+
 ## Card options
 
 - **Featured** — the project's first photo joins the figure at the top of the home page (it slides along a
@@ -46,6 +65,13 @@ Put the `.mp4` and a poster frame in `video/`, then fill the three video fields 
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
 - `privacy.html` — the Assistant's privacy policy, in the same phone-app shell as the rest
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
+- `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
+  (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
+- `cad-viewer.js`, `cad-viewer.css` — the 3D viewer, also used by `project.html`: turn, zoom, set views, edges, a cut through
+  the part, full screen. `cad-worker.js` reads STEP and 3MF off the main thread
+- `vendor/three` (three.js 0.188.0, MIT) is a bundle of only the parts the viewer imports, made with esbuild (`--bundle --minify
+  --format=esm`) from the names at the end of the file; `vendor/occt` (occt-import-js 0.0.23, LGPL 2.1, OpenCascade for STEP)
+  and `vendor/fflate` (0.8.4, MIT, unzips 3MF) are copied in unchanged. Licenses are beside them
 - `projects.json` — project content, the only file you normally edit
 - `editor.html` — form UI that writes `projects.json` for you
 - `img/` — project photos, one subfolder per project
