@@ -161,6 +161,12 @@ window.Steady = (function(){
     write(PENDING, Object.keys(all).length ? all : null);
     return all;
   }
+  /* Buttons that only set something to a value: doing one twice changes nothing, and what he set may have been changed
+     since, here or on another device. So a new press is always a new press. With an old id, Pause Everything pressed
+     again after a resume got the first answer back and paused nothing. (Retries within one press still share its id.) */
+  var SETS = /^(pause_all|resume_all|push_on|push_off|push_set|switch_set|snooze_set|cap_set|recipe_switch|lab_switch|slot_set|todo_check|study_pin|cards_star|workbook_progress)$/;
+  /* after one of these, an undo is about a new change */
+  var UNDO_OF = { slot_undo: /^slot_set$/, board_undo: /^board_(add|edit|move|delete)$/, memory_undo: /^memory_(line|restore)$/ };
   /* Resolves with the bot's answer {status, body}. Rejects when it could not be known: e.message is what to tell him. */
   function press(name, args){
     var mark = name + ':' + print(JSON.stringify(args || {})), again = /_again$/.test(name);   /* asked twice on purpose is two */
@@ -168,9 +174,12 @@ window.Steady = (function(){
     var id = null, sent = false, laters = 0, held = false, began = Date.now(), asked = 0;
     pending(function(all){
       /* the same press whose answer never came back keeps its id; anything else pressed on that button lets it go */
-      if(all[mark] && !flying[mark]){ id = all[mark].id; }
+      if(all[mark] && !flying[mark] && !SETS.test(name)){ id = all[mark].id; }
       id = id || newId();
-      Object.keys(all).forEach(function(k){ if(all[k].name === name && k !== mark && !flying[k]){ delete all[k]; } });
+      Object.keys(all).forEach(function(k){
+        var was = all[k].name;
+        if((was === name && k !== mark || UNDO_OF[was] && UNDO_OF[was].test(name)) && !flying[k]){ delete all[k]; }
+      });
       all[mark] = { id: id, name: name, at: Date.now() };
     });
     function known(){ pending(function(all){ if(all[mark] && all[mark].id === id){ delete all[mark]; } }); }

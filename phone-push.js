@@ -88,14 +88,15 @@ window.PhonePush = (function(){
         on.button(a, 'Turn on notifications', 'go wide', function(b){
           b.disabled = true;
           /* asked first, right in the tap: iOS refuses it any later */
+          var asked = false;   /* the bot was asked: the press says by itself what went wrong */
           Notification.requestPermission().then(function(said){
             if(said !== 'granted'){ draw(); return; }
-            return subscribe(p.key).then(function(sub){ return tell(sub, on.press, b); }).then(function(r2){
+            return subscribe(p.key).then(function(sub){ asked = true; return tell(sub, on.press, b); }).then(function(r2){
               if(on.told(r2, 'Notifications are on.')){ draw(); }
             });
           }).catch(function(e){
             b.disabled = false;
-            if(e && e.message === 'signed out'){ return; }
+            if(asked || (e && e.message === 'signed out')){ return; }
             on.toast('The phone would not turn them on. Close the app, open it and try again.', true);
           });
         });
