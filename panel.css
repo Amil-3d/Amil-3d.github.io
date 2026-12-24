@@ -649,7 +649,8 @@ html.p-book-open{overflow:hidden}
   .p-tab[aria-current="page"]{color:var(--p-ink);font-weight:500}
   .p-tab[aria-current="page"]::after{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--p-accent)}
   .p-badge{position:absolute;top:5px;left:calc(50% + 6px);margin:0}
-  .p-tabs.p-app-tabs{grid-auto-columns:minmax(0,1fr)}   /* the app's six, all on screen */
+  .p-tabs.p-app-tabs{display:flex}   /* the app's six, sized as in phone.css, so the bar does not move between the two */
+  .p-app-tabs .p-tab{flex:1 0 auto;min-width:44px;padding:0 4px;font-size:12px}
   .p-main{padding-bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 28px)}
   #appmsg{bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom) + 12px)}
   .p-head{position:sticky;top:var(--p-side-h,57px);z-index:15;margin:-16px -16px 14px;padding:10px 16px;background:var(--p-bg);border-bottom:1px solid var(--p-line)}

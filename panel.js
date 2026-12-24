@@ -199,8 +199,7 @@
     $('ptitle').textContent = v.area.title;
     document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
     Array.prototype.forEach.call($('tabs').children, function(t){
-      if(FROM_APP){ return; }
-      if(t.dataset.id === v.area.id){ t.setAttribute('aria-current', 'page'); }
+      if(t.dataset.id === (FROM_APP ? (v.area.id === 'homelab' ? 'app-homelab' : 'app-more') : v.area.id)){ t.setAttribute('aria-current', 'page'); }
       else { t.removeAttribute('aria-current'); }
     });
     var sub = $('subtabs');
@@ -220,7 +219,8 @@
     window.scrollTo(0, 0);
   }
   /* Opened from the phone app's Homelab tab (panel.html?app#...): the bar at the bottom is the app's own, so he is
-     never left in the full panel. Each tab goes back to the app; Homelab is the one that is open. */
+     never left in the full panel. Each tab goes back to the app; Homelab is the open one for its own views, and More for
+     the rest (the Ideas board, Files, the study library, Settings), which its More list opens. */
   var FROM_APP = /[?&]app\b/.test(location.search);
   var APP_TABS = [['home', 'Home'], ['day', 'Day'], ['study', 'Productivity'], ['money', 'Money'], ['homelab', 'Homelab'], ['more', 'More']];
   function appTabs(){
@@ -231,7 +231,6 @@
       var a = el('a', 'p-tab', t[1]);
       a.href = 'phone.html#' + t[0];
       a.dataset.id = 'app-' + t[0];
-      if(t[0] === 'homelab'){ a.setAttribute('aria-current', 'page'); }
       bar.appendChild(a);
     });
   }

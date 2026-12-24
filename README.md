@@ -107,18 +107,22 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 `#study/cards` Pinned, and an area's name (`#money`) its last open view.
 
 - `phone.html`, `phone.css`, `phone.js` (and `phone.webmanifest`) are the panel made for his phone: five tabs and More
-  at the bottom (Home, Day, Productivity, Money, Homelab, More; Homelab, Dec 23, holds Apps, Tailscale devices and the
-  Local AI views, which open the panel with `?app` so the app's bar stays; Dec 17: Notes, flashcards, scratch paper and Internships are rows
-  in Productivity, and Money is its own tab and also a tile on Home. Mail, a new idea and the switches are in More, with
-  the drafts count on More and a switch for scratch paper's periodic table). No chat on the phone: texting does the
-  same, so the Now view has no Recent texts and no asking buttons (`noChat` in `pulse.js`), big rows, a slot picker
-  docked above the tabs. Home fits one screen with no scrolling (Dec 17): the next thing due (a tap opens the full Now
-  view), the newsletter's headlines turning in a box (a tap opens the item's synopsis with a button to open the full
-  page; `GET /panel/newsletter`), the tracker now, the to-dos, and tiles for money, drafts waiting, internships, the
-  assistant and pins. `fit()` in `phone.js` takes to-do rows and then tiles off the bottom until nothing scrolls. Same
-  login, same routes and the same buttons as the panel, so every tap is in the log. Rarely used parts (Chat,
-  Settings, Files, the study library, the Ideas board) link to the full panel. Type is six sizes (`--fs-xs` to
-  `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full screen like an app.
+  at the bottom (Home, Day, Productivity, Money, Homelab, More). Homelab holds Apps, Tailscale devices and the Local AI
+  views. Notes, flashcards, scratch paper and Internships are rows in Productivity.
+  - **More** slides up over the page he is on (`moreSheet()`): eight shortcuts at thumb height (Chat, Mail, New idea,
+    Now, Notes, Flashcards, Scratch, Internships), Pause and switches, the parts only the full panel has, and the
+    settings of this phone. `#more` is the same list as a page. Views that belong to the full panel open with
+    `panel.html?app#...`, so the app's bar stays at the bottom.
+  - **Back** goes to the page he came from, at the height he left it (`place()` and `goBack()`). A tap on the open tab
+    scrolls to the top, and a second one reads the page again.
+  - **Home** fits one screen with no scrolling (Dec 17; new layout Dec 24): chips for what needs him (drafts, tracker
+    gaps, follow-ups), the next thing due, the newsletter's headlines, the tracker now with a Fill button that docks the
+    slot picker, the to-dos, tiles for money, internships and the workbook to go on with, and a bar over the tabs
+    (Message Claude, Mail, New idea). What the assistant is doing sits beside the date and opens the full Now view.
+    `fit()` takes to-do rows, then the tiles, then the headlines off until nothing scrolls.
+  - Same login, same routes and the same buttons as the panel, so every tap is in the log.
+  - Type is six sizes (`--fs-xs` to `--fs-2xl` in `phone.css`). In Safari, Share → Add to Home Screen opens it full
+    screen like an app.
 - `phone-push.js` is More, Notifications on the phone app: turns this phone's notifications on and off, sends a test and
   picks what notifies (`GET /panel/push`, the `push_*` buttons; the bot decides what is sent). `assistant-sw.js` is the
   site's one service worker: it shows what the bot sends and opens the page on a tap, and keeps no files. Its scope
