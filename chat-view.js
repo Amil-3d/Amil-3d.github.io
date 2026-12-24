@@ -306,7 +306,7 @@ window.ChatView = (function(){
     var count = el('span', 'cv-count'), go = btn('cv-round cv-go', 'Send', 'up', '');
     go.type = 'submit';
     row.appendChild(plus);
-    src.controls(row, { focus: function(){ if(io.focus || (!TOUCH && !io.docked)){ input.focus(); } }, changed: words });
+    src.controls(row, { focus: function(){ if(!TOUCH){ input.focus(); } }, changed: words });
     row.appendChild(count); row.appendChild(go);
     box.appendChild(chip); box.appendChild(input); box.appendChild(pick); box.appendChild(row);
     dock.appendChild(box);
@@ -869,7 +869,7 @@ window.ChatView = (function(){
 
     words(); ready(); fit(); fitSoon(); look();
     if(window.Steady && Steady.draft){ Steady.draft(input, src.kind); grow(); ready(); }
-    if(!TOUCH){ input.focus({ preventScroll: true }); }
+    if(io.focus || (!TOUCH && !io.docked)){ input.focus({ preventScroll: true }); }
     return leave;
   }
 

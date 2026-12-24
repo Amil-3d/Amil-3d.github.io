@@ -69,6 +69,14 @@
     return a;
   }
   function drawSide(){
+    var at = document.activeElement, was = at && side.contains(at) && at.classList.contains('d-link') ? [favNav.contains(at), at.getAttribute('href')] : null;
+    paintSide();
+    P.reveal();
+    if(!was){ return; }   /* the link he pressed Enter on was drawn again: it keeps the keyboard */
+    var same = Array.prototype.filter.call((was[0] ? favNav : tabs).querySelectorAll('.d-link'), function(a){ return a.getAttribute('href') === was[1]; })[0];
+    if(same){ same.focus({ preventScroll: true }); }
+  }
+  function paintSide(){
     var now = P.view(), all = P.views();
     favNav.textContent = '';
     var mine = favorites.map(function(id){ return all.filter(function(v){ return v.id === id; })[0]; }).filter(Boolean);
@@ -368,7 +376,7 @@
         var v = P.view();
         if(v && (v.id === 'now' || v.id === 'assistant/today') && !typing(document.activeElement)){ P.go(v.id); }   /* draw the list again */
         P.say('Added to today: ' + text);
-      });
+      }, function(){});   /* Panel.press has said what is known: it may have gone through */
     }).catch(function(e){ if(e.message !== 'signed out'){ P.say('Not added: the bot did not answer.', true); } });
   }
   function sendChat(text){

@@ -154,7 +154,7 @@
   var failedRead = false;   /* a read on the open view failed: draw it again when the bot is back */
   function ask(path, options){
     return Steady.get(path, options).then(function(r){
-      if(r.status >= 500 && !$('app').hidden){ unreadPath = path; Steady.unread(function(){ show(current); }); }
+      if(r.status >= 500 && !$('app').hidden){ unreadPath = path; Steady.unread(function(){ show(current, window.scrollY); }); }
       else if(path === unreadPath){ unreadPath = ''; Steady.unread(null); }   /* a view that asks again by itself got it */
       return entry(r);
     }, function(e){ failedRead = true; throw e; });
@@ -253,7 +253,7 @@
      mouse wheel moves the row, which has no scroll bar to drag */
   function reveal(){
     [[$('tabs'), $('tabs')], [document.querySelector('.p-side'), $('tabs')], [$('subtabs'), $('subtabs')]].forEach(function(p){
-      var box = p[0], on = p[1].querySelector('[aria-current="page"]');
+      var box = p[0], on = Array.prototype.filter.call(p[1].querySelectorAll('[aria-current="page"]'), function(n){ return n.offsetWidth; }).pop();
       if(!box || !on || !on.offsetWidth){ return; }
       var b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
       if(box.scrollWidth > box.clientWidth && (r.left < b.left || r.right > b.right)){ box.scrollLeft += r.left - b.left - (b.width - r.width) / 2; }
@@ -391,11 +391,13 @@
     form.say(Steady.state === 'offline' ? 'It opens by itself when you are back. You are still signed in.' : 'This can take up to a minute. You are still signed in.', false);
   }
   window.addEventListener('steady:state', function(){ if($('gate').classList.contains('waking')){ waitForBot(); } });
-  /* The bot answers again: draw the view again if something on it had not loaded, unless he is in the middle of something */
+  /* The bot answers again: draw the view again if something on it had not loaded, unless he is in the middle of something.
+     A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
     if($('gate').classList.contains('waking')){ load(); return; }
     if(!home || $('app').hidden || !failedRead || document.querySelector('#view .cv') || document.documentElement.classList.contains('p-book-open') || document.querySelector('.nb-full') || Steady.typing($('view'))){ return; }
-    show(current);
+    if(drawn && drawn.busy && drawn.busy()){ return; }   /* a card set is open */
+    show(current, window.scrollY);
   });
   /* Drafts waiting on his yes are the one thing that needs him: a count on Inbox, which opens on Waiting */
   function waitingBadge(){
@@ -435,7 +437,7 @@
     /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
     /* s.leave, when there is one, runs before another view is drawn */
     section: function(s){ sections[s.id] = s; },
-    press: press, ask: ask, say: say, paused: paused, waiting: badge, tooSoon: tooSoon,
+    press: press, ask: ask, say: say, paused: paused, waiting: badge, tooSoon: tooSoon, reveal: reveal,
     /* where he can go: every loaded view, the open one, and opening one by its address */
     views: views, view: function(){ return views().filter(function(v){ return v.id === current; })[0]; },
     go: function(id){ if('#' + id === location.hash){ show(id); } else { location.hash = id; } },
