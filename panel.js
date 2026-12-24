@@ -4,7 +4,7 @@
    AREAS below says where each of its views sits in the navigation. Every button goes through Panel.press(),
    which is the bot's one door for buttons, so every press is in the log. */
 (function(){
-  var Login = window.AssistantLogin;
+  var Login = window.AssistantLogin, Steady = window.Steady;
   var sections = {}, current = null, home = null, lastIn = {};
 
   /* The seven areas down the rail, and the views in each, shown as tabs under the area's title.
@@ -122,6 +122,8 @@
   /* ---------- talking to the bot ---------- */
   function signedOut(message){
     Login.forget();
+    Steady.quiet();
+    waking(false);
     home = null;
     $('app').hidden = true;
     $('tabs').hidden = true;
@@ -133,24 +135,34 @@
     form.reset();
     form.say(message || '', false);
   }
+  /* Bad signal is handled in steady.js: a read is tried again by itself, a press goes again under the same id so it is
+     never done twice, and the bar in the page header says what is wrong. */
+  var unreadPath = '';
+  var failedRead = false;   /* a read on the open view failed: draw it again when the bot is back */
   function ask(path, options){
-    return Login.call(path, options).then(function(r){
-      if(r.status === 401){ signedOut('Your login ran out. Enter the password again.'); throw new Error('signed out'); }
-      if(r.status === 503 && r.body && r.body.error === 'try_again'){ say('The bot is starting up. Try again in a moment.', true); }
-      return r;
-    });
+    return Steady.get(path, options).then(function(r){
+      if(r.status >= 500 && !$('app').hidden){ unreadPath = path; Steady.unread(function(){ show(current); }); }
+      else if(path === unreadPath){ unreadPath = ''; Steady.unread(null); }   /* a view that asks again by itself got it */
+      return entry(r);
+    }, function(e){ failedRead = true; throw e; });
+  }
+  function entry(r){
+    if(r.status === 401){ signedOut('Your login ran out. Sign in again' + (Steady.kept() ? '; what you were typing is kept.' : '.')); throw new Error('signed out'); }
+    if(r.status === 503 && r.body && r.body.error === 'try_again'){ failedRead = true; }
+    return r;
   }
   /* Every button in the panel. The bot writes the press to the log before it answers. */
   function press(name, args, btn){
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
-    return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
+    function free(){ if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } } }
+    return Steady.press(name, args).then(entry).then(function(r){
+      free();
       if(r.status === 429){ say('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ say('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
-      if(e.message !== 'signed out'){ say('The bot did not answer. Try again in a minute.', true); }
+      free();
+      if(e.message !== 'signed out'){ say(e.message, true); }
       throw e;
     });
   }
@@ -214,6 +226,8 @@
     view.textContent = '';
     $('app').classList.toggle('p-wide', !!WIDE[v.section]);
     say('');
+    failedRead = false;
+    Steady.unread(null);
     var stack = el('div', 'p-stack');
     view.appendChild(stack);
     sections[v.section].render(stack, home);
@@ -248,7 +262,8 @@
     return ask('/panel/home').then(function(r){
       if(r.status !== 200){ throw new Error('status ' + r.status); }
       home = r.body;
-      load.tries = 0;
+      clearTimeout(load.timer);
+      waking(false);
       $('gate').hidden = true;
       $('app').hidden = false;
       $('tabs').hidden = false;
@@ -260,17 +275,30 @@
     }).catch(function(e){
       if(e.message === 'signed out'){ return; }
       if($('app').hidden){
+        /* signed in, but no signal or the bot is starting up: say which, and start by itself when it answers */
         $('gate').hidden = false;
-        /* signed in but the bot is starting up (a restart after an update, or the Render backup waking up): try again by itself for 90 s */
-        if(Login.has() && (load.tries || 0) < 18){
-          load.tries = (load.tries || 0) + 1;
-          form.say('Waking the bot. This can take up to a minute; you are still signed in.', false);
-          setTimeout(load, 5000);
-        }else{ load.tries = 0; form.say('The bot did not answer. Try again in a minute.', true); }
+        waitForBot();
+        clearTimeout(load.timer);
+        load.timer = setTimeout(load, 15000);   /* steady:back starts it sooner */
       }
       else{ say('Could not refresh just now.', true); }
     });
   }
+  function waking(on){
+    $('gate').classList.toggle('waking', !!on);
+    $('gatetitle').textContent = !on ? 'Sign in' : Steady.state === 'offline' ? 'No signal' : 'Waking the bot';
+  }
+  function waitForBot(){
+    waking(true);
+    form.say(Steady.state === 'offline' ? 'It opens by itself when you are back. You are still signed in.' : 'This can take up to a minute. You are still signed in.', false);
+  }
+  window.addEventListener('steady:state', function(){ if($('gate').classList.contains('waking')){ waitForBot(); } });
+  /* The bot answers again: draw the view again if something on it had not loaded, unless he is in the middle of something */
+  window.addEventListener('steady:back', function(){
+    if($('gate').classList.contains('waking')){ load(); return; }
+    if(!home || $('app').hidden || !failedRead || document.documentElement.classList.contains('p-book-open') || Steady.typing($('view'))){ return; }
+    show(current);
+  });
   /* Drafts waiting on his yes are the one thing that needs him: a count on Inbox, which opens on Waiting */
   function waitingBadge(){
     ask('/panel/waiting').then(function(r){
@@ -292,8 +320,12 @@
                           button: $('go'), message: $('loginmsg'), onIn: load });
   $('signout').addEventListener('click', function(){
     Login.signOut();
+    Steady.forget();
     signedOut('Signed out.');
   });
+
+  $('retry').addEventListener('click', function(){ form.say('Trying…', false); load(); });
+  Steady.bar($('subtabs'));
 
   window.Panel = {
     /* A section with an id that is already there takes that one's place, in the same spot */

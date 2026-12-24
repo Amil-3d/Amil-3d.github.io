@@ -41,7 +41,7 @@
       return new Promise(function(ok, no){
         var t = d.transaction(store, mode), s = t.objectStore(store), out;
         out = work(s);
-        t.oncomplete = function(){ ok(out && out.result !== undefined && out.readyState ? out.result : out); };
+        t.oncomplete = function(){ ok(out instanceof IDBRequest ? out.result : out); };   /* nothing kept is undefined, never the request itself */
         t.onerror = t.onabort = function(){ no(t.error || new Error('The notebook database said no.')); };
       });
     });

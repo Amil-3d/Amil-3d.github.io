@@ -9,7 +9,7 @@
      tracker is here too, one tap into Study (Amil, Dec 17). */
 (function(){
   'use strict';
-  var Login = window.AssistantLogin;
+  var Login = window.AssistantLogin, Steady = window.Steady;
   try{ var theme = localStorage.getItem('theme'); if(theme){ document.documentElement.setAttribute('data-theme', theme); } }catch(e){}
 
   /* ---------- small helpers ---------- */
@@ -124,7 +124,7 @@
 
   /* ---------- the toast: one line above the tabs ---------- */
   var toastTimer = null;
-  function toast(text, bad, action){
+  function toast(text, bad, action, ms){
     var t = $('toast');
     clearTimeout(toastTimer);
     t.textContent = '';
@@ -137,7 +137,7 @@
       t.appendChild(b);
     }
     t.className = 'toast show' + (bad ? ' bad' : '');
-    toastTimer = setTimeout(function(){ t.className = 'toast' + (bad ? ' bad' : ''); }, action ? 7000 : bad ? 5000 : 2600);
+    toastTimer = setTimeout(function(){ t.className = 'toast' + (bad ? ' bad' : ''); }, ms || (action ? 7000 : bad ? 5000 : 2600));
   }
 
   /* ---------- the sheet: slides up over the page ---------- */
@@ -167,24 +167,29 @@
   function closeSheet(){ if(sheetOpen){ sheetOpen.close(); } }
 
   /* ---------- talking to the bot ---------- */
+  /* Bad signal is handled in steady.js: a read is tried again by itself, a press goes again under the same id so it is
+     never done twice, and the bar under the title says what is wrong. */
+  var failedRead = false;   /* a read on the open page failed: draw it again when the bot is back */
   function ask(path, options){
-    return Login.call(path, options).then(function(r){
-      if(r.status === 401){ signedOut('Your login ran out. Enter the password again.'); throw new Error('signed out'); }
-      if(r.status === 503 && r.body && r.body.error === 'try_again'){ toast('The bot is starting up. Try again in a moment.', true); }
-      return r;
-    });
+    return Steady.get(path, options).then(entry, function(e){ failedRead = true; throw e; });
+  }
+  function entry(r){
+    if(r.status === 401){ signedOut('Your login ran out. Sign in again' + (Steady.kept() ? '; what you were typing is kept.' : '.')); throw new Error('signed out'); }
+    if(r.status === 503 && r.body && r.body.error === 'try_again'){ failedRead = true; }
+    return r;
   }
   /* Every button. The bot writes the press to the panel's log before it answers. */
   function press(name, args, btn){
     if(btn){ btn.disabled = true; if(window.Motion){ window.Motion.busy(btn, true); } }
-    return ask('/panel/do/' + name, { json: args || {} }).then(function(r){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
+    function free(){ if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } } }
+    return Steady.press(name, args).then(entry).then(function(r){
+      free();
       if(r.status === 429){ toast('Too many requests. Wait a minute.', true); }
       else if(r.status !== 200){ toast('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
       return r;
     }).catch(function(e){
-      if(btn){ btn.disabled = false; if(window.Motion){ window.Motion.busy(btn, false); } }
-      if(e.message !== 'signed out'){ toast('The bot did not answer. Try again in a minute.', true); }
+      free();
+      if(e.message !== 'signed out'){ toast(e.message, true, null, 9000); }
       throw e;
     });
   }
@@ -198,7 +203,13 @@
   function failed(parent, e){
     if(e && e.message === 'signed out'){ return; }
     parent.textContent = '';
-    parent.appendChild(el('p', 'empty center', 'The bot did not answer. Tap the tab to try again.'));
+    failBlock(parent, Steady.state === 'offline' ? 'No signal. This loads by itself when you are back.' : 'The bot did not answer. This loads by itself when it does.');
+  }
+  /* What could not be loaded, and a button, so he never has to guess what to tap */
+  function failBlock(parent, text){
+    var box = add(parent, el('div', 'steady-fail')).lastChild;
+    box.appendChild(el('p', 'note', text));
+    button(box, 'Try again', '', function(){ Steady.retry(); render(); });
   }
 
   /* ---------- the router ---------- */
@@ -223,6 +234,7 @@
     closeSheet();
     closeDock();
     toast('');
+    failedRead = false;
     var p = PAGES[name], mine = ++state.run;
     var moved = state.route !== name;   /* a new tab, not a redraw after a press */
     state.route = name;
@@ -249,7 +261,7 @@
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'scratch.css', 'notes.css', 'study-cards.css', 'look.css', 'motion.css',
-                   'look.js', 'assistant-login.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+                   'look.js', 'steady.css', 'assistant-login.js', 'steady.js', 'scroll-keep.js', 'pulse.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -271,8 +283,14 @@
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
+    if(document.querySelector('.wb-full') || Steady.typing($('view')) || dock){ return; }   /* a workbook, half a sentence or picked slots */
     if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships)$/.test(state.route)){ return; }
-    loadHome().then(function(ok){ if(ok){ render(); } });
+    loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
+  });
+  /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something */
+  window.addEventListener('steady:back', function(){
+    if($('app').hidden || !failedRead || sheetOpen || dock || document.querySelector('.wb-full') || Steady.typing($('view'))){ return; }
+    render();
   });
 
   function setBadge(id, n){
@@ -423,7 +441,8 @@
     function addBox(c, t){
       var form = add(c, el('form', 'inline-add hm-add')).lastChild, input = el('input', 'input'), btn = el('button', 'btn main', 'Add');
       input.type = 'text'; input.placeholder = 'New to-do for today'; input.maxLength = 120; input.enterKeyHint = 'done';
-      input.setAttribute('aria-label', 'New to-do for today'); input.value = adding.text;
+      input.setAttribute('aria-label', 'New to-do for today');
+      Steady.draft(input, 'todo'); adding.text = input.value;
       input.addEventListener('input', function(){ if(adding){ adding.text = input.value; } });
       input.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ openAdd(false); } });
       btn.type = 'submit';
@@ -435,6 +454,7 @@
         if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
         press('todo_add', { day: t.day, item: text }, btn).then(function(r){
           if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
+          if(r.status === 200){ Steady.sent('todo'); }
           if(r.status !== 200 || !alive()){ return; }
           adding = null;
           return ask('/panel/today').then(function(r2){
@@ -568,7 +588,7 @@
     return row;
   }
   function press1(row, b){ Array.prototype.forEach.call(row.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
-  function unread(root){ root.appendChild(el('p', 'empty center', 'That could not be read just now.')); }
+  function unread(root){ failBlock(root, Steady.state === 'starting' ? 'The bot is starting up. This loads by itself in a minute.' : 'That could not be read just now.'); }
   function meter(parent, part, whole, pace){
     var m = el('div', 'meter' + (part > whole ? ' over' : '')), fill = el('i');
     fill.style.width = Math.min(100, whole ? part / whole * 100 : 0) + '%';
@@ -628,6 +648,7 @@
     input.type = 'text'; input.placeholder = 'Add a to-do'; input.maxLength = 120; input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Add a to-do');
     addBtn.type = 'submit';
+    Steady.draft(input, 'todo');
     add(form, input, addBtn);
     form.addEventListener('submit', function(e){
       e.preventDefault();
@@ -636,7 +657,7 @@
       if(text.indexOf(',') >= 0){ toast('One item at a time, with no commas in it.', true); return; }
       press('todo_add', { day: t.day, item: text }, addBtn).then(function(r){
         if(r.status === 200 && !r.body.ok){ toast(r.body.why, true); return; }
-        if(r.status === 200){ input.value = ''; render(); }
+        if(r.status === 200){ Steady.sent('todo'); input.value = ''; render(); }
       }).catch(function(){});
     });
   }
@@ -880,7 +901,7 @@
       add(m, add(el('li'), add(el('div', 'item'), icon('table', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Periodic table in Scratch'),
         el('div', 'item-sub', 'A tool on scratch paper, next to the calculator')), ts)));
     }
-    twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); signedOut('Signed out.'); });
+    twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); Steady.forget(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
     ask('/panel/waiting').then(function(r){
@@ -1246,7 +1267,9 @@
     ask('/panel/study/workbook?id=' + encodeURIComponent(id)).then(function(r){
       toast('');
       if(r.status !== 200){ toast('That workbook could not be opened just now.', true); return; }
-      var book = r.body, pending = null, timer = null, last = '', listener = null;
+      var book = r.body, pending = null, timer = null, last = '', listener = null, had = book.state || '';
+      var kept = Steady.keptWork(book.id, had);   /* answers from last time that never reached the bot */
+      if(kept){ pending = kept; book.state = kept.state; book.done = kept.done; }
       edgesSoon();   /* the workbook fills the screen from the top edge down, so measure the edges fresh */
       var shell = el('div', 'wb-full'), bar = el('div', 'wb-bar');
       shell.dataset.book = book.id;
@@ -1287,11 +1310,17 @@
         if(!pending || pending.state === last){ return; }
         var sending = pending; last = sending.state;
         press('workbook_progress', { id: book.id, done: sending.done, total: sending.total, state: sending.state }).then(function(x){
-          if(x.status === 200 && x.body.ok){ status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done'; } else { last = ''; }
-        }).catch(function(){ last = ''; });
+          if(x.status === 200 && x.body.ok){
+            status.textContent = 'Saved · ' + sending.done + ' of ' + sending.total + ' done';
+            had = sending.state;
+            Steady.keepWork(book.id, pending.state === sending.state ? null : pending, had);
+          } else { unsaved(); }
+        }).catch(unsaved);
       }
+      function unsaved(){ last = ''; status.textContent = 'Kept on this phone, not saved yet'; }
+      window.addEventListener('steady:back', save);
       function close(leaving){
-        save(); window.removeEventListener('message', listener);
+        save(); window.removeEventListener('message', listener); window.removeEventListener('steady:back', save);
         shell.remove(); document.documentElement.classList.remove('wb-open');
         if(leaving){ return; }   /* the router is already moving to another page */
         state.leave = null;
@@ -1314,11 +1343,13 @@
         if(typeof st !== 'string' || st.length > 20000){ return; }
         if(!(Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total >= 0 && total <= 100000)){ return; }
         pending = { done: Math.min(done, total || done), total: total, state: st };
+        if(st !== had){ Steady.keepWork(book.id, pending, had); }
         if(!timer){ timer = setTimeout(save, 15000); }   /* at most one save every 15 seconds */
       };
       window.addEventListener('message', listener);
       state.leave = function(){ close(true); };
-    }).catch(function(e){ if(e.message !== 'signed out'){ toast('The bot did not answer.', true); } });
+      if(kept){ save(); }
+    }).catch(function(e){ if(e.message !== 'signed out'){ toast(Steady.why() || 'The bot did not answer.', true); } });
   }
 
   /* ---------- Notes: the same notebooks as the panel's Notes tab (notes.js) ---------- */
@@ -1587,6 +1618,8 @@
       area('why', 'Why this company (your draft)', 900);
       body = keep;
       body.appendChild(more);
+      var mine = 'job:' + r.id + ':';
+      Object.keys(inputs).forEach(function(k){ if(inputs[k].tagName !== 'SELECT' && inputs[k].type !== 'date'){ Steady.draft(inputs[k], mine + k); } });
       var a = add(body, el('div', 'btns two')).lastChild;
       button(a, 'Save', 'main', function(b){
         var args = { id: r.id, interviewed: cb.checked };
@@ -1594,9 +1627,9 @@
         /* a due date or Summer 2027 mark is sent only when he changed it, so the bot's own stays the bot's */
         if(args.deadline === (r.deadline || '')){ delete args.deadline; }
         if(summer.value !== (r.summer || '')){ args.summer = summer.value; }
-        press('internships_edit', args, b).then(function(x){ if(told(x)){ me.close(); jobState.at = r.id; render(); toast('Saved.'); } }).catch(function(){});
+        press('internships_edit', args, b).then(function(x){ if(told(x)){ Steady.sent(mine + '*'); me.close(); jobState.at = r.id; render(); toast('Saved.'); } }).catch(function(){});
       });
-      button(a, 'Cancel', 'quiet', function(){ me.close(); });
+      button(a, 'Cancel', 'quiet', function(){ Steady.sent(mine + '*'); me.close(); });
       var c = add(body, el('div', 'btns')).lastChild;
       twice(c, 'Remove', 'Tap again to remove', 'danger', function(b){
         press('internships_remove', { id: r.id }, b).then(function(x){ if(told(x)){ me.close(); jobState.at = null; render(); toast('Removed ' + r.company + '.'); } }).catch(function(){});
@@ -1612,6 +1645,7 @@
         i.type = f[3]; i.maxLength = f[2];
         w.appendChild(i);
         inputs[f[0]] = i;
+        Steady.draft(i, 'job:new:' + f[0]);
       });
       [['tier', 'Tier', d.tiers || []], ['status', 'Status', d.statuses]].forEach(function(f){
         var sw = add(body, add(el('label', 'field'), el('span', 'label', f[1]))).lastChild, sel = el('select', 'input');
@@ -1626,10 +1660,10 @@
         Object.keys(inputs).forEach(function(k){ args[k] = inputs[k].value; });
         if(!args.company.trim()){ inputs.company.focus(); return; }
         press('internships_add', args, b).then(function(x){
-          if(told(x)){ me.close(); jobState = { tier: 'All', filter: 'All', find: '', at: x.body.id }; render(); toast('Added ' + args.company.trim() + '.'); }
+          if(told(x)){ Steady.sent('job:new:*'); me.close(); jobState = { tier: 'All', filter: 'All', find: '', at: x.body.id }; render(); toast('Added ' + args.company.trim() + '.'); }
         }).catch(function(){});
       });
-      button(a, 'Cancel', 'quiet', function(){ me.close(); });
+      button(a, 'Cancel', 'quiet', function(){ Steady.sent('job:new:*'); me.close(); });
       setTimeout(function(){ inputs.company.focus(); }, 250);
     });
   }
@@ -1773,6 +1807,7 @@
     var c = card(root);
     var input = el('textarea', 'input');
     input.rows = 5; input.maxLength = 600; input.placeholder = 'What is the idea?'; input.setAttribute('aria-label', 'The idea');
+    Steady.draft(input, 'idea');
     c.appendChild(input);
     var color = 'yellow';
     chips(c, COLORS.map(function(k){ return [k, k]; }), color, function(k, b, row){ color = k; press1(row, b); }, 'inset');
@@ -1781,7 +1816,7 @@
       var text = input.value.trim();
       if(!text){ input.focus(); return; }
       press('board_add', { board: 'ideas', text: text, color: color }, b).then(function(r){
-        if(told(r, 'Saved to your Ideas board.')){ input.value = ''; }
+        if(told(r, 'Saved to your Ideas board.')){ Steady.sent('idea'); input.value = ''; }
       }).catch(function(){});
     });
     root.appendChild(el('p', 'meta', 'Arrange the board in the full panel.'));
@@ -2134,6 +2169,8 @@
      ===================================================================== */
   function signedOut(message){
     Login.forget();
+    Steady.quiet();
+    waking(false);
     closeSheet();
     $('app').hidden = true;
     $('gate').hidden = false;
@@ -2142,18 +2179,20 @@
   }
   function loadHome(){
     return ask('/panel/home').then(function(r){
-      if(r.status !== 200){ throw new Error('status ' + r.status); }
+      if(r.status !== 200){ failedRead = true; throw new Error('status ' + r.status); }
       state.device = r.body.device && r.body.device.label;
       setPaused(r.body.paused);
       return true;
     });
   }
-  /* A failed first load is the bot waking up (Render takes up to a minute), not a lost login: only a 401
-     shows the password form. Until then a "Waking the bot" screen retries by itself every 5 s for 90 s. */
+  /* A failed first load is no signal or the bot starting up, not a lost login: only a 401 shows the password form.
+     Until then this screen says which one it is and starts by itself when the bot answers. */
   function waking(on){
     $('gate').classList.toggle('waking', !!on);
-    $('gatetitle').textContent = on ? 'Waking the bot' : 'Sign in';
+    $('gatetitle').textContent = !on ? 'Sign in' : Steady.state === 'offline' ? 'No signal' : 'Waking the bot';
+    $('retry').hidden = !on;
   }
+
   /* The screen's safe edges (notch, island, home bar, the open Duo's status strip), measured in pixels and set as
      --top, --bottom, --left and --right. iOS keeps a stale env(safe-area-inset-*) in a CSS variable after a turn or
      fold (Amil, Dec 13), so each measure uses a fresh probe, again on every tab change, workbook open, return, fold,
@@ -2230,8 +2269,9 @@
   }
   holdForEdges($('reload'));
 
-  function start(){ tryStart(0); }
-  function tryStart(tries){
+  var startTimer = null;
+  function start(){
+    clearTimeout(startTimer);
     loadHome().then(function(){
       waking(false);
       $('gate').hidden = true;
@@ -2245,17 +2285,16 @@
       if(e.message === 'signed out'){ waking(false); return; }
       $('app').hidden = true;
       $('gate').hidden = false;
-      if(tries < 18){
-        waking(true);
-        form.say('This can take up to a minute. You are still signed in.', false);
-        setTimeout(function(){ tryStart(tries + 1); }, 5000);
-      }else{
-        waking(true);
-        form.say('The bot did not answer.', true);
-        $('retry').hidden = false;
-      }
+      waitForBot();
+      startTimer = setTimeout(start, 15000);   /* steady:back starts it sooner */
     });
   }
+  function waitForBot(){
+    waking(true);
+    form.say(Steady.state === 'offline' ? 'It opens by itself when you are back. You are still signed in.' : 'This can take up to a minute. You are still signed in.', false);
+  }
+  window.addEventListener('steady:state', function(){ if($('gate').classList.contains('waking')){ waitForBot(); } });
+  window.addEventListener('steady:back', function(){ if($('gate').classList.contains('waking')){ start(); } });
   function setThemeColor(){
     var m = document.querySelector('meta[name="theme-color"]');
     if(m){ m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000000'); }
@@ -2274,7 +2313,8 @@
 
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: start });
-  $('retry').addEventListener('click', function(){ $('retry').hidden = true; form.say('', false); tryStart(0); });
+  $('retry').addEventListener('click', function(){ form.say('Trying…', false); start(); });
+  Steady.bar($('view'));
   setThemeColor();
   if(Login.has()){ start(); } else { $('gate').hidden = false; }
 })();

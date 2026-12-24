@@ -19,32 +19,56 @@ window.AssistantLogin = (function(){
     token = value || null;
     try{ if(token){ localStorage.setItem(KEY, token); } else { localStorage.removeItem(KEY); } }catch(e){}
   }
-  /* Every request to the bot goes through here. Nothing is sent anywhere else. */
+  /* signed in, or out, in another tab of this browser */
+  window.addEventListener('storage', function(e){ if(e.key === KEY){ token = e.newValue || null; } });
+  /* One request with a time limit, so a dead connection can't hang for good. The limit covers the wait for an answer and,
+     counted again, the answer itself. A photo or a file gets longer to go up. */
+  function timed(url, options, ms){
+    var stop = window.AbortController ? new AbortController() : null, t = null;
+    function limit(n){ clearTimeout(t); if(stop){ t = setTimeout(function(){ stop.abort(); }, n); } }
+    if(stop){ options.signal = stop.signal; }
+    limit(ms + (options.body ? options.body.length / 25 : 0));   /* 25 KB a second */
+    return fetch(url, options).then(function(r){
+      limit(Math.max(ms, 60000));
+      return r.json().catch(function(e){ if(e && e.name !== 'SyntaxError'){ throw e; } return {}; })   /* cut off half way is no answer */
+        .then(function(body){ clearTimeout(t); return { status: r.status, body: body }; });
+    }).catch(function(e){ clearTimeout(t); throw e; });
+  }
+  /* Every request to the bot goes through here. Nothing is sent anywhere else.
+     wait: the time limit in ms. stay: never hand this request to the other host (a press the first one may have done). */
   function call(path, options){
     options = options || {};
+    var ms = options.wait || 45000, stay = options.stay, given = options.headers || {}, used = token;
+    delete options.wait; delete options.stay;
     options.mode = 'cors';
     options.cache = 'no-store';
     options.credentials = 'omit';
-    options.headers = options.headers || {};
-    if(token){ options.headers['Authorization'] = 'Bearer ' + token; }
     if(options.json !== undefined){
       options.method = options.method || 'POST';
-      options.headers['Content-Type'] = 'application/json';
+      given['Content-Type'] = 'application/json';
       options.body = JSON.stringify(options.json);
       delete options.json;
     }
-    function answer(r){
-      return r.json().catch(function(){ return {}; }).then(function(body){ return { status: r.status, body: body }; });
+    function send(host){
+      options.headers = {};
+      Object.keys(given).forEach(function(k){ options.headers[k] = given[k]; });
+      used = token;
+      if(used){ options.headers['Authorization'] = 'Bearer ' + used; }
+      return timed(host + path, options, ms);
     }
     var tried = API;
-    return fetch(tried + path, options).then(answer, function(error){
+    return send(tried).catch(function(error){
+      if(stay || navigator.onLine === false){ throw error; }
       /* no answer at all (not an error reply): that host is down, so the other one is the live copy */
       var other = HOSTS[1 - HOSTS.indexOf(tried)];
-      return fetch(other + path, options).then(function(r){
+      return send(other).then(function(r){
         API = other;
         try{ localStorage.setItem('assistant-host', other); }catch(e){}
-        return answer(r);
+        return r;
       }, function(){ throw error; });
+    }).then(function(r){
+      /* a late "sign in" for an old login must not throw away the new one he just made */
+      return r.status === 401 && used && token && token !== used ? send(API) : r;
     });
   }
   function minutes(seconds){
@@ -57,9 +81,14 @@ window.AssistantLogin = (function(){
      onIn, called once the device is signed in. The same form does both steps. */
   function wire(parts){
     var ticket = null;
+    /* The step he is on survives a reload: phones often drop the page while he looks up the code in Messages. The ticket
+       is useless without the texted code and runs out with it. */
+    var STEP = 'assistant-code-step';
+    function keepStep(value){ try{ if(value){ localStorage.setItem(STEP, JSON.stringify(value)); } else { localStorage.removeItem(STEP); } }catch(e){} }
     function say(text, bad){ parts.message.textContent = text; parts.message.className = 'msg' + (bad ? ' bad' : ''); }
     function step(code){
       ticket = code ? ticket : null;
+      if(!code){ keepStep(null); }
       parts.code.hidden = !code;
       parts.password.hidden = !!code;
       parts.password.required = !code;
@@ -69,7 +98,7 @@ window.AssistantLogin = (function(){
       if(code){ parts.code.value = ''; parts.code.focus(); }
     }
     function done(){ parts.button.disabled = false; }
-    function failed(){ done(); say('The bot did not answer. Try again in a minute.', true); }
+    function failed(){ done(); say(navigator.onLine === false ? 'No signal. Try again when you are back.' : 'The bot did not answer. Try again in a minute.', true); }
     parts.form.addEventListener('submit', function(e){
       e.preventDefault();
       if(ticket){
@@ -90,7 +119,7 @@ window.AssistantLogin = (function(){
           } else if(r.status === 429){
             say('Too many requests. Wait a minute.', true);
           } else if(r.status === 503 && r.body.error === 'try_again'){   /* the bot is starting: the code still works */
-            say('The bot is starting up. Press Unlock again in a moment.', true);
+            say('The bot is starting up. Press Confirm again in a moment.', true);
           } else {
             step(false);
             say('That code ran out. Enter the password again for a new one.', true);
@@ -112,6 +141,7 @@ window.AssistantLogin = (function(){
         } else if(r.status === 200 && r.body.need_code){
           ticket = r.body.ticket;
           step(true);
+          keepStep({ ticket: ticket, until: Date.now() + r.body.minutes * 60000 });
           say('New device. I texted you a 6 digit code, good for ' + r.body.minutes + ' minutes.', false);
         } else if(r.status === 401){
           say('Wrong password. ' + tries(r.body.tries_left) + ' before it locks.', true);
@@ -128,6 +158,13 @@ window.AssistantLogin = (function(){
         }
       }).catch(failed);
     });
+    var kept = null;
+    try{ kept = JSON.parse(localStorage.getItem(STEP)); }catch(e){}
+    if(kept && kept.ticket && kept.until > Date.now() && !token){
+      ticket = kept.ticket;
+      step(true);
+      say('Enter the 6 digit code I texted you.', false);
+    } else if(kept){ keepStep(null); }
     return { say: say, reset: function(){ step(false); } };
   }
 

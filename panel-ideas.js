@@ -65,6 +65,7 @@
     input.rows = 2;
     input.maxLength = s.data.most || 1000;
     input.placeholder = 'Type an idea, or text me "idea: …"';
+    window.Steady.draft(input, 'idea');
     c.appendChild(input);
     var row = el('div', 'p-ideas-row');
     var color = 'yellow';
@@ -74,7 +75,9 @@
       if(!text){ input.focus(); return; }
       var spot = s.view === 'board' ? visibleSpot(s) : {};
       P.press('board_add', { board: BOARD, text: text, color: color, x: spot.x, y: spot.y }, b).then(function(r){
-        if(!told(r) || !alive(s)){ return; }
+        if(!told(r)){ return; }
+        window.Steady.sent('idea');
+        if(!alive(s)){ return; }
         input.value = '';
         apply(s, r.body.note);
         s.fresh = r.body.note.n;

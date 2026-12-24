@@ -1,0 +1,19 @@
+/* The connection bar and the "could not load" block (steady.js), the same in the phone app and the panel. */
+.steady-bar{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 16px;font-size:var(--p-fs-2,13px);line-height:1.35;
+  background:var(--p-surface-2,var(--p-surface));color:var(--p-ink)}
+.steady-bar[hidden]{display:none}
+.steady-bar span{flex:1;min-width:0;padding:8px 0}
+.steady-bar span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:var(--round,999px);background:var(--warn,var(--p-bad))}
+.steady-bar[data-kind="offline"] span::before,.steady-bar[data-kind="down"] span::before{background:var(--p-bad)}
+.steady-bar[data-kind="back"] span::before{background:var(--p-accent)}
+.steady-bar button{flex:none;min-height:44px;margin:-2px 0;padding:0 4px;border:0;background:none;color:var(--p-accent-ink,var(--p-accent));font:inherit;font-weight:600;cursor:pointer}
+.steady-bar button[hidden]{display:none}
+/* phone: right under the top bar, and it stays there */
+.top + .steady-bar{position:sticky;top:calc(var(--top,0px) + 63px);z-index:19;padding:0 calc(var(--pad,16px) + var(--right,0px)) 0 calc(var(--pad,16px) + var(--left,0px))}
+/* panel: inside the page header, which already sticks */
+.p-head .steady-bar{margin:12px 0;padding:0 12px;border-radius:var(--p-radius-small)}
+.steady-fail{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 16px;text-align:center}
+.steady-fail p{margin:0;max-width:36ch}
+/* panel: the login card while the bot can't be reached but this device is still signed in */
+.p-gate.waking form > :not(.msg):not(#retry),.p-gate.waking .p-note{display:none}
+.p-gate:not(.waking) #retry{display:none}

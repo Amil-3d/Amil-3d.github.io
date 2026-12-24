@@ -683,7 +683,9 @@
       if(mine !== run){ return; }
       clear();
       if(r.status !== 200){ line(body, 'p-empty', 'That workbook could not be opened just now.'); return; }
-      var book = r.body, pending = null, timer = null, last = '';
+      var book = r.body, pending = null, timer = null, last = '', had = book.state || '', Steady = window.Steady;
+      var kept = Steady.keptWork(book.id, had);   /* answers from last time that never reached the bot */
+      if(kept){ pending = kept; book.state = kept.state; book.done = kept.done; }
       /* The workbook takes the whole window, over the panel's own bars. One thin bar of the panel's stays
          on top of it: the way back, the title and the saved line. */
       if(window.PanelEdges){ window.PanelEdges(); }
@@ -748,9 +750,17 @@
           if(x.status === 200 && x.body.ok){
             var line = 'Saved · ' + sending.done + ' of ' + sending.total + ' done';
             if(asked){ said = line; } else{ status.textContent = line; }   /* a short line from Next question is showing */
-          } else{ last = ''; }
-        }).catch(function(){ last = ''; });
+            had = sending.state;
+            Steady.keepWork(book.id, pending.state === sending.state ? null : pending, had);
+          } else{ unsaved(); }
+        }).catch(unsaved);
       }
+      function unsaved(){
+        var line = 'Kept on this device, not saved yet';
+        last = '';
+        if(asked){ said = line; } else{ status.textContent = line; }
+      }
+      window.addEventListener('steady:back', save);
       /* The only thing the workbook can do to this page: send it a message. Nothing in it is trusted. */
       listener = function(e){
         if(e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object'){ return; }
@@ -765,10 +775,12 @@
         if(typeof state !== 'string' || state.length > 20000){ return; }
         if(!(Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total >= 0 && total <= 100000)){ return; }
         pending = { done: Math.min(done, total || done), total: total, state: state };
+        if(state !== had){ Steady.keepWork(book.id, pending, had); }
         if(!timer){ timer = setTimeout(save, 15000); }       /* at most one save every 15 seconds */
       };
       window.addEventListener('message', listener);
-      leave = save;
+      leave = function(){ save(); window.removeEventListener('steady:back', save); };
+      if(kept){ save(); }
     }).catch(function(e){ if(e.message !== 'signed out' && mine === run){ clear(); line(body, 'p-empty', 'The bot did not answer.'); } });
   }
 
