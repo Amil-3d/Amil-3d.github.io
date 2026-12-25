@@ -204,6 +204,10 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
   what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
   says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
+- `coach.js` and `coach.css` are the class coach (Dec 25), shared by the phone app (Productivity, Coach) and the panel
+  (Productivity, Coach): today's practice, exams ahead, weak spots and why, and each class topic by topic. Read from
+  `GET /panel/coach`; the bot reads Canvas (read only), decides what is weak and picks the practice. The mixed cards run in
+  the page and go back through `coach_cards`. No class, grade or card is in this repo.
 - `panel-apps.js` puts that view in the panel (its address is still `#apps`).
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
