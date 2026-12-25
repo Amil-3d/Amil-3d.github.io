@@ -314,7 +314,7 @@
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
   /* pages that may open on the last answers; the rest (mail, switches, chat) always wait for the bot */
-  var KEPT = { home: 1, now: 1, news: 1, day: 1, study: 1, money: 1, internships: 1, tailnet: 1, more: 1 };
+  var KEPT = { home: 1, now: 1, news: 1, day: 1, study: 1, coach: 1, money: 1, internships: 1, tailnet: 1, more: 1 };
   var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chats) */   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
@@ -424,8 +424,8 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'closet.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'coach.css', 'chat-view.css', 'closet.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'coach.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'closet.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -448,7 +448,7 @@
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
     if(document.querySelector('.wb-full') || Steady.typing($('view')) || dock){ return; }   /* a workbook, half a sentence or picked slots */
-    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships)$/.test(state.route)){ return; }
+    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships|coach)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
   });
   /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something.
@@ -1394,6 +1394,11 @@
         });
       }
       var fc = add(root, el('ul', 'list menu' + (pins.length ? ' beside' : ''))).lastChild, fb = el('button', 'item');
+      /* the class coach (coach.js): today's practice, exams, weak spots */
+      var cb = el('button', 'item');
+      cb.type = 'button';
+      cb.addEventListener('click', function(){ go('coach'); });
+      add(fc, add(el('li'), add(cb, icon('check', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Coach'), el('div', 'item-sub', "Today's practice, exams, weak spots")), icon('chev', 'chev'))));
       /* Notes (his GoodNotes replacement), folded in from its own tab (Amil, Dec 17) */
       var nb = el('button', 'item');
       nb.type = 'button';
@@ -1697,6 +1702,13 @@
       });
     }).catch(function(e){ if(mine === state.run){ failed(root, e); } });
   }
+
+  /* ---------- the class coach (coach.js, shared with the full panel) ---------- */
+  page('coach', 'Coach', 'study', function(root, alive){
+    window.Coach.mount(root, { ask: ask, press: press, say: toast, alive: alive, card: function(parent, title){ return card(parent, title); }, btn: 'btn',
+      open: function(m){ if(m.kind === 'cards'){ state.openSet = m.id; go('cards'); } else { openWorkbook(m.id); } },
+      setLeave: function(fn){ state.leave = fn; } });
+  }, 'study');
 
   /* ---------- Internships ---------- */
   /* His summer internship tracker on the phone (Amil, Dec 17), one tap into Productivity: the count toward his goal,
