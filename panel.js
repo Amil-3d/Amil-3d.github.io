@@ -338,7 +338,8 @@
     if(again){ stack.style.animation = 'none'; }
     view.appendChild(stack);
     drawn = sections[v.section];
-    drawn.render(stack, home);
+    if(NEEDS_HOME.test(v.id) && home && home.kept){ drawn = null; stack.appendChild(el('p', 'p-empty', 'This view needs signal. It opens by itself when you are back.')); }
+    else{ drawn.render(stack, home); }
     if(!again){ window.scrollTo(0, 0); holdPlace(y); }
     tell('panel:view');   /* the desk's sidebar, header and docked chat follow it (panel-desk.js) */
   }
@@ -393,6 +394,7 @@
       if(!early || NEEDS_HOME.test(current)){ show(current || location.hash); }
       early = false;
       waitingBadge();
+      askAgain();
       window.PanelCache.later();
       ask.ahead(['/panel/today', '/panel/budget', '/panel/internships', '/panel/study']);
     }).catch(function(e){
@@ -408,6 +410,15 @@
       else{ say('Could not refresh just now.', true); }
     });
   }
+  /* in the middle of something that drawing the view again would throw away */
+  function busy(){
+    return $('app').hidden || Steady.typing($('view')) || !!document.querySelector('#view .cv,.nb-full') || document.documentElement.classList.contains('p-book-open') || !!(drawn && drawn.busy && drawn.busy());
+  }
+  /* Opened on the kept answers while the bot answers with errors: ask again until it is well */
+  function askAgain(){
+    clearTimeout(load.timer);
+    if(home && home.kept){ load.timer = setTimeout(function(){ if(Steady.state !== 'ok' || document.hidden || busy()){ askAgain(); } else{ load(); } }, 15000); }
+  }
   function waking(on){
     $('gate').classList.toggle('waking', !!on);
     $('gatetitle').textContent = !on ? 'Sign in' : Steady.state === 'offline' ? 'No signal' : 'Waking the bot';
@@ -421,9 +432,16 @@
      A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
     if($('gate').classList.contains('waking')){ load(); return; }
+    if(home && home.kept && !busy()){ load(); return; }   /* opened with no signal: load it properly now */
     if(!home || $('app').hidden || !failedRead || document.querySelector('#view .cv') || document.documentElement.classList.contains('p-book-open') || document.querySelector('.nb-full') || Steady.typing($('view'))){ return; }
     if(drawn && drawn.busy && drawn.busy()){ return; }   /* a card set is open */
     show(current, window.scrollY);
+  });
+  /* The changes he made with no signal have gone out: show what the bot has now */
+  window.addEventListener('offline:sent', function(e){
+    if(!home || $('app').hidden){ return; }
+    if(/^(now|assistant\/today)$/.test(current) && !Steady.typing($('view'))){ show(current, window.scrollY); }
+    if(e.detail.sent){ say('Sent ' + e.detail.sent + (e.detail.sent === 1 ? ' change' : ' changes') + ' you made with no signal.'); }
   });
   /* Drafts waiting on his yes are the one thing that needs him: a count on Inbox, which opens on Waiting */
   function waitingBadge(){

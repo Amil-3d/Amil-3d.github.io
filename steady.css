@@ -18,3 +18,7 @@
 /* panel: the login card while the bot can't be reached but this device is still signed in */
 .p-gate.waking form > :not(.msg):not(#retry),.p-gate.waking .p-note{display:none}
 .p-gate:not(.waking) #retry{display:none}
+/* a change he made with no signal, until it is sent (offline.js) */
+.unsent{color:var(--warn,var(--p-bad))}
+.p-slot.unsent{box-shadow:inset 0 0 0 1px var(--warn,var(--p-bad))}
+.p-todo .unsent{margin-left:auto;font-size:var(--p-fs-1,12px)}
