@@ -1,5 +1,6 @@
 /* The 3D viewer: spin, zoom, look from the front, top or side, show the edges, cut through the part, go full screen.
-   Used by models.html and by a project page that lists a model. STL is read here, STEP and 3MF in cad-worker.js.
+   Used by models.html and by a project page that lists a model. STL is read here, STEP and 3MF in cad-worker.js,
+   which also finds the edges to draw: that took half a second of a phone's main thread.
      mount(host, { src, title, up })  puts a viewer in host and loads the file; returns { load(model), close() }
    In full screen it also shows the title and steps through the page's own model buttons: any .mdl-list in the same card.
    up: 'y' stands a part up that was drawn with Y pointing up (Z is up otherwise, as in Fusion and Bambu Studio).
@@ -8,6 +9,7 @@ import * as T from './vendor/three/three-cad.min.js';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const PART = 0xb4bab5;                       /* a part with no colour of its own */
+const EDGE_ANGLE = 28;                       /* degrees: a sharper bend than this gets a line */
 const EDGE_LIMIT = 400000, SMOOTH_LIMIT = 150000;   /* triangles: above these a phone would stall */
 const LENS = 30, FLAT = 1.5;                 /* degrees: Front, Side and Top use a lens so long that they read as a drawing */
 const MOST_CAPS = 24;                        /* parts with a cut face of their own; past this they share, so a big assembly still moves */
@@ -51,14 +53,14 @@ async function download(src, signal, onProgress){
   }
   return new Blob(parts).arrayBuffer();
 }
-function inWorker(kind, buffer, signal){
+function inWorker(ask, move, signal){
   return new Promise((ok, no) => {
     const w = new Worker(new URL('./cad-worker.js', import.meta.url));
     const end = (f, v) => { w.terminate(); f(v); };
-    w.onmessage = e => e.data.error ? end(no, new Error(e.data.error)) : end(ok, e.data.meshes);
+    w.onmessage = e => e.data.error ? end(no, new Error(e.data.error)) : end(ok, e.data);
     w.onerror = e => end(no, new Error(e.message || 'the reader did not start'));
     signal.addEventListener('abort', () => end(no, new DOMException('', 'AbortError')));
-    w.postMessage({ kind, buffer }, [buffer]);
+    w.postMessage(ask, move);
   });
 }
 
@@ -91,7 +93,7 @@ export function mount(host, first){
   ctl.enableDamping = !CALM.matches; ctl.dampingFactor = .12; ctl.zoomToCursor = true;
 
   let part = null, edges = null, cap = null, ask = null, box = new T.Box3(), radius = 1, far = 1, job = null, closed = false, tween = null, raf = 0;
-  let edgesOn = true, view = 'iso', tris = 0;
+  let edgesOn = true, edgesFor = null, view = 'iso', tris = 0;
   const cut = { on: false, axis: 'x', at: .5, flip: false, plane: new T.Plane(new T.Vector3(-1, 0, 0), 0) };
 
   /* ---- drawing: one frame per change ---- */
@@ -314,14 +316,30 @@ export function mount(host, first){
 
   /* ---- edges ---- */
   function showEdges(){
-    if(edgesOn && part && !edges && tris <= EDGE_LIMIT){
-      edges = new T.Group();
-      part.children.forEach(m => edges.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 28), line)));
-      scene.add(edges); clip();
-    }
+    if(edgesOn && part && edgesFor !== part && tris <= EDGE_LIMIT){ findEdges(part, job.signal); }
     if(edges){ edges.visible = edgesOn; }
     eb.disabled = tris > EDGE_LIMIT;
     eb.setAttribute('aria-pressed', String(edgesOn && !eb.disabled)); draw();
+  }
+  /* The part shows at once and its lines a moment later. A new part, or closing the viewer, drops the search. */
+  async function findEdges(of, signal){
+    edgesFor = of;
+    let found;
+    try{
+      const parts = of.children.map(m => ({ position: m.geometry.getAttribute('position').array.slice(), index: m.geometry.index && m.geometry.index.array.slice() }));
+      const move = parts.flatMap(p => p.index ? [p.position.buffer, p.index.buffer] : [p.position.buffer]);
+      found = (await inWorker({ kind: 'edges', parts, angle: EDGE_ANGLE }, move, signal)).edges.map(points =>
+        new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(points, 3)));
+    }catch(e){
+      if(signal.aborted || closed){ return; }
+      console.warn('3D viewer: the edges are found on the page instead:', e);
+      found = of.children.map(m => new T.EdgesGeometry(m.geometry, EDGE_ANGLE));
+    }
+    if(signal.aborted || closed || part !== of){ return; }
+    edges = new T.Group();
+    found.forEach(geo => edges.add(new T.LineSegments(geo, line)));
+    edges.visible = edgesOn;
+    scene.add(edges); clip(); draw();
   }
   const line = new T.LineBasicMaterial({ color: 0x0d120f });
 
@@ -395,7 +413,7 @@ export function mount(host, first){
     if(part){ part.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); scene.remove(part); }
     if(edges){ edges.children.forEach(l => l.geometry.dispose()); scene.remove(edges); }
     if(cap){ cap.faces[0].geometry.dispose(); cap.faces.forEach(f => f.material.dispose()); scene.remove(cap); }
-    part = edges = cap = null; tris = 0; size.hidden = hint.hidden = back.hidden = true;
+    part = edges = edgesFor = cap = null; tris = 0; size.hidden = hint.hidden = back.hidden = true;
     if(ask){ ask.remove(); ask = null; }
     cut.on = cut.flip = false; cut.axis = 'x'; cut.at = .5; slide.value = 500; showCut();     /* a new part arrives whole */
     root.classList.add('cv-none'); bar.inert = true;
@@ -446,7 +464,7 @@ export function mount(host, first){
       msg.textContent = kind === 'step' ? 'Reading the STEP file' : 'Reading the part';
       await new Promise(r => setTimeout(r, 30));                            /* let that line show first */
       const meshes = kind === 'stl' ? [{ position: new T.STLLoader().parse(buffer).getAttribute('position').array }]
-        : await inWorker(kind, buffer, signal);
+        : (await inWorker({ kind, buffer }, [buffer], signal)).meshes;
       if(signal.aborted){ return; }
       part = build(meshes, model.up);
       if(!tris){ throw new Error('nothing in the file'); }

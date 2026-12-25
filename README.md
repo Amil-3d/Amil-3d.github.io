@@ -75,7 +75,7 @@ The three `sample-` files are made up. They only show while there is no real mod
   kept in the address after `#`. `motor-model.js` is the math and the real motors it is compared with, `motor-parts.js` makes the
   solids and writes STEP, 3MF and DXF, `motor-view.js` is the 3D. After changing the math or the shapes run `node motor-check.mjs`
 - `cad-viewer.js`, `cad-viewer.css` — the 3D viewer, also used by `project.html`: turn, zoom, set views, edges, a cut through
-  the part, full screen. `cad-worker.js` reads STEP and 3MF off the main thread
+  the part, full screen. `cad-worker.js` reads STEP and 3MF, and finds the edges, off the main thread
 - `vendor/three` (three.js 0.188.0, MIT) is a bundle of only the parts the viewer imports, made with esbuild (`--bundle --minify
   --format=esm`) from the names at the end of the file; `vendor/occt` (occt-import-js 0.0.23, LGPL 2.1, OpenCascade for STEP)
   and `vendor/fflate` (0.8.4, MIT, unzips 3MF) are copied in unchanged. Licenses are beside them

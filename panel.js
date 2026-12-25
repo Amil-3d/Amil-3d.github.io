@@ -708,7 +708,10 @@
      a new probe each time (iOS can keep an old env() value in an element that stays), measured again on every turn,
      fold, resize and return. Turned sideways with the island and clock in a strip on one side (the unfolded Duo),
      nothing sits at the top, so the top edge is 0 there. */
+  var measuredAt = '';
+  function screenNow(){ return [window.innerWidth, window.innerHeight, window.devicePixelRatio].join(' '); }
   function edges(){
+    measuredAt = screenNow();
     if(!document.body){ return {top: 0, right: 0, bottom: 0, left: 0, rawTop: 0}; }
     var probe = document.createElement('div');
     probe.setAttribute('aria-hidden', 'true');
@@ -738,7 +741,10 @@
     edgeTimers.forEach(clearTimeout);
     edgeTimers = [150, 400, 800, 1500, 3000].map(function(ms){ return setTimeout(edges, ms); });
   }
-  ['orientationchange', 'resize', 'pageshow', 'focus', 'hashchange'].forEach(function(t){ window.addEventListener(t, edgesSoon); });
+  ['orientationchange', 'resize', 'pageshow', 'focus'].forEach(function(t){ window.addEventListener(t, edgesSoon); });
+  /* Switching views does not move the edges, and measuring six times after each switch cost a third of its time
+     (Dec 25): only if the screen is not the size it was measured at */
+  window.addEventListener('hashchange', function(){ if(screenNow() !== measuredAt){ edgesSoon(); } });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ edgesSoon(); } });
   if(window.visualViewport){ window.visualViewport.addEventListener('resize', edgesSoon); }
   window.PanelEdges = edgesSoon;   /* the workbook calls it when it opens over the whole screen */
