@@ -509,26 +509,28 @@
   function renderTop(){ state.toTop = true; render(); }
   window.addEventListener('hashchange', function(){ if(skipHash){ skipHash = false; return; } render(); });
 
-  /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
-     skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
-     If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'apply.css', 'scratch.css', 'notes.css', 'study-cards.css', 'coach.css', 'chat-view.css', 'closet.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'offline.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'apply.js', 'coach.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
-                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'closet.js', 'phone-push.js', 'phone.js', 'motion.js'];
+  /* Reload: a home screen app has no pull-down to reload. The app opens from the files kept on the phone, so this first
+     gets the newest of every file (Offline.newest), then reloads on the same tab. With no signal the page stays.
+     The login stays, as it does on any reload. */
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
     b.disabled = true;
     b.classList.add('spinning');
     toast('Getting the latest version…');
-    /* an open workbook comes back open after the reload */
-    var wb = document.querySelector('.wb-full');
-    if(wb && wb.dataset.book){ try{ sessionStorage.setItem('reopenWorkbook', wb.dataset.book); }catch(x){} }
-    if(state.leave){ try{ state.leave(); }catch(e){} state.leave = null; }   /* a page with work open saves it first */
-    var done = false;
-    function go(){ if(done){ return; } done = true; location.reload(); }
-    setTimeout(go, 6000);   /* never stuck on a slow file */
-    Promise.all(window.fetch ? APP_FILES.map(function(f){ return fetch(f, { cache: 'reload' }).catch(function(){}); }) : []).then(go, go);
+    window.Offline.newest(window.PanelCache.files()).then(function(ok){
+      if(!ok){
+        b.disabled = false;
+        b.classList.remove('spinning');
+        toast('Could not get the latest version. Try again when you have signal.', true);
+        return;
+      }
+      /* an open workbook comes back open after the reload */
+      var wb = document.querySelector('.wb-full');
+      if(wb && wb.dataset.book){ try{ sessionStorage.setItem('reopenWorkbook', wb.dataset.book); }catch(x){} }
+      if(state.leave){ try{ state.leave(); }catch(x){} state.leave = null; }   /* a page with work open saves it first */
+      location.reload();
+    });
   }
   $('reload').appendChild(icon('reload'));
   $('reload').addEventListener('click', reloadApp);

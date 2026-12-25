@@ -260,20 +260,47 @@ window.Offline = (function(){
   /* ---------- the page's own files ---------- */
   /* Tells the service worker which files this page is made of, once it is up with a fresh copy, so it opens with no
      signal too. The same file and scope as phone-push.js: his notifications hang on it. */
-  function files(more){
-    if(!('serviceWorker' in navigator)){ return; }
-    var page = location.pathname.split('/').pop(), names = [page];
+  function names(more){
+    var page = location.pathname.split('/').pop(), list = [page];
     Array.prototype.forEach.call(document.querySelectorAll('script[src],link[rel="stylesheet"],link[rel="manifest"],link[rel*="icon"]'), function(n){
       var u = n.getAttribute('src') || n.getAttribute('href');
-      if(u && !/^[a-z]+:|^\/\//i.test(u)){ names.push(u); }
+      if(u && !/^[a-z]+:|^\/\//i.test(u)){ list.push(u); }
     });
     var home = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
     (window.performance && performance.getEntriesByType ? performance.getEntriesByType('resource') : []).forEach(function(r){   /* icons the stylesheets asked for */
-      if(r.name.indexOf(home) === 0 && /\.(js|css|svg|png|webmanifest)$/.test(r.name)){ names.push(r.name.slice(home.length)); }
+      if(r.name.indexOf(home) === 0 && /\.(js|css|svg|png|webmanifest)$/.test(r.name)){ list.push(r.name.slice(home.length)); }
     });
-    names = names.concat(more || []).filter(function(n, i, a){ return a.indexOf(n) === i; });
+    return list.concat(more || []).filter(function(n, i, a){ return a.indexOf(n) === i; });
+  }
+  function files(more){
+    if(!('serviceWorker' in navigator)){ return; }
+    var all = names(more);
     navigator.serviceWorker.register('assistant-sw.js', { scope: './' }).then(function(){ return navigator.serviceWorker.ready; })
-      .then(function(reg){ if(navigator.onLine !== false && reg.active){ reg.active.postMessage({ keep: page, files: names }); } }).catch(function(){});
+      .then(function(reg){ if(navigator.onLine !== false && reg.active){ reg.active.postMessage({ keep: all[0], files: all }); } }).catch(function(){});
+  }
+  /* The reload buttons: the newest version of every file, before the page is loaded again. The page opens from its kept
+     set (assistant-sw.js), so this must have a newer one there first. Resolves true when it is there, or when the page
+     will come from the site itself; false when the site could not be reached, and then the page stays as it is. */
+  function newest(more){
+    var all = names(more), w = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
+    if(!w || !window.MessageChannel){ return byHand(all); }
+    return new Promise(function(ok){
+      var ch = new MessageChannel(), t = setTimeout(function(){ ok(byHand(all)); }, 4000);   /* an older worker does not answer */
+      ch.port1.onmessage = function(e){
+        clearTimeout(t);
+        if(e.data.began){ t = setTimeout(function(){ ok(false); }, 25000); } else{ ok(!!e.data.ok); }
+      };
+      w.postMessage({ keep: all[0], files: all, now: true }, [ch.port2]);
+    });
+  }
+  /* Without the worker's help: past the copies the browser may use for 10 minutes, and the kept sets go, so the page comes from the site */
+  function byHand(all){
+    return Promise.all(all.map(function(f){ return fetch(f, { cache: 'reload' }).then(function(r){ return r.ok; }, function(){ return false; }); })).then(function(got){
+      if(!got[0]){ return false; }
+      if(!window.caches){ return true; }
+      return caches.keys().then(function(k){ return Promise.all(k.filter(function(n){ return n.indexOf('app:' + all[0] + ':') === 0; }).map(function(n){ return caches.delete(n); })); })
+        .then(function(){ return true; }, function(){ return true; });
+    });
   }
 
   /* he signed out on purpose: nothing of his stays. Changes that were waiting go too; the button says so first. */
@@ -281,5 +308,5 @@ window.Offline = (function(){
 
   old();
   return { save: save, last: last, has: function(path){ return !!find(path); }, when: when, from: from, failed: failed, seen: seen, takes: takes, add: add, did: did, change: change,
-           count: count, send: send, trouble: trouble, files: files, forget: forget };
+           count: count, send: send, trouble: trouble, files: files, newest: newest, forget: forget };
 })();

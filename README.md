@@ -141,7 +141,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
     screen like an app.
 - `phone-push.js` is More, Notifications on the phone app: turns this phone's notifications on and off, sends a test and
   picks what notifies (`GET /panel/push`, the `push_*` buttons; the bot decides what is sent). `assistant-sw.js` is the
-  site's one service worker: it shows what the bot sends and opens the page on a tap, and keeps no files. Its scope
+  site's one service worker: it shows what the bot sends and opens the page on a tap, and opens both pages from the files it keeps (below). Its scope
   stays `./`, or phones lose their subscription. iOS allows notifications only in the Home Screen app.
 - On wider phones the phone page uses the width (all in one block at the end of `phone.css`, by width only).
   450px and up (the iPhone Duo closed, about 466 x 678): shorter bars and four keys a row in the slot picker. 600px and
@@ -160,7 +160,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `offline.js` makes the phone app and the panel work with no signal. It keeps the last answers to a short list of
   reads on the device (`KEEP`, and `ON_PHONE` only on a phone), a week at most, wiped on sign out, and holds to-do,
   tracker, idea and flashcard changes until they can be sent. `assistant-sw.js`, the site's one service worker, keeps
-  the pages' own files for the same reason; new files are picked up by themselves.
+  each page's files as one whole set and opens the page from it at once, then looks for a new version, which shows at the
+  next opening or on the reload button. New files are picked up by themselves.
 - `steady.js` and `steady.css` handle bad signal for the phone app and the panel: reads are tried again, a press goes
   again under the same id so the bot does it once (`once.py` there), what he was typing is kept on the device until it
   is sent, and one bar says what is wrong. Signing out wipes what was kept.
