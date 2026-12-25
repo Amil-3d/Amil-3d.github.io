@@ -1,0 +1,140 @@
+/* The closet (closet.js), on the phone app and in the panel. Colors, spacing and timing come from style.css; the --p-
+   names exist on both pages. */
+.cl-note{margin:0;color:var(--p-ink-3);font-size:14px;line-height:1.45}
+.cl-h{margin:var(--s2) 0 0;font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--p-ink)}
+.cl-root{display:flex;flex-direction:column;gap:var(--s4);--cl-pad:var(--pad,0px)}   /* --pad: the phone page's side space */
+.cl-body,.cl-goes{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
+.cl-goes:empty,.cl-strip:empty{display:none}
+
+/* which closet: the first choice on the page, so it is the biggest */
+.cl-switch{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:var(--p-radius);background:var(--p-surface)}
+.cl-switch button{min-height:48px;padding:0 var(--s3);border:0;border-radius:calc(var(--p-radius) - 3px);background:none;color:var(--p-ink-3);font:inherit;font-size:16px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:var(--s2);cursor:pointer;transition:background-color var(--t-fast),color var(--t-fast)}
+.cl-switch small{font-family:var(--p-mono);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.cl-switch button[aria-pressed="true"]{background:var(--p-accent);color:var(--p-on-accent)}
+
+.cl-chips{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;min-width:0}
+.cl-chips::-webkit-scrollbar{display:none}
+.cl-chips > button{flex:none}
+.cl-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.cl-bar .cl-chips{gap:6px}
+.cl-bar .cl-chips > button{padding-left:14px;padding-right:14px}
+.cl-add{flex:none}
+.cl-mood{display:flex;gap:var(--s4);overflow-x:auto;scrollbar-width:none}
+.cl-mood::-webkit-scrollbar{display:none}
+.cl-mood .cl-chips{flex:none;overflow:visible}
+.cl-wide{width:100%;margin-top:var(--s3)}
+/* rows that scroll sideways run to the edge of the screen, so it shows that there is more */
+.cl-mood,.cl-body > .cl-chips,.cl-goes > .cl-mini{margin-left:calc(-1 * var(--cl-pad));margin-right:calc(-1 * var(--cl-pad));padding-left:var(--cl-pad);padding-right:var(--cl-pad);scroll-padding:0 var(--cl-pad)}
+.cl-back{justify-self:start;align-self:flex-start;margin-bottom:var(--s3)}
+
+.cl-strip{display:flex;flex-direction:column;gap:var(--s2)}
+.cl-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--p-radius);background:var(--p-surface);font-size:14px}
+.cl-line span{flex:1 1 60%}
+.cl-line.bad span{flex-basis:100%;color:var(--p-bad)}
+.cl-meter{flex:1 0 100%;height:6px;border-radius:var(--round);background:var(--p-line-strong);overflow:hidden}
+.cl-meter i{display:block;height:100%;background:var(--p-accent);transform-origin:left;transition:transform var(--t-slow) var(--ease-out)}
+
+.cl-empty{padding:var(--s5) var(--s4);border-radius:var(--p-radius);background:var(--p-surface);display:flex;flex-direction:column;gap:var(--s3);align-items:flex-start}
+.cl-empty h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.cl-empty p{margin:0;color:var(--p-ink-2);max-width:52ch}
+
+/* a piece: its cut-out on a plain tile. The tile is light in both themes, so black clothes can be seen */
+.cl-frame{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;aspect-ratio:1;padding:8%;border-radius:var(--p-radius-small);background:#e9ebea;overflow:hidden}
+.cl-pic{max-width:100%;max-height:100%;opacity:0;transition:opacity var(--t-base)}
+.cl-pic.in{opacity:1}
+.cl-tile{display:flex;flex-direction:column;gap:6px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cl-name{font-size:13px;line-height:1.3;color:var(--p-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl-tile:active .cl-frame{background:#d9dcda}
+.cl-tile:focus-visible{outline:2px solid var(--p-accent);outline-offset:3px;border-radius:var(--p-radius-small)}
+.cl-tag{position:absolute;left:6px;top:6px;padding:1px 6px;border-radius:var(--round);background:#14161a;color:#fff;font-size:11px;font-weight:600}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--s4) var(--s2)}
+.cl-tile[aria-pressed] .cl-frame::after{content:"";position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;border:2px solid #14161a;background:#fff}
+.cl-tile[aria-pressed="true"] .cl-frame{box-shadow:inset 0 0 0 3px #007a31}
+.cl-tile[aria-pressed="true"] .cl-frame::after{background:#007a31;border-color:#fff}
+.cl-tools{display:flex;gap:var(--s2)}
+.cl-tools select{flex:1;min-width:0;width:auto}
+/* the phone app takes the arrow off its menus: a small one, so these read as menus */
+select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-repeat;background-size:6px 6px;background-position:right 20px center,right 14px center;
+  background-image:linear-gradient(45deg,transparent 50%,var(--p-ink-3) 50%),linear-gradient(135deg,var(--p-ink-3) 50%,transparent 50%)}
+.cl-tools button{flex:none}
+.cl-acts{position:sticky;bottom:calc(var(--cl-foot,0px) + var(--s2));z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--p-radius);background:var(--p-surface-2);border:1px solid var(--p-line-strong)}
+.cl-acts p{flex:1 1 100%;margin:0;font-size:14px}
+.cl-acts button{flex:1}
+
+/* just found: a row each */
+.cl-check{padding:var(--s4);border-radius:var(--p-radius);background:var(--p-surface)}
+.cl-check h2{margin:0;font-size:16px;font-weight:600}
+.cl-check ul{list-style:none;margin:var(--s3) 0 0;padding:0}
+.cl-check li{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);padding:var(--s2) 0;border-top:1px solid var(--p-line)}
+.cl-check li > button:not(.cl-row){flex:none}
+.cl-row{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s3);padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cl-row .cl-frame{flex:none;width:64px;height:64px}
+.cl-row-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cl-row strong{font-weight:500;font-size:16px;line-height:1.3}
+.cl-row small{font-size:13px;color:var(--p-ink-3)}
+.cl-twin{flex:1 0 100%;margin:4px 0 0;font-size:13px;color:var(--warn)}
+
+/* outfits: a deck to swipe on a phone, side by side where there is room */
+.cl-deck{display:flex;gap:var(--s3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--cl-pad));padding:0 var(--cl-pad);scroll-padding:0 var(--cl-pad)}
+.cl-deck::-webkit-scrollbar{display:none}
+.cl-outfit{flex:0 0 min(100%,340px);scroll-snap-align:center;display:flex;flex-direction:column;min-width:0;padding:var(--s3);border-radius:var(--p-radius);background:var(--p-surface)}
+.cl-board{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--s2);height:clamp(230px,32vh,320px);padding:var(--s2);border-radius:var(--p-radius-small);background:#e9ebea}
+.cl-board.one{grid-template-columns:1fr}
+.cl-board.one > :empty{display:none}
+.cl-up,.cl-down{display:flex;flex-direction:column;gap:var(--s2);min-width:0;min-height:0}
+.cl-board .cl-tile{flex:1 1 0;min-height:0}
+.cl-board .g-bottom,.cl-board .g-full{flex-grow:2.3}
+.cl-board .g-extra{flex-grow:.7}
+.cl-board .cl-frame{flex:1;aspect-ratio:auto;padding:0;background:none}
+.cl-board .cl-tile:active .cl-frame{background:#d9dcda}
+.cl-say{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);padding:var(--s3) 0;flex:1}
+.cl-say p{margin:0;font-size:14px;line-height:1.4;color:var(--p-ink-2)}
+.cl-where{flex:none;font-family:var(--p-mono);font-size:13px;color:var(--p-ink-3);line-height:1.5}
+.cl-outfit-acts{display:flex;gap:var(--s2)}
+.cl-outfit-acts button{flex:1 1 auto;padding-left:10px;padding-right:10px;white-space:nowrap}
+[aria-busy="true"] > .cl-deck{opacity:.5}
+
+/* small pieces in a row: what goes with it, and what he wore */
+.cl-mini{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;min-width:0;padding:3px;margin:-3px}
+.cl-mini::-webkit-scrollbar{display:none}
+.cl-mini .cl-tile{flex:0 0 52px}
+.cl-mini.big .cl-tile{flex-basis:104px}
+.cl-group{margin:var(--s1) 0 0;font-size:13px;font-weight:500;color:var(--p-ink-3)}
+.cl-x{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;background:#14161a;color:#fff;font-size:16px;line-height:21px;text-align:center}
+.cl-log{list-style:none;margin:0;padding:0}
+.cl-log li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0;border-top:1px solid var(--p-line)}
+.cl-log li:first-child{border-top:0}
+.cl-day{flex:0 0 92px;font-size:14px;color:var(--p-ink-3)}
+
+.cl-one{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:var(--s4);align-items:start}
+.cl-one h2{margin:0 0 var(--s1);font-size:20px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
+.cl-one-side{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cl-one-acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.cl-one-acts button{flex:1 1 auto}
+.cl-one-acts [aria-pressed="true"],.cl-outfit-acts [aria-pressed="true"]{color:var(--p-accent)}
+
+.cl-form{display:flex;flex-direction:column;gap:var(--s3)}
+.cl-form .cl-h{margin:0}
+.cl-field{display:flex;flex-direction:column;gap:6px}
+.cl-field span,.cl-label{font-size:13px;color:var(--p-ink-3)}
+.cl-label{margin-bottom:-6px}
+.cl-dialog{width:min(460px,calc(100vw - 32px));max-height:min(86vh,760px);padding:0;border:1px solid var(--p-line-strong);border-radius:var(--p-radius);background:var(--p-surface);color:var(--p-ink)}
+.cl-dialog::backdrop{background:rgba(0,0,0,.6)}
+.cl-form-box{padding:var(--s5)}
+
+/* the panel, and an open foldable: more of everything side by side */
+@media (min-width:600px){
+  .cl-switch{max-width:420px}
+  .cl-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));overflow:visible}
+  .cl-outfit-acts{flex-wrap:wrap}
+  .cl-outfit-acts button:first-child{flex-basis:100%}
+  .cl-board{height:300px}
+  .cl-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .cl-one{grid-template-columns:240px 1fr;gap:var(--s5)}
+  .cl-wide{width:auto;align-self:flex-start}
+  .cl-one-acts button,.cl-acts button{flex:0 0 auto}
+  .cl-acts p{flex:1}
+  .cl-tools select{flex:0 0 200px}
+  .cl-mood,.cl-chips{flex-wrap:wrap}
+}
