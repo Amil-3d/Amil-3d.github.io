@@ -78,6 +78,7 @@
   }
   function paintSide(){
     var now = P.view(), all = P.views();
+    numberTabs();
     favNav.textContent = '';
     var mine = favorites.map(function(id){ return all.filter(function(v){ return v.id === id; })[0]; }).filter(Boolean);
     favNav.hidden = !mine.length || !signedIn();
@@ -102,6 +103,10 @@
       box.appendChild(a);
     });
     tab.insertAdjacentElement('afterend', box);
+  }
+  /* the number that opens each area, shown while the mouse is over the sidebar */
+  function numberTabs(){
+    Array.prototype.forEach.call(tabs.querySelectorAll('.p-tab'), function(t, i){ if(i < 9){ t.dataset.key = i + 1; } });
   }
   function fold(on){
     folded = on;
@@ -185,20 +190,21 @@
     mac: 'memory', 'assistant/switches': 'pause everything heartbeat quiet hours time zone gaming inbox watch', 'inside/why': 'heartbeat runs',
     'inside/logins': 'canvas outlook sign in', 'brain/memory': 'facts', 'brain/recipes': 'automations', 'brain/skills': 'abilities', log: 'presses history',
     system: 'server devices battery disk copies' };
+  var FIND = 'Find a page, a test, a company, or type a to-do';
   var recent = list('recent', []);
   var apps = null;
   var pal = el('dialog', 'd-pal'), input = el('input', 'd-pal-input'), results = el('div', 'd-pal-list');
   pal.setAttribute('aria-label', 'Search the panel');
   input.type = 'text';
   input.maxLength = 1000;
-  input.placeholder = 'Find a view, or type a to-do or a question';
+  input.placeholder = FIND;
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-expanded', 'true');
   input.setAttribute('aria-controls', 'd-pal-list');
   input.setAttribute('aria-autocomplete', 'list');
-  input.setAttribute('aria-label', 'Find a view, or type a to-do or a question');
+  input.setAttribute('aria-label', FIND);
   results.id = 'd-pal-list';
   results.setAttribute('role', 'listbox');
   results.setAttribute('aria-label', 'Results');
@@ -223,12 +229,17 @@
       { name: 'Add a to-do for today', words: 'task new', stay: true, run: function(){ setMode('todo'); } },
       { name: 'Ask the assistant', words: 'chat message question', stay: true, run: function(){ setMode('ask'); } },
       { name: 'Snooze check-ins for 1 hour', words: 'quiet heartbeat', run: function(){ snooze(1); } },
+      { name: 'Snooze check-ins for 2 hours', words: 'quiet heartbeat', run: function(){ snooze(2); } },
       { name: 'Snooze check-ins for 4 hours', words: 'quiet heartbeat', run: function(){ snooze(4); } },
       { name: 'Turn check-ins back on', words: 'unsnooze heartbeat', run: function(){ snooze(0); } },
       { name: 'Switch light or dark', words: 'theme mode black white', run: click('themebtn') },
       { name: 'Switch Board or Clean look', words: 'style', run: click('lookbtn') },
       { name: 'Reload the panel', words: 'refresh latest version', run: click('reloadbtn') },
-      { name: 'Keyboard shortcuts', words: 'help keys', hint: '?', run: openHelp }
+      { name: starBtn.title === 'Take off favorites' ? 'Take this page off favorites' : 'Add this page to favorites', words: 'star pin', hint: 'F', run: function(){ starBtn.click(); } },
+      { name: 'Keyboard shortcuts', words: 'help keys', hint: '?', run: openHelp },
+      { name: leaving ? 'Choose again to sign out' : 'Sign out', words: 'log out lock leave', stay: true, run: function(){
+        if(leaving){ pal.close(); P.signOut(); return; }
+        leaving = true; var at = picked; draw(); pick(at, true); } }
     ];
     if(WIDE.matches){
       out.splice(2, 0, { name: dockShown ? 'Close the docked chat' : 'Open the chat beside the page', words: 'dock', hint: 'C', run: toggleDock });
@@ -236,9 +247,13 @@
     }
     return out.map(function(a){ a.group = 'Do'; return a; });
   }
+  var leaving = false;   /* Sign out was chosen once in this box */
   function viewItems(){
+    var areas = [];
     return P.views().map(function(v){
-      return { group: 'Go to', name: v.title, sub: v.area.title === v.title ? '' : v.area.title, words: v.area.title + ' ' + (WORDS[v.id] || ''), id: v.id,
+      var first = areas.indexOf(v.area) < 0;
+      if(first){ areas.push(v.area); }
+      return { group: 'Go to', hint: first && areas.length < 10 ? String(areas.length) : '', name: v.title, sub: v.area.title === v.title ? '' : v.area.title, words: v.area.title + ' ' + (WORDS[v.id] || ''), id: v.id,
                run: function(){ P.go(v.id); } };
     });
   }
@@ -247,6 +262,25 @@
       return { group: 'Homelab apps', name: 'Open ' + a.name, sub: a.up ? 'new tab' : 'not answering', words: 'app', key: a.name,
                run: function(){ window.open(a.url, '_blank', 'noopener,noreferrer'); } };
     });
+  }
+  /* His own things, from answers the panel already holds (PanelCache): to-dos, tests, deadlines, companies, drafts and
+     study material. Nothing here is asked for while he types. */
+  var DATA = ['/panel/today', '/panel/study', '/panel/internships', '/panel/waiting', '/panel/pulse'];
+  function dataItems(){
+    function read(path){ return (P.ask.peek && P.ask.peek(path)) || {}; }
+    function each(rows, f){ return Array.isArray(rows) ? rows.map(f).filter(Boolean) : []; }
+    function to(id){ return function(){ P.go(id); }; }
+    var study = read('/panel/study'), due = read('/panel/pulse').deadlines;
+    return [].concat(
+      each(read('/panel/today').todos, function(t){ return t.open && { name: t.text, sub: 'To-do today', words: 'todo to-do', run: to('assistant/today') }; }),
+      each(read('/panel/waiting').waiting, function(d){ return { name: d.subject || '(no subject)', sub: 'Draft to ' + d.to, words: 'draft email waiting ' + d.to, run: to('assistant/waiting') }; }),
+      each(study.tests, function(t){ return !t.past && { name: t.class + ' ' + t.title, sub: 'Test, ' + (t.days_left === 0 ? 'today' : t.days_left === 1 ? 'tomorrow' : 'in ' + t.days_left + ' days'), words: 'test exam', run: to('study/plan') }; }),
+      each(due && due.items, function(d){ return !d.done && { name: d.title, sub: 'Due, ' + (d.course || 'Canvas'), words: 'deadline due assignment ' + d.course, run: to('now') }; }),
+      each(study.items, function(m){ return { name: m.title, sub: m.class + (m.kind === 'cards' ? ' cards' : ' workbook'), words: 'study ' + m.kind + ' ' + (m.test || '') + ' ' + m.class,
+        run: function(){ if(window.PanelStudy){ window.PanelStudy.open(m.kind, m.id); } else { P.go('study/library'); } } }; }),
+      each(read('/panel/internships').rows, function(r){ return { name: r.company, sub: r.role + ' (' + r.status + ')', words: 'internship application ' + r.role + ' ' + r.status,
+        run: function(){ if(window.PanelInternships){ window.PanelInternships.open(r.id); } else { P.go('internships'); } } }; })
+    ).map(function(x){ x.group = 'On your lists'; return x; });
   }
   /* How well an item fits what he typed: every word has to be somewhere. Its own name counts for more than its other
      words, and the start of a word for more than the middle. */
@@ -264,17 +298,18 @@
     }
     return total / words.length;
   }
+  var TYPED = 'With what you typed';
   function writeItems(text){
     return [
-      { group: 'With what you typed', name: 'Ask the assistant', sub: text, run: function(){ sendChat(text); } },
-      { group: 'With what you typed', name: 'Add a to-do for today', sub: text, run: function(){ addTodo(text); } }
+      { group: TYPED, name: 'Ask the assistant', sub: text, run: function(){ sendChat(text); } },
+      { group: TYPED, name: 'Add as a to-do for today', sub: text, run: function(){ addTodo(text); } }
     ];
   }
   var mode = '';
   function setMode(m){
     mode = m;
     input.value = '';
-    input.placeholder = m === 'todo' ? 'What needs doing today?' : m === 'ask' ? 'What do you want to ask?' : 'Find a view, or type a to-do or a question';
+    input.placeholder = m === 'todo' ? 'What needs doing today?' : m === 'ask' ? 'What do you want to ask?' : FIND;
     draw();
     input.focus();
   }
@@ -292,15 +327,21 @@
       }).filter(Boolean);
       return last.concat(actions().slice(0, 3), all.filter(function(v){ return !last.some(function(l){ return l.id === v.id; }); }));
     }
-    var hits = viewItems().concat(appItems(), actions()).map(function(x, i){ return { x: x, s: score(x, words), i: i }; })
-      .filter(function(h){ return h.s > 0; }).sort(function(a, b){ return b.s - a.s || a.i - b.i; }).slice(0, 9)
-      .map(function(h){ return Object.assign({}, h.x, { group: 'Best matches' }); });
-    return hits.concat(writeItems(text));
+    function best(items, most, group){
+      return items.map(function(x, i){ return { x: x, s: score(x, words), i: i }; })
+        .filter(function(h){ return h.s > 0; }).sort(function(a, b){ return b.s - a.s || a.i - b.i; }).slice(0, most)
+        .map(function(h){ return Object.assign({ s: h.s }, h.x, { group: group }); });
+    }
+    var hits = best(viewItems().concat(appItems(), actions()), 7, 'Best matches'), mine = best(dataItems(), 7, 'On your lists');
+    /* whichever fits better comes first, so Enter opens it */
+    return (mine.length && (!hits.length || mine[0].s > hits[0].s) ? mine.concat(hits) : hits.concat(mine)).concat(writeItems(text));
   }
   function draw(){
     shown = find();
-    picked = 0;
     results.textContent = '';
+    /* nothing by that name: say so, and Enter does nothing until he picks a row himself */
+    var none = !mode && !!input.value.trim() && !shown.some(function(x){ return x.group !== TYPED; });
+    if(none){ results.appendChild(el('p', 'd-pal-none', 'No match. Press the down arrow to ask it or add it.')); }
     var group = '';
     shown.forEach(function(x, i){
       if(x.group !== group){
@@ -321,7 +362,7 @@
     });
     if(!shown.length){ results.appendChild(el('p', 'd-pal-none', mode === 'todo' ? 'It goes on today\'s list.' : 'The answer shows up in the chat.')); }
     results.scrollTop = 0;
-    pick(0);
+    pick(none ? -1 : 0);
   }
   function pick(i, follow){
     picked = i;
@@ -338,11 +379,16 @@
     x.run();
   }
   var unsent = null;   /* words that did not go through come back the next time the box opens */
-  document.getElementById('signout').addEventListener('click', function(){ unsent = null; });
+  document.addEventListener('panel:signout', function(){ unsent = null; });
   function openPalette(){
     if(!signedIn() || pal.open){ return; }
+    leaving = false;
     pal.showModal();
     setMode(unsent ? unsent.mode : '');
+    if(P.ask.ahead){
+      var more = P.ask.ahead(DATA);
+      if(more && more.then){ more.then(function(){ if(pal.open && input.value.trim() && !mode){ var was = picked, name = (shown[was] || {}).name; draw(); shown.some(function(x, i){ if(x.name === name && was > 0){ pick(i); return true; } }); } }); }
+    }
     if(unsent){ input.value = unsent.text; unsent = null; draw(); }
     if(apps === null){
       apps = [];
@@ -353,12 +399,13 @@
       }).catch(function(){ apps = null; });
     }
   }
-  input.addEventListener('input', draw);
+  input.addEventListener('input', function(){ leaving = false; draw(); });
   pal.addEventListener('keydown', function(e){
     if(e.isComposing){ return; }
     var n = shown.length;
-    if(e.key === 'ArrowDown' && n){ e.preventDefault(); pick((picked + 1) % n, true); }
-    else if(e.key === 'ArrowUp' && n){ e.preventDefault(); pick((picked + n - 1) % n, true); }
+    var ctrl = e.ctrlKey && !e.altKey && !e.shiftKey, k = (e.key || '').toLowerCase();
+    if((e.key === 'ArrowDown' || (ctrl && (k === 'j' || k === 'n'))) && n){ e.preventDefault(); pick((picked + 1) % n, true); }
+    else if((e.key === 'ArrowUp' || (ctrl && k === 'p')) && n){ e.preventDefault(); pick(picked < 1 ? n - 1 : picked - 1, true); }
     else if(e.key === 'Enter'){ e.preventDefault(); if(!e.repeat){ choose(picked); } }
     else if(e.key === 'Backspace' && mode && !input.value){ e.preventDefault(); setMode(''); }
     else if(e.key === 'Tab'){ e.preventDefault(); }   /* the box is the only stop; the arrows move through the list */
@@ -397,11 +444,15 @@
   var KEYS = [
     [MOD + 'K  or  /', 'Search, or do something'],
     ['1 to 8', 'Open an area, in the sidebar\'s order'],
-    ['[  and  ]', 'The view before and after'],
+    ['[  and  ]', 'The page before and after'],
+    ['J  and  K', 'The next and the last row on the page'],
+    ['X', 'Tick or open that row'],
+    ['G  and  Shift G', 'The top and the bottom'],
     ['C', 'Chat'],
     ['T', 'Add a to-do'],
-    ['F', 'Add this view to favorites, or take it off'],
+    ['F', 'Add this page to favorites, or take it off'],
     ['\\', 'Fold or widen the sidebar'],
+    ['Esc', 'Close what is open, or leave the message box'],
     ['?', 'This list']
   ];
   var help = el('dialog', 'd-help');
@@ -425,6 +476,22 @@
     var all = P.views(), v = P.view(), at = all.map(function(x){ return x.id; }).indexOf(v && v.id);
     if(at >= 0){ P.go(all[(at + by + all.length) % all.length].id); }
   }
+  /* J and K walk the rows of the open page; a page with none scrolls a little instead */
+  var ROWS = '.pu-wait,.pu-doing-go,.pu-check,.p-todo,.p-ti-head,.p-job > summary,.p-study-open,.p-walk';
+  function walk(by){
+    var rows = Array.prototype.filter.call(document.getElementById('view').querySelectorAll(ROWS), function(x){ return !x.disabled && x.offsetParent; });
+    if(!rows.length){ window.scrollBy(0, by * 120); return; }
+    var at = rows.indexOf(document.activeElement), under = parseInt(getComputedStyle(root).getPropertyValue('--p-under'), 10) || 0;
+    if(at < 0){   /* start with the first one on screen */
+      rows.some(function(x, i){ if(x.getBoundingClientRect().top >= under){ at = i; return true; } });
+      at = at < 0 ? rows.length - 1 : at;
+    }
+    else { at = Math.max(0, Math.min(rows.length - 1, at + by)); }
+    rows[at].focus({ preventScroll: true });
+    rows[at].scrollIntoView({ block: 'nearest' });
+    var top = rows[at].getBoundingClientRect().top;
+    if(top < under + 12){ window.scrollBy(0, top - under - 12); }
+  }
   document.addEventListener('keydown', function(e){
     if(!signedIn() || e.isComposing || e.defaultPrevented){ return; }
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key || '').toLowerCase() === 'k'){
@@ -432,8 +499,9 @@
       if(!document.querySelector('dialog[open],.p-book-full,.nb-full,.nb-scrim')){ e.preventDefault(); openPalette(); }
       return;
     }
-    if(e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing(e.target) || taken()){ return; }
     var k = e.key;
+    /* a ticked box is an input too, but nothing is typed into it */
+    if(e.ctrlKey || e.metaKey || e.altKey || (e.repeat && !/^[jk]$/i.test(k)) || (typing(e.target) && e.target.type !== 'checkbox') || taken()){ return; }
     if(/^[1-9]$/.test(k)){
       var t = tabs.querySelectorAll('.p-tab')[+k - 1];
       if(!t){ return; }
@@ -441,6 +509,11 @@
     }
     else if(k === '/'){ openPalette(); }
     else if(k === '?'){ openHelp(); }
+    else if(k === 'j' || k === 'J'){ walk(1); }
+    else if(k === 'k' || k === 'K'){ walk(-1); }
+    else if((k === 'x' || k === 'X') && document.activeElement && document.activeElement.matches(ROWS)){ document.activeElement.click(); }
+    else if(k === 'g'){ window.scrollTo(0, 0); }
+    else if(k === 'G'){ window.scrollTo(0, document.documentElement.scrollHeight); }
     else if(k === '['){ step(-1); }
     else if(k === ']'){ step(1); }
     else if(k === 'c' || k === 'C'){ openChat(); }

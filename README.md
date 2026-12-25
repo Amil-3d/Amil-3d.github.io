@@ -62,9 +62,12 @@ The three `sample-` files are made up and can be deleted.
 - `contact.html` — Contact page (email, phone, LinkedIn, GitHub)
 - `portfolio.css`, `portfolio.js` — styling (tokens and the six-step type scale at the top) and scripts for the
   portfolio pages above, plus `privacy.html` and `404.html`
+- `pages.css`, `pages.js`: what the About, Contact and Assistant pages add on top: the photo viewer, Copy buttons and
+  the example chat.
+- `sitemap.xml`, `robots.txt`: for search engines. A new project needs its line in `sitemap.xml`.
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
 - `privacy.html` — the Assistant's privacy policy, in the same phone-app shell as the rest
-- `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
+- `favicon.svg`, `favicon.png` — the cube tab icon; `apple-touch-icon.png` adds the quadcopter, which only reads when larger
 - `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
   (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
 - `motor.html`, `motor.js`, `motor.css` — the motor lab: design a brushless motor and watch torque, speed and heat. The design is
@@ -78,6 +81,8 @@ The three `sample-` files are made up and can be deleted.
 - `projects.json` — project content, the only file you normally edit
 - `editor.html` — form UI that writes `projects.json` for you
 - `img/` — project photos, one subfolder per project
+- `img/small/`: small WebP copies (`<photo name>-480.webp` and `-1200.webp`) that cards and slideshows load. A photo without
+  copies still shows, only slower. `img/about/*-tile.webp` are the About page's crops; the originals open from them.
 - `video/` — project videos and their poster frames
 
 ## Custom domain, later
@@ -99,7 +104,8 @@ bar across the top.
 From 1200px (Dec 24, `panel-desk.js`) the rail is a wide sidebar: search, favorites (the star by a view's title), and the
 areas with the open area's views under its name. It folds back to the narrow rail. The chat can sit down the right side of
 any page (docked by itself from 2000px until he picks). Ctrl K or `/` finds a view, opens a homelab app, adds a to-do
-or asks the assistant; `?` lists the other keys. Favorites, the fold and the dock are kept in that browser.
+or asks the assistant; `?` lists the other keys
+(J and K walk the rows, X ticks or opens one, G goes to the top). Favorites, the fold and the dock are kept in that browser.
 
 | Area | Views (address after `#`) |
 | --- | --- |
@@ -219,7 +225,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   (Productivity, Coach): today's practice, exams ahead, weak spots and why, and each class topic by topic. Read from
   `GET /panel/coach`; the bot reads Canvas (read only), decides what is weak and picks the practice. The mixed cards run in
   the page and go back through `coach_cards`. No class, grade or card is in this repo.
-- `panel-apps.js` puts that view in the panel (its address is still `#apps`).
+- `panel-apps.js` puts that view in the panel (its address is still `#apps`), and holds its Devices view: every machine on
+  Tailscale, offline first, with its address to copy and how old the list is.
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
   activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the
@@ -247,6 +254,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   toward 50 with this week, interviews and offers, follow-ups that are due, the daily picks the bot texts over a break
   ("I applied" counts one), and a form to add one. Rows are read from the bot (`/panel/internships`) and changed with
   the `internships_add`, `internships_edit` and `internships_remove` buttons; nothing about them is kept in this repo.
+  On a desk the list is a table that sorts by its headings, with rows that open in place and quick Interview, Offer and Said no.
   The phone keeps the tab label Study, which fits its tab bar.
 - `panel-study.js` is the study part of the Productivity area (the area's id is still `study`): Schedule (tests by class, study days, your own timelines, and a "make a workbook"
   box on each test when the Claude app task is connected), Library (laid out like a notebook:
@@ -267,7 +275,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   page there first. `docs/design-tokens.md` says what each value is for.
 - `motion.js`, `motion.css`: small moves (taps, cards rising in, hold to confirm); none under reduced motion.
 - `icons/`: the panel's area icons and the theme and look buttons, as files because the panel's
-  Content-Security-Policy blocks data: images.
+  Content-Security-Policy blocks data: images. `nav-*`, `call` and `leave` are for the public pages, `app-*.png` for the
+  phone app on a home screen.
 - Notes is his own GoodNotes: the Notes tab in the panel and on the phone. Notebooks in folders, pages of blank, lined,
   narrow, graph, dot, Cornell or music paper in four paper colors, a cover color and a picture of page 1 in the library,
   search over titles, folders and typed text, Recently deleted (30 days). Writing: pen and highlighter (colors, sizes,

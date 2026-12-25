@@ -66,6 +66,7 @@
       var n = r.body;
       setNumber('n-jobs', n.jobs_today);
       setNumber('n-cost', n.avg_cost_cents == null ? null : small(n.avg_cost_cents));
+      $('n-cost').parentNode.hidden = n.avg_cost_cents == null;   /* no job yet today, so no average */
       setNumber('n-up', n.uptime_percent == null ? null : n.uptime_percent + '%');
       setNumber('n-recipes', n.recipes);
       setNumber('n-skills', n.skills);
@@ -73,11 +74,11 @@
       $('pulse').textContent = 'live';
       $('pulse').className = 'pulse on';
     }).catch(function(){
-      /* the bot sleeps on Render's free plan: keep trying for about a minute before saying offline */
-      if(tries < 4){ setTimeout(function(){ loadPublic(tries + 1); }, 15000); return; }
+      /* a restart or a switch to the standby copy takes a moment: try twice more before saying offline */
+      if(tries < 2){ setTimeout(function(){ loadPublic(tries + 1); }, 15000); return; }
       $('pulse').textContent = 'offline';
       $('pulse').className = 'pulse bad';
-      $('live-note').textContent = 'The bot is asleep right now (it runs on a free server), so there are no live numbers to show. Try again in a minute.';
+      $('live-note').textContent = 'The bot did not answer, so there are no live numbers right now. The rest of this page still explains how it works.';
       var st = document.querySelector('#live .stats'); if(st){ st.hidden = true; }   /* six dashes read as broken */
     });
   }
@@ -329,6 +330,8 @@
   var Login = window.AssistantLogin;
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: start });
+  /* visitors see one quiet line; it opens by itself for him, and while a texted code is waited for */
+  if(Login.has() || !$('code').hidden || location.hash === '#private'){ $('private').open = true; }
   function locked(message){
     clearInterval(refreshTimer);
     $('cards').textContent = '';
@@ -336,6 +339,12 @@
     $('gate').hidden = false;
     $('lockstate').textContent = 'locked';
     $('lockstate').className = 'pulse';
+    /* a hash he made must not stay on a page that is locked again */
+    $('hashform').reset();
+    $('hashout').value = '';
+    $('hashout').hidden = $('hashcopy').hidden = true;
+    say('hashmsg', '', false);
+    $('setpw').open = false;
     form.reset();
     form.say(message || '', false);
   }
@@ -398,13 +407,13 @@
         $('hashout').value = 'pbkdf2_sha256$' + rounds + '$' + b64(salt) + '$' + b64(bits);
         $('hashout').hidden = false;
         $('hashcopy').hidden = false;
-        say('hashmsg', 'Paste this line into Render as DASHBOARD_PASSWORD_HASH. It is safe to copy: it is not the password.', false);
+        say('hashmsg', 'Put this line in the bot\'s dashboard password setting, then restart it. It is safe to copy: it is not the password.', false);
       })
       .catch(function(){ say('hashmsg', 'Could not make the hash in this browser.', true); });
   });
   $('hashcopy').addEventListener('click', function(){
     var text = $('hashout').value;
-    var done = function(){ say('hashmsg', 'Copied. Paste it into Render as DASHBOARD_PASSWORD_HASH.', false); };
+    var done = function(){ say('hashmsg', 'Copied. It goes in the bot\'s dashboard password setting.', false); };
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(done).catch(function(){ $('hashout').select(); });
     } else { $('hashout').select(); }

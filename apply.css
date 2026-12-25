@@ -12,6 +12,7 @@
 .ap .ap-body{color:var(--p-ink);margin-top:8px;line-height:1.5}
 .ap .ap-why{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:4px;line-height:1.45}
 .ap .ap-why.is-bad{color:var(--ap-warn)}
+.ap :is(.ap-why,.ap-say).is-soon{color:var(--ap-warn)}
 .ap .ap-foot{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:12px}
 .ap .ap-label{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:16px}
 .ap-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

@@ -4,47 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assistant · Amil Dhookie</title>
-<meta name="description" content="A personal assistant I text: a small bot that routes work to a team of Claude agents, with hard rules on what they can do alone.">
+<meta name="description" content="An assistant I text: a small bot that hands bigger jobs to a team of Claude agents, and can't send an email without my yes.">
+<meta property="og:title" content="A bot I text that can't send email without my yes">
+<meta property="og:description" content="An assistant I text: a small bot that hands bigger jobs to a team of Claude agents, and can't send an email without my yes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amil-3d.github.io/assistant.html">
+<meta property="og:image" content="https://amil-3d.github.io/img/assistant/assistant-01-architecture.png">
+<meta property="og:image:alt" content="Diagram of the assistant: a text goes to the bot, which answers it, runs plain code, or starts an agent">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://amil-3d.github.io/assistant.html">
+<meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://amil-op.tail0e9189.ts.net https://nia-bot-uvyk.onrender.com; base-uri 'none'; form-action 'none'">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="portfolio.css">
 <link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="look.css">
-<script src="look.js"></script>
+<script src="look.js" data-fonts></script>
 </head>
 <body class="pf" data-page="assistant">
+<a class="skip" href="#main">Skip to content</a>
 <div class="sheet">
 <header class="tb m">
   <a class="cell" href="index.html"><small>Name</small><b>Amil Dhookie</b></a>
-  <div class="hide-s"><small>Project</small><b>Assistant</b></div>
-  <div class="hide-s"><small>Type</small><b>Software</b></div>
   <nav class="nav" aria-label="Main"><a href="index.html#work">Work</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="Amil-Dhookie-Resume.pdf">Résumé</a><button id="theme" aria-label="Switch light or dark"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button></nav>
 </header>
 
 <main id="main">
 <div class="page">
   <div class="wrap">
-    <div class="m acc">A personal software project</div>
-    <h1>Assistant</h1>
-    <p class="lede sub">A personal assistant I text like a friend. A small bot answers the quick things itself and hands real work to a <strong>team of Claude agents</strong>, each with its own job, tools and spending cap. The important rules, like spending limits and never sending an email without my yes, are <strong>enforced in code</strong>.</p>
+    <div>
+      <div class="m acc">Assistant, a personal software project</div>
+      <h1>A bot I text that can't send email without my yes</h1>
+      <p class="lede sub">I text it like a friend. It answers quick things itself and passes bigger jobs to a <strong>team of Claude agents</strong>, each with its own job, tools and spending cap. The rules that matter are <strong>enforced in code</strong>, not left to the AI.</p>
+      <div class="cta"><a class="btn p" href="project.html?p=text-message-ai-assistant">What I built</a><a class="btn" href="contact.html">Ask me about it</a></div>
+    </div>
+    <figure class="talk">
+      <figcaption class="m muted">An example, with made-up details</figcaption>
+      <ol>
+        <li class="mine"><span class="vh">Me: </span>add finish lab report to friday</li>
+        <li><span class="vh">Bot: </span>Added to Friday: finish lab report.</li>
+        <li class="mine"><span class="vh">Me: </span>email my advisor and ask to move our meeting to thursday</li>
+        <li><span class="vh">Bot: </span>Here's the draft:<q>Hi, could we move our meeting to Thursday? Any time that afternoon works for me.<br>Thank you,<br>Amil</q>Send it?</li>
+        <li class="mine"><span class="vh">Me: </span>yes</li>
+        <li><span class="vh">Bot: </span>Sent.</li>
+      </ol>
+      <p class="m muted">Nothing goes out before that yes. It has to be typed, not said in a voice note, and the bot checks that the draft has not changed since I saw it.</p>
+    </figure>
   </div>
 </div>
 
 <section id="live">
   <div class="wrap">
-    <div class="shead"><h2>Live numbers</h2><div class="rule"></div><span class="pulse" id="pulse">waking the bot…</span></div>
+    <div class="shead"><h2>Live numbers</h2><div class="rule"></div><span class="pulse" id="pulse">asking the bot…</span></div>
     <div class="stats">
-      <div class="stat"><div class="n" id="n-jobs">–</div><div class="k">Jobs run today</div></div>
-      <div class="stat"><div class="n" id="n-cost">–</div><div class="k">Average cost per job</div></div>
+      <div class="stat"><div class="n" id="n-jobs">–</div><div class="k">Agent jobs today</div></div>
+      <div class="stat"><div class="n" id="n-cost">–</div><div class="k">Average cost per job today</div></div>
       <div class="stat"><div class="n" id="n-up">–</div><div class="k">Uptime, last 7 days</div></div>
-      <div class="stat"><div class="n" id="n-recipes">–</div><div class="k">Recipes</div></div>
-      <div class="stat"><div class="n" id="n-skills">–</div><div class="k">Skills it wrote itself</div></div>
+      <div class="stat"><div class="n" id="n-recipes">–</div><div class="k">Scheduled jobs</div></div>
+      <div class="stat"><div class="n" id="n-skills">–</div><div class="k">How-to notes it wrote</div></div>
       <div class="stat"><div class="n" id="n-agents">–</div><div class="k">Agents</div></div>
     </div>
     <p class="fine" id="live-note">Read straight from the running bot. Numbers only: nothing personal is ever sent to this part of the page.</p>
@@ -54,57 +75,71 @@
 <section id="how">
   <div class="wrap">
     <div class="shead"><h2>How it works</h2><div class="rule"></div></div>
-    <div class="flow" role="img" aria-label="Architecture: a text goes to the bot, which answers it, runs plain code, or starts an agent. Agents use tools the bot controls, and anything that leaves waits for a yes by text.">
+    <div class="flow">
       <div class="node end">A text from my phone</div>
       <div class="arrow" aria-hidden="true">↓</div>
       <div class="node core">
         <div class="t">The bot</div>
-        <div class="d">A small always-on server. Replies to quick texts itself, decides what kind of job each request is, and enforces every rule.</div>
+        <div class="d">A small server that is always on, with a standby copy that can take over. It answers quick texts itself, decides what kind of job each request is, and enforces every rule.</div>
       </div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="lanes">
-        <div class="node">
-          <div class="t">Plain code</div>
-          <div class="d">To-dos, time tracking, reminders and marking mail read. No model runs, so these cost nothing.</div>
+      <div class="ways">
+        <div class="way">
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node">
+            <div class="t">Plain code</div>
+            <div class="d">To-dos, time tracking, reminders and marking mail read. No AI runs, so these cost nothing.</div>
+          </div>
+          <div class="arrow long" aria-hidden="true">↓</div>
+          <div class="node end">A text back to me</div>
         </div>
-        <div class="node">
-          <div class="t">Agents on request</div>
-          <div class="d">One short session per job: a quick lookup, an email draft, or open-ended work on a cloud computer.</div>
-        </div>
-        <div class="node">
-          <div class="t">Agents on a timer</div>
-          <div class="d">A heartbeat that decides whether anything deserves a text, an inbox watch, and recipes I set up by text.</div>
+        <div class="way">
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="lanes two">
+            <div class="node">
+              <div class="t">Agents on request</div>
+              <div class="d">One short session per job: a quick lookup, an email draft, or open-ended work on a computer in the cloud.</div>
+            </div>
+            <div class="node">
+              <div class="t">Agents on a timer</div>
+              <div class="d">A regular check on whether anything deserves a text, a watch on the inbox, and scheduled jobs I set up by text.</div>
+            </div>
+          </div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node core">
+            <div class="t">The bot checks</div>
+            <div class="d">An email waits for my yes to the exact draft. A job stops at its spending cap. At the daily limit, no new jobs start until midnight.</div>
+          </div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node end">A text back to me</div>
         </div>
       </div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="lanes two">
-        <div class="node soft">
-          <div class="t">What agents can reach</div>
-          <div class="d">Their own memory, the web, a hosted browser signed in to one read-only site, and mail and spreadsheet tools the bot hands out one call at a time.</div>
-        </div>
-        <div class="node soft">
-          <div class="t">What only the bot can do</div>
-          <div class="d">Send an email, after I text yes to the exact draft. Hold the logins. Stop a job at its cap and pause everything at the daily limit.</div>
-        </div>
+    </div>
+    <h3 class="limits">Who can touch what</h3>
+    <div class="lanes two">
+      <div class="node soft">
+        <div class="t">What agents can reach</div>
+        <div class="d">Their own memory, the web, a browser that may only read one signed-in site, and mail and spreadsheet tools the bot hands out one call at a time. An agent that reads my mail gets no web and no browser.</div>
       </div>
-      <div class="arrow" aria-hidden="true">↓</div>
-      <div class="node end">A text back to me</div>
+      <div class="node soft">
+        <div class="t">What only the bot can do</div>
+        <div class="d">Send an email. Hold my Google login. Start, stop and pause the agents.</div>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="agents">
   <div class="wrap">
-    <div class="shead"><h2>The agents</h2><div class="rule"></div></div>
+    <div class="shead"><h2>The main agents</h2><div class="rule"></div></div>
     <div class="agents">
-      <article class="agent"><h3>Worker</h3><div class="role">Claude Opus 5.5</div><p>The general worker for anything that needs judgment or several steps: research, writing, building files. Has a cloud sandbox, the web, the browser and its own memory.</p></article>
-      <article class="agent"><h3>Lookup</h3><div class="role">Claude Haiku 5.5</div><p>Read-only quick answers, such as what is due this week or what is in the inbox. It can name mail to mark read, but the bot does the marking.</p></article>
+      <article class="agent"><h3>Worker</h3><div class="role">Claude Opus 5.5</div><p>Anything that needs judgment or several steps: research, writing, building files. It has its own computer in the cloud, the web, a browser and its own memory.</p></article>
+      <article class="agent"><h3>Lookup</h3><div class="role">Claude Haiku 5.5</div><p>Quick answers, such as what is due this week or what is in the inbox. It can only read. It can name mail to mark read, but the bot does the marking.</p></article>
       <article class="agent"><h3>Email writer</h3><div class="role">Claude Sonnet 5.5</div><p>Writes every first draft with only the email tools and my writing rules. It can save a draft and nothing more.</p></article>
-      <article class="agent"><h3>Email writer, second opinion</h3><div class="role">Claude Opus 5.5</div><p>The same slim writer on a bigger model, used only when I text back asking for a redo.</p></article>
-      <article class="agent"><h3>Heartbeat</h3><div class="role">Claude Sonnet 5.5</div><p>Wakes on a timer, reads a snapshot the bot prepares with plain code, and decides whether anything deserves a text. Most runs the answer is no.</p></article>
-      <article class="agent"><h3>Inbox watch</h3><div class="role">Claude Haiku 5.5</div><p>Sorts new mail. The bot checks for new mail with plain code first, so no model runs when nothing arrived.</p></article>
-      <article class="agent"><h3>Recipe runner</h3><div class="role">Claude Haiku 5.5</div><p>Runs the scheduled jobs I set up by text and texts me the result. Limited to a fixed number of tool calls per run.</p></article>
-      <article class="agent"><h3>Skill writer</h3><div class="role">Claude Sonnet 5.5 · no tools</div><p>After a long or corrected job it drafts a short how-to for next time. It never sees what a tool or an email returned, and the bot refuses any how-to that touches a rule.</p></article>
+      <article class="agent"><h3>Second email writer</h3><div class="role">Claude Opus 5.5</div><p>The same writer on a bigger model, used only when I text back asking for a redo.</p></article>
+      <article class="agent"><h3>Timed check</h3><div class="role">Claude Sonnet 5.5</div><p>Wakes on a timer, reads a summary the bot puts together with plain code, and decides whether anything deserves a text. Most runs the answer is no.</p></article>
+      <article class="agent"><h3>Inbox watch</h3><div class="role">Open model I run myself, Claude as backup</div><p>Sorts new mail. The bot looks for new mail with plain code first, so no AI runs when nothing arrived.</p></article>
+      <article class="agent"><h3>Scheduled job runner</h3><div class="role">Claude Haiku 5.5</div><p>Runs the scheduled jobs I set up by text and texts me the result, with a spending cap on every run.</p></article>
+      <article class="agent"><h3>Note writer</h3><div class="role">Claude Sonnet 5.5, no tools</div><p>After a long or corrected job it drafts a short how-to for next time. It never sees what a tool or an email returned, and the bot refuses any how-to that touches a rule.</p></article>
     </div>
   </div>
 </section>
@@ -113,18 +148,20 @@
   <div class="wrap">
     <div class="shead"><h2>What it does</h2><div class="rule"></div></div>
     <ul class="feats">
-      <li><b>Texting first.</b> Everything happens over iMessage. A tapback is a full answer when nothing more needs saying.</li>
-      <li><b>Recipes by text.</b> I describe a scheduled job in a text and it is live, with a limit on how many there can be and how often they run.</li>
-      <li><b>Skills it writes itself.</b> How-tos saved from jobs that took many steps or that I corrected, so the next one goes faster and my way.</li>
-      <li><b>Memory.</b> One store it can write to and one read-only store of facts and rules.</li>
-      <li><b>A browser as a swappable tool.</b> One hosted browser, which can be swapped with no change to the agents.</li>
+      <li><b>Texting first.</b> I use it over iMessage. A thumbs-up is a full answer when nothing more needs saying.</li>
+      <li><b>Scheduled jobs by text.</b> I describe a job and when to run it, and it is live, with a limit on how many there can be and how often they run.</li>
+      <li><b>How-to notes it writes itself.</b> Saved from jobs that took many steps or that I corrected, so the next one goes faster and my way.</li>
+      <li><b>Memory.</b> One set of notes it can add to, and one set of facts and rules it can only read.</li>
+      <li><b>A browser that can be swapped.</b> It uses one I run myself first, with a hosted one as backup, and the agents don't need to change.</li>
+      <li><b>A backup for the bot.</b> The same bot sits ready on a second host in case the main one goes down.</li>
     </ul>
+    <p class="fine"><a href="project.html?p=text-message-ai-assistant">What I built</a> covers my part in it. <a href="privacy.html">Privacy</a> covers the data.</p>
   </div>
 </section>
 
-<section id="private">
-  <div class="wrap">
-    <div class="shead"><h2>Private dashboard</h2><div class="rule"></div><span class="pulse" id="lockstate">locked</span></div>
+<details id="private" class="owner">
+  <summary>Owner sign in</summary>
+  <div class="shead"><h2>Private dashboard</h2><span class="pulse" id="lockstate">locked</span></div>
 
     <div id="gate" class="panel">
       <p class="contact-note">This part is for me. Nothing private is stored on this page or in its code. After the right password, and on a new device a code texted to my phone, the page asks the bot for it over an encrypted connection.</p>
@@ -137,20 +174,6 @@
         </div>
         <p class="msg" id="loginmsg" role="status"></p>
       </form>
-      <details id="setpw">
-        <summary>Set or change the password</summary>
-        <p class="fine">Type a new password twice. This page turns it into a hash here in your browser and sends nothing anywhere. Paste the line it gives you into Render as <code>DASHBOARD_PASSWORD_HASH</code> and save. The bot restarts and the new password works.</p>
-        <form id="hashform" autocomplete="off">
-          <label class="lab" for="np1">New password</label>
-          <input id="np1" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
-          <label class="lab" for="np2">Again</label>
-          <input id="np2" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
-          <button class="btn" type="submit">Make the hash</button>
-          <p class="msg" id="hashmsg" role="status"></p>
-          <textarea id="hashout" readonly rows="3" aria-label="The hash to paste into Render" hidden></textarea>
-          <button class="btn" type="button" id="hashcopy" hidden>Copy</button>
-        </form>
-      </details>
     </div>
 
     <div id="dash" hidden>
@@ -164,14 +187,29 @@
       <p class="msg" id="dashmsg" role="status"></p>
       <div id="cards" class="cards"></div>
       <p class="fine">View only. Nothing on this page can approve, send or change anything. The control panel is a separate page behind the same login.</p>
+      <details id="setpw">
+        <summary>Change the password</summary>
+        <div class="panel">
+          <p class="fine">Type a new password twice. This page turns it into a hash here in your browser and sends nothing anywhere. Put the line it gives you in the bot's dashboard password setting, on the live copy and on the standby one, and restart the bot. A new password signs every device out.</p>
+          <form id="hashform" autocomplete="off">
+            <label class="lab" for="np1">New password</label>
+            <input id="np1" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+            <label class="lab" for="np2">Again</label>
+            <input id="np2" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+            <button class="btn" type="submit">Make the hash</button>
+            <p class="msg" id="hashmsg" role="status"></p>
+            <textarea id="hashout" readonly rows="3" aria-label="The hash for the bot's password setting" hidden></textarea>
+            <button class="btn" type="button" id="hashcopy" hidden>Copy</button>
+          </form>
+        </div>
+      </details>
     </div>
-  </div>
-</section>
+</details>
 </main>
 
 <footer class="foot m">
   <span>© <span id="yr">2026</span> Amil Dhookie</span>
-  <nav aria-label="Footer"><a href="https://www.linkedin.com/in/amildhookie">LinkedIn</a><a href="https://github.com/Amil-3d">GitHub</a><a href="index.html">Portfolio</a></nav>
+  <nav aria-label="Footer"><a href="https://www.linkedin.com/in/amildhookie">LinkedIn</a><a href="https://github.com/Amil-3d">GitHub</a><a href="privacy.html">Privacy</a></nav>
 </footer>
 </div>
 

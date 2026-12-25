@@ -33,7 +33,8 @@
 .pu-dot.off{background:var(--u-ink-3)}
 .pu-dot.off::after{display:none}
 .pu-dot.busy{background:var(--u-warn)}
-.pu-dot.busy::after{color:var(--u-warn);animation-duration:1.3s}
+/* working is routine: a steady dot. The ring is only for something wrong. */
+.pu-dot.busy::after{display:none}
 .pu-dot.bad{background:var(--u-bad)}
 .pu-dot.bad::after{color:var(--u-bad)}
 @keyframes pu-ping{0%{transform:scale(.4);opacity:.9}70%,100%{transform:scale(2);opacity:0}}
@@ -132,14 +133,23 @@
 .pu-flash{animation:pu-flash .9s ease-out}
 @keyframes pu-flash{from{background-color:var(--u-tone-soft,var(--u-accent-soft))}to{background-color:transparent}}
 
-/* two columns on a wide screen */
-@media (min-width:1000px){
-  .pu.wide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-  .pu.wide > .pu-live{grid-column:1 / -1}
-  .pu.wide > .pu-col{display:flex;flex-direction:column;gap:14px;min-width:0}
-}
+/* columns on a wide screen: pulse.js counts how many fit and puts each card in its column */
 .pu-col{display:contents}
-@media (min-width:1000px){ .pu.wide > .pu-col{display:flex} }
+.pu.wide[data-cols="2"],.pu.wide[data-cols="3"],.pu.wide[data-cols="4"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.pu.wide[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pu.wide[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pu.wide[data-cols]:not([data-cols="1"]) > :is(.pu-live,.pu-glance){grid-column:1 / -1}
+.pu.wide[data-cols]:not([data-cols="1"]) > .pu-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pu.wide > .pu-col:empty,.pu.wide > .pu-col > div:empty{display:none!important}
+/* with that much width a deadline, a device and the job it is on take one line, not two */
+.pu.wide[data-cols] .pu-devs p{flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;white-space:nowrap}
+.pu.wide[data-cols] .pu-devs small{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pu.wide[data-cols] .pu-devs li{padding:5px 0}
+@media (min-width:1000px){
+  .pu.wide .pu-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+  .pu.wide .pu-title small{margin:0}
+  html .pu.wide .pu-hero .pu-count{font-size:44px}
+}
 
 /* the theme switch sweeps out in a circle (View Transitions), like the portfolio */
 html.flip::view-transition-old(root),html.flip::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -162,7 +172,20 @@ html.calm .pu *,html.calm .pu *::before,html.calm .pu *::after{animation:none!im
 .pu-add input{border-radius:6px}
 
 /* scrolling and swiping (Amil, Dec 20) */
-.pu-scroll{max-height:340px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-right:2px}
+/* a very long text is cut at the end of a line; All texts has the whole of it */
+.pu-msg-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:9;overflow:hidden}
+.pu-msg:not(.you){align-self:flex-start}
+/* what waits on him: each one a button that opens it */
+.pu-waits{display:flex;flex-direction:column}
+.pu-wait,.pu-doing-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;border-top:1px solid var(--u-hair)}
+.pu-wait:first-child{border-top:0}
+.pu-wait-main{flex:1;min-width:0}
+.pu-wait strong{display:block;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pu-wait small{display:block;margin-top:1px;font-size:12.5px;color:var(--u-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pu-wait-go{flex:none;color:var(--u-accent);font-size:14px;font-weight:600}
+.pu-wait:hover strong,.pu-doing-go:hover p{color:var(--u-accent)}
+.pu-wait:focus-visible,.pu-doing-go:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px;border-radius:4px}
+.pu-doing-go{align-items:flex-start;min-height:0;padding:0;border:0}
 .pu-devs{list-style:none;margin:0;padding:0}
 .pu-devs li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--u-hair)}
 .pu-devs li:first-child{border-top:0}
@@ -173,6 +196,8 @@ html.calm .pu *,html.calm .pu *::before,html.calm .pu *::after{animation:none!im
 .pu-slide h3{margin:0 0 6px;font-size:15px;line-height:1.3}
 .pu-slide p{margin:0 0 8px;font-size:13.5px;line-height:1.45;color:var(--u-ink-2);overflow-wrap:anywhere}
 .pu-link{font-size:13px;color:var(--u-accent)}
+button.pu-link{all:unset;cursor:pointer;font-size:13px;color:var(--u-accent);text-decoration:underline}
+button.pu-link:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
 .pu-dots{display:flex;justify-content:center;gap:5px;margin-top:8px}
 .pu-dots i{width:6px;height:6px;border-radius:50%;background:var(--u-hair)}
 .pu-dots i.on{background:var(--u-accent)}

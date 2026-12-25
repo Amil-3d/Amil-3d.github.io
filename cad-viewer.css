@@ -3,35 +3,78 @@
 #pmain .cv-card{margin:14px 0}
 html[data-look="clean"]:not([data-theme="light"]) .cv-card{border-color:transparent}
 .cv{display:flex;flex-direction:column;gap:var(--s3)}
-.cv-stage{position:relative;height:clamp(260px,56svh,620px);background:var(--surface-2);border:1px solid var(--line);
+.cv-stage{position:relative;height:clamp(260px,calc(100svh - 400px),620px);background:var(--surface-2);border:1px solid var(--line);
   border-radius:var(--radius);overflow:hidden}
-.cv-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;
+.cv-stage.held{border-color:var(--accent)}
+.cv-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cv-stage canvas:active{cursor:grabbing}
 .cv-stage canvas:focus-visible{outline-offset:-2px}
 .cv-stage.busy canvas{visibility:hidden}
 .cv-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:var(--s5);color:var(--muted);pointer-events:none}
-.cv-msg[hidden],.cv-size[hidden],.cv-cut[hidden]{display:none}
+.cv [hidden]{display:none!important}
 .cv-size{position:absolute;left:var(--s3);bottom:var(--s2);font-family:var(--mono);color:var(--text);pointer-events:none}
-.cv-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s2)}
+.cv-hint{position:absolute;left:var(--s3);top:var(--s3);pointer-events:none}
+.cv .cv-back{position:absolute;right:var(--s2);top:var(--s2);background:var(--surface)}
+/* a plate behind the words, so they read over a part too */
+.cv-size,.cv-hint,.cv-axes{background:var(--surface-2);border-radius:var(--radius-sm)}
+.cv-size,.cv-hint{padding:2px 6px;margin:-2px -6px}
+.cv-axes{position:absolute;right:var(--s2);bottom:var(--s2);width:64px;height:64px;pointer-events:none}
+.cv-axes line{stroke:var(--muted);stroke-width:1.5}
+.cv-axes text{fill:var(--text);font:500 11px var(--mono);text-anchor:middle;dominant-baseline:central}
+.cv-axes .on line{stroke:var(--accent)}
+.cv-axes .on text{fill:var(--accent)}
+.cv.cv-none .cv-axes{display:none}
+.cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s3);
+  padding:var(--s4);text-align:center}
+.cv-bar{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
+.cv.cv-none .cv-bar{opacity:.4}
 .cv-group{display:flex;gap:6px}
 .cv button{font:500 14px/1 var(--sans);min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;color:var(--text);background:none;
   border:1px solid var(--line);border-radius:999px;white-space:nowrap}
-.cv button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.cv button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .cv button:disabled{opacity:.4;cursor:default}
 @media(hover:hover){.cv button[aria-pressed="false"]:hover:enabled{background:var(--surface-2)}}
-.cv-cut{display:flex;align-items:center;gap:var(--s4)}
+/* beside the other buttons where there is room, on their own line where there is not */
+.cv-cut{flex:1 1 440px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);scroll-margin-bottom:var(--s4)}
+.cv-run{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:var(--s3)}
+.cv-at{font-family:var(--mono);color:var(--text);min-width:9ch;text-align:right;white-space:nowrap}
+.cv-top{display:none}
 .cv-cut input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--accent);touch-action:pan-y}
-@media(max-width:480px){.cv-group{flex:1 1 100%}.cv-group button{flex:1 1 auto;padding:0 10px}.cv-cut .cv-group{flex:0 0 auto}}
+@media(max-width:480px){.cv-group{flex:1 1 100%}.cv-group button{flex:1 1 auto;padding:0 10px}.cv-cut .cv-group{flex:1 1 0}
+  .cv-name .m{display:none}
+  .cv-stage{height:clamp(240px,calc(100svh - 575px),420px)}}
+@media(max-width:699px){.cv-cut{scroll-margin-bottom:calc(var(--tabs,60px) + var(--bottom,0px) + var(--s3))}}   /* clear of the tab bar */
 
 /* full screen by covering the page: an iPhone only lets video use the real thing */
 .cv.full{position:fixed;inset:0;z-index:120;background:var(--bg);gap:var(--s2);
   padding:calc(env(safe-area-inset-top,0px) + var(--s2)) calc(env(safe-area-inset-right,0px) + var(--s2))
     calc(env(safe-area-inset-bottom,0px) + var(--s2)) calc(env(safe-area-inset-left,0px) + var(--s2))}
+.cv.full .cv-top{display:flex;align-items:center;gap:6px}
+.cv-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--s3)}
+.cv-name b{font-size:var(--fs-4);font-weight:600;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-name .m{white-space:nowrap}
+.cv .cv-step{display:grid;place-items:center;padding:0}
+.cv.full .cv-full{display:none}
+/* read from the back of a room */
+@media(min-width:1200px) and (min-height:700px){
+  .cv.full button{font-size:18px;min-height:52px;min-width:52px;padding:0 20px}
+  .cv.full .cv-step{padding:0}
+  .cv.full .cv-size,.cv.full .cv-at,.cv.full .cv-name .m{font-size:20px}
+  .cv.full .cv-name b{font-size:28px}
+  .cv.full .cv-axes{width:104px;height:104px}
+}
 .cv.full .cv-stage{flex:1;height:auto;min-height:0}
 .cv-lock,.cv-lock body{overflow:hidden}
 
 /* the 3D models page */
+@media(max-width:620px){
+  body[data-page="models"] .ph-head{padding-top:0}
+  body[data-page="models"] .ph-head .brief{margin-top:0}
+  /* one line of names that slides sideways, so the part and its buttons fit on the first screen */
+  .mdl-list{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--s3)*-1);padding-inline:var(--s3)}
+  .mdl-list button{flex:none}
+}
 .mdl-list{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s3)}
 .mdl-list:empty{display:none}
 .mdl-list button{font:500 14px/1.2 var(--sans);min-height:44px;padding:8px 16px;cursor:pointer;color:var(--text);background:none;

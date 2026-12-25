@@ -117,6 +117,12 @@ function slotDepth(d){                              /* as deep as the teeth allo
   return Math.max(1, d.depth ? Math.min(d.depth, free) : Math.min(free, d.stator * .18));
 }
 
+const slotArea = (d, g) => PI / d.slots * ((g.Rs - d.tip) ** 2 - g.Ry ** 2) - d.tooth * g.hs;   /* mm2, one whole slot */
+/* false: the teeth and the yoke have run into each other, so there is no real shape and none of the numbers mean anything */
+export function fits(d){ const g = shape(d); return g.hs >= 2 && slotArea(d, g) >= 1; }
+
+/* a motor that cannot turn its load is worked out with the winding warm, the same 80 C as the burst line on the chart */
+const WARM = 80;
 export function analyse(d, opt = {}){
   const g = shape(d), S = d.slots, P = d.poles, p = P / 2, w = winding(S, P), st = STEELS[d.steel], steel = d.steel !== 'none';
   const mm = 1e-3, L = d.stack * mm, Rs = g.Rs * mm, Rm = (g.Rm + g.sag) * mm, Rr = g.Rr * mm, bt = d.tooth * mm, hs = g.hs * mm;
@@ -163,7 +169,7 @@ export function analyse(d, opt = {}){
   const root = d.join === 'wye' ? Math.sqrt(3) : 1;
   const Ke = root * p * lambda, kv = 60 / (2 * PI * Ke);                                       /* V per rad/s between two leads */
   const area = d.strands * PI / 4 * (d.wire * mm) ** 2;
-  const slotA = PI / S * ((g.Rs - d.tip) ** 2 - g.Ry ** 2) - d.tooth * g.hs;                  /* mm2, one whole slot */
+  const slotA = slotArea(d, g);
   const fill = 2 * d.turns * area * 1e6 / slotA;
   const coilW = clamp(slotA / g.hs / 2 * clamp(fill / .45, .3, 1), .3, 60) * mm;               /* how thick the winding gets */
   const turnL = 2 * (L + bt) + PI * (coilW + .6e-3);
@@ -206,11 +212,13 @@ export function analyse(d, opt = {}){
   const mStator = mTeeth + mYoke, mass = copper + mMag + mRing + mStator;
   const Ccu = copper * 385 + .15 * mStator * 480, Cst = .85 * mStator * 480 + (mMag + mRing) * 460 * .5 + 5;
   const Rhot = T => Rll20 * (1 + CU_TC * (T - 20));
-  const heat = (I, rpm) => {                        /* where the winding ends up if this never stops */
+  /* where the winding ends up if this never stops. volts: a stalled motor's current drops as the wire heats, so follow it */
+  const heat = (I, rpm, volts) => {
     let T = d.air + 20, runaway = false;
     const pf = drag(rpm);
-    for(let i = 0; i < 60; i++){ const pc = I * I * Rhot(T), n = d.air + pc * (Rwind + Rair(rpm)) + pf * Rair(rpm); if(n > 600){ runaway = true; T = 600; break; } if(Math.abs(n - T) < .05){ T = n; break; } T = n; }
-    return { T, runaway, body: d.air + (I * I * Rhot(T) + pf) * Rair(rpm) };
+    for(let i = 0; i < 60; i++){ const R = Rhot(T), pc = (volts ? Math.min(I, volts / R) : I) ** 2 * R, n = d.air + pc * (Rwind + Rair(rpm)) + pf * Rair(rpm); if(n > 600 && (!volts || i > 8)){ runaway = true; T = 600; break; } if(Math.abs(n - T) < .05){ T = n; break; } T = n; }
+    const Iend = volts ? Math.min(I, volts / Rhot(T)) : I;
+    return { T, runaway, body: d.air + (Iend * Iend * Rhot(T) + pf) * Rair(rpm) };
   };
   /* the most current it can hold all day at a speed, before the winding or the magnets get too hot */
   const magHot = mag.hot;
@@ -245,7 +253,7 @@ export function analyse(d, opt = {}){
     let T = 60, r = null;
     for(let i = 0; i < 5; i++){
       const rpm = settleAt(Tq, Math.min(T, 200));
-      if(rpm === null){ const I = Math.min(d.amps, d.volts / Rhot(Math.min(T, 200))), h = heat(I, 0); return { stalled: true, rpm: 0, amps: I, T: h.T, runaway: h.runaway, body: h.body, copper: I * I * Rhot(Math.min(h.T, 200)), iron: 0, out: 0, into: I * I * Rhot(Math.min(h.T, 200)), eff: 0, max: torqueAt(I) }; }
+      if(rpm === null){ const I = Math.min(d.amps, maxAmps(0, WARM)), h = heat(d.amps, 0, d.volts), pc = I * I * Rhot(WARM); return { stalled: true, rpm: 0, amps: I, T: h.T, runaway: h.runaway, body: h.body, copper: pc, iron: 0, out: 0, into: pc, eff: 0, max: Math.max(0, torqueAt(I) - dragT(0)) }; }
       const I = ampsFor(Tq + dragT(rpm)), h = heat(I, rpm), om = rpm * PI / 30, pc = I * I * Rhot(Math.min(h.T, 200)), out = Tq * om;
       r = { stalled: false, rpm, amps: I, T: h.T, runaway: h.runaway, body: h.body, copper: pc, iron: ironLoss(rpm), rub: drag(rpm) - ironLoss(rpm), out, into: out + pc + drag(rpm) };
       r.eff = r.into ? r.out / r.into : 0;
@@ -256,7 +264,7 @@ export function analyse(d, opt = {}){
 
   const free = at(0), run = at(d.load), hold0 = holdAmps(0), Km = Ke / Math.sqrt(Rll20);
   const holdRun = holdAmps(run.rpm);
-  return { g, w, waves, carter, share0, bT: iron.bT, bY: iron.bY, bR: iron.bR, bGap: Math.abs(waves[0].b) * FLUX * share0, lambda, Ke, kv, Km, Rph, Rll: Rll20, Lph, Lll, slotA, fill, turnL, wireL, copper, coilW: coilW * 1e3,
+  return { room: fits(d), g, w, waves, carter, share0, bT: iron.bT, bY: iron.bY, bR: iron.bR, bGap: Math.abs(waves[0].b) * FLUX * share0, lambda, Ke, kv, Km, Rph, Rll: Rll20, Lph, Lll, slotA, fill, turnL, wireL, copper, coilW: coilW * 1e3,
     mass, mMag, mRing, mStator, kept, torqueAt, ampsFor, ironLoss, drag, dragT, heat, holdAmps, maxAmps, at, free, run, Rwind, Rair, Ccu, Cst, Rhot,
     hold: { amps: hold0, torque: Math.max(0, torqueAt(hold0) - rub) }, holdRun: { amps: holdRun, torque: Math.max(0, torqueAt(holdRun) - dragT(run.rpm)) }, magHot };
 }
@@ -275,9 +283,11 @@ export function curve(d, a, n = 40){
 export function warm(d, a, minutes = 20, n = 80){
   const r = a.run, pf = r.stalled ? 0 : a.drag(r.rpm), Ra = a.Rair(r.rpm), dt = .25, out = [];
   let Tw = d.air, Tb = d.air, next = 0;
+  out.over = null;                                  /* minutes until the winding passes the limit, if it does */
   for(let t = 0; t <= minutes * 60 + .01; t += dt){
     if(t >= next){ out.push({ t: t / 60, T: Tw, body: Tb }); next += minutes * 60 / n; }
-    const pc = r.amps ** 2 * a.Rhot(Math.min(Tw, 400)), q = (Tw - Tb) / a.Rwind;
+    if(out.over === null && Tw > d.limit){ out.over = t / 60; }
+    const R = a.Rhot(Math.min(Tw, 400)), pc = (r.stalled ? Math.min(d.amps, d.volts / R) : r.amps) ** 2 * R, q = (Tw - Tb) / a.Rwind;
     Tw += dt * (pc - q) / a.Ccu; Tb += dt * (q + pf - (Tb - d.air) / Ra) / a.Cst;
     if(Tw > 400){ break; }
   }

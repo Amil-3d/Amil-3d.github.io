@@ -18,7 +18,7 @@ window.Closet = (function(){
   var EDGE = 1600, QUALITY = 0.86, LOOK_AGAIN = 4000;
   /* where he is in the closet, for as long as the app is open; which closet is also kept on the device */
   var S = { book: null, closet: kept() || 'all', view: 'outfits', group: '', sort: 'new', feel: 'auto', dress: 1, turn: 0, picking: null, together: [],
-            talk: [], typed: '', asking: false };   /* talk: the vibes he typed and what came back, {text, say, outfits} */
+            talk: [], talks: {}, typed: '', asking: false };   /* talk: the vibes he typed and what came back, {text, say, outfits} */
   /* photos on their way: they go on while he looks at something else in the app */
   var Q = { files: [], sent: 0, total: 0, bad: [], busy: false, io: null };
   var redraw = null;   /* draws the open closet again when a photo has gone */
@@ -39,6 +39,21 @@ window.Closet = (function(){
   function ago(iso){
     var n = days(iso);
     return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? n + ' days ago' : n < 60 ? Math.round(n / 7) + ' weeks ago' : Math.round(n / 30) + ' months ago';
+  }
+  /* in a list of what he wore: past two weeks the date says more than "3 months ago" */
+  function dated(iso){
+    if(days(iso) < 14){ return cap(ago(iso)); }
+    var d = new Date(iso + 'T12:00:00'), opts = { month: 'short', day: 'numeric' };
+    if(d.getFullYear() !== new Date().getFullYear()){ opts.year = 'numeric'; }
+    return d.toLocaleDateString('en-US', opts);
+  }
+  function wears(it){ return it.worn ? 'Worn ' + (it.worn === 1 ? 'once' : it.worn + ' times') + ', ' + ago(it.last) : 'Not worn yet'; }
+  /* the other closet: what he asked in this one waits here until he comes back */
+  function swap(id){
+    if(id === S.closet){ return false; }
+    S.talks[S.closet] = S.talk;
+    S.closet = kept(id); S.talk = S.talks[id] || [];
+    return true;
   }
   function item(id){ return S.book.items.filter(function(i){ return i.id === id; })[0]; }
   function mine(){ return S.book.items.filter(function(i){ return S.closet !== 'vt' || i.vt; }); }
@@ -133,7 +148,7 @@ window.Closet = (function(){
   function tile(io, it, named, onTap){
     var b = el('button', 'cl-tile');
     b.type = 'button';
-    b.setAttribute('aria-label', it.name);
+    b.setAttribute('aria-label', it.name); b.title = it.name;
     add(b, add(el('span', 'cl-frame'), picture(io, it)), named ? el('span', 'cl-name', it.name) : null);
     b.addEventListener('click', function(){ onTap(b); });
     return b;
@@ -230,7 +245,7 @@ window.Closet = (function(){
         var b = el('button', ''); b.type = 'button';
         add(b, el('span', '', x[1]), el('small', '', x[2]));
         b.setAttribute('aria-pressed', S.closet === x[0] ? 'true' : 'false');
-        b.addEventListener('click', function(){ S.closet = kept(x[0]); S.turn = 0; S.picking = null; S.talk = []; draw(); });
+        b.addEventListener('click', function(){ if(!swap(x[0])){ return; } S.turn = 0; S.picking = null; draw(); });
         top.appendChild(b);
       });
       add(root, el('div', 'cl-strip'));
@@ -284,7 +299,7 @@ window.Closet = (function(){
       fresh.slice(0, 12).forEach(function(it){
         var li = el('li'), b = el('button', 'cl-row'); b.type = 'button';
         var twin = it.same && item(it.same);
-        add(b, add(el('span', 'cl-frame'), picture(io, it)), add(el('span', 'cl-row-main'), el('strong', '', it.name), el('small', '', facts(it))));
+        add(b, add(el('span', 'cl-frame'), picture(io, it)), add(el('span', 'cl-row-main'), el('strong', '', it.name), el('small', '', facts(it, true))));
         b.addEventListener('click', function(){ edit(io, it, load); });
         add(li, b);
         btn(io, li, 'Remove', 'quiet', function(x){ io.press('closet_delete', { ids: [it.id] }, x).then(load, function(){}); });
@@ -352,13 +367,16 @@ window.Closet = (function(){
       function pick(){ S.turn = 0; ask(); }
       choices(io, row, DRESS, S.dress, function(v){ S.dress = v; pick(); }, 'How dressed up');
       var feel = choices(io, row, [['auto', 'Today']].concat(FEELS), S.feel, function(v){ S.feel = v; pick(); }, 'How it feels outside');
+      deck.onEmpty = function(){ S.turn++; ask(); };   /* he turned all of them down */
       function ask(){
         outfits(io, deck, [], S.turn, function(r){
           var w = r.weather;
           feel.firstChild.textContent = w ? w.feels + '° ' + w.place + (w.sky ? ', ' + w.sky : '') : 'Today';
           if(r.outfits.length){
-            var more = btn(io, deck, 'Five more', 'cl-wide', function(){ S.turn++; ask(); });
-            more.hidden = r.outfits.length < 5;
+            var turn = add(deck, el('div', 'cl-turn')).lastChild;
+            if(S.turn){ btn(io, turn, 'Previous five', '', function(){ S.turn--; ask(); }); }
+            if(r.outfits.length >= 5){ btn(io, turn, 'Five more', '', function(){ S.turn++; ask(); }); }
+            add(deck, el('p', 'cl-note cl-hint', 'Tap any piece to see what goes with it.'));
           } else { need(deck, r.missing); }
         }, load);
       }
@@ -370,7 +388,7 @@ window.Closet = (function(){
         'To make outfits, the ' + (S.closet === 'vt' ? 'VT closet' : 'closet') + ' still needs ' + (missing.map(function(m){ return NEED[m]; }).join(' and ') || 'a few more pieces') + '.'));
       if(S.closet === 'vt'){ btn(io, into, 'Pick from the full closet', '', pickForVt); }
     }
-    function pickForVt(){ S.closet = kept('all'); S.view = 'clothes'; S.picking = []; draw(); }
+    function pickForVt(){ swap('all'); S.view = 'clothes'; S.picking = []; draw(); }
     function drawClothes(){
       var here = mine().filter(function(i){ return !i.new; });
       if(!here.length){ need(body, ['top', 'bottom']); return; }
@@ -379,11 +397,13 @@ window.Closet = (function(){
       var tools = add(body, el('div', 'cl-tools')).lastChild, box = add(body, el('div')).lastChild;
       var sort = el('select', io.input);
       sort.setAttribute('aria-label', 'Order');
-      [['new', 'Newest first'], ['old', 'Not worn lately'], ['worn', 'Most worn'], ['color', 'By color']].forEach(function(x){ var o = el('option', '', x[1]); o.value = x[0]; sort.appendChild(o); });
+      [['new', 'Newest first'], ['old', 'Not worn lately'], ['worn', 'Most worn'], ['color', 'By color']]
+        .concat(here.some(function(i){ return i.brand; }) || S.sort === 'brand' ? [['brand', 'By brand']] : []).forEach(function(x){ var o = el('option', '', x[1]); o.value = x[0]; sort.appendChild(o); });
       sort.value = S.sort;
       sort.addEventListener('change', function(){ S.sort = sort.value; grid(); });
       tools.appendChild(sort);
       btn(io, tools, S.picking ? 'Cancel' : 'Select', '', function(){ S.picking = S.picking ? null : []; draw(); });
+      if(!S.picking){ body.insertBefore(el('p', 'cl-note', 'Tap a piece to see what goes with it.'), box); }
       function grid(){
         box.textContent = '';
         var colors = S.book.colors.map(function(c){ return c[0]; }), g = add(box, el('div', 'cl-grid')).lastChild;
@@ -391,6 +411,7 @@ window.Closet = (function(){
         if(S.sort === 'old'){ list.sort(function(a, b){ return a.last < b.last ? -1 : a.last > b.last ? 1 : 0; }); }
         if(S.sort === 'worn'){ list.sort(function(a, b){ return b.worn - a.worn; }); }
         if(S.sort === 'color'){ list.sort(function(a, b){ return colors.indexOf(a.color) - colors.indexOf(b.color); }); }
+        if(S.sort === 'brand'){ list.sort(function(a, b){ return !a.brand - !b.brand || String(a.brand || '').localeCompare(b.brand || ''); }); }
         list.forEach(function(it){
           var t = tile(io, it, true, function(b){
             if(!S.picking){ pickOne(it.id); io.open(it.id); return; }
@@ -400,6 +421,8 @@ window.Closet = (function(){
             acts();
           });
           if(S.picking){ t.setAttribute('aria-pressed', S.picking.indexOf(it.id) >= 0 ? 'true' : 'false'); }
+          if(S.sort === 'old' || S.sort === 'worn'){ add(t, el('span', 'cl-wears', wears(it))); t.setAttribute('aria-label', it.name + ', ' + wears(it)); }
+          if(S.sort === 'brand' && it.brand){ add(t, el('span', 'cl-wears', it.brand)); }
           if(it.vt && S.closet === 'all'){ add(t.firstChild, el('span', 'cl-tag', 'VT')); }
           g.appendChild(t);
         });
@@ -413,7 +436,7 @@ window.Closet = (function(){
           if(r.status !== 200 || !r.body.ok){ return; }
           io.say(count(n, 'piece') + (vt ? ' now in the VT closet.' : ' taken out of the VT closet.')); S.picking = null; load();
         }, function(){}); }; };
-        var on = btn(io, a, 'At VT', 'main', set(true)), off = btn(io, a, 'Not at VT', '', set(false));
+        var on = btn(io, a, 'Add to VT', 'main', set(true)), off = btn(io, a, 'Take out of VT', '', set(false));
         on.disabled = off.disabled = !n;
       }
       grid();
@@ -422,14 +445,14 @@ window.Closet = (function(){
       var list = S.book.outfits.filter(function(o){ return S.closet !== 'vt' || o.items.every(function(i){ return (item(i) || {}).vt; }); });
       add(body, el('h2', 'cl-h', 'Saved outfits'));
       if(!list.length){ add(body, el('p', 'cl-note', 'Outfits you save show up here.')); }
-      else{ var d = add(body, el('div', 'cl-deck')).lastChild; list.forEach(function(o){ d.appendChild(outfit(io, { items: o.items, why: o.name }, load)); }); }
+      else{ var d = add(body, el('div', 'cl-deck')).lastChild; list.forEach(function(o){ d.appendChild(outfit(io, { items: o.items, name: o.name, id: o.id }, load)); }); }
       add(body, el('h2', 'cl-h', 'What you wore'));
       if(!S.book.log.length){ add(body, el('p', 'cl-note', 'Tap "Wear today" on an outfit and it is kept here, so the same one isn\'t offered the next day.')); return; }
       var u = add(body, el('ul', 'cl-log')).lastChild;
       S.book.log.slice(0, 30).forEach(function(l){
         var row = el('div', 'cl-mini');
         l.items.forEach(function(i){ var it = item(i); if(it){ row.appendChild(tile(io, it, false, function(){ pickOne(i); io.open(i); })); } });
-        add(u, add(el('li'), el('span', 'cl-day', cap(ago(l.day))), row));
+        add(u, add(el('li'), el('span', 'cl-day', dated(l.day)), row));
       });
     }
     if(S.book){ first = false; draw(); }
@@ -437,13 +460,14 @@ window.Closet = (function(){
     load();
   }
 
-  function facts(it){
-    return [cap(it.type), it.color + (it.color2 ? ' and ' + it.color2 : ''), it.pattern === 'plain' ? '' : it.pattern, it.vt ? 'at VT' : ''].filter(Boolean).join(', ');
+  function facts(it, where){
+    return [it.brand, cap(it.type), it.color + (it.color2 ? ' and ' + it.color2 : ''), it.pattern === 'plain' ? '' : it.pattern, where && it.vt ? 'at VT' : ''].filter(Boolean).join(', ');
   }
 
   /* ---------- outfits ---------- */
   function outfits(io, into, base, turn, then, changed){
     var mark = into.mark = {};
+    turnedDown(true);   /* the bot should know before it picks again */
     into.setAttribute('aria-busy', 'true');
     io.ask('/panel/closet/outfits?closet=' + S.closet + '&feel=' + S.feel + '&dress=' + S.dress + '&turn=' + turn + (base.length ? '&with=' + base.join(',') : '')).then(function(r){
       if(!into.isConnected || into.mark !== mark){ return; }
@@ -451,8 +475,12 @@ window.Closet = (function(){
       into.removeAttribute('aria-busy');
       into.textContent = '';
       if(r.body.outfits.length){
-        var d = add(into, el('div', 'cl-deck')).lastChild;
-        r.body.outfits.forEach(function(o, n){ d.appendChild(outfit(io, o, changed, (n + 1) + ' of ' + r.body.outfits.length)); });
+        var d = add(into, el('div', 'cl-deck')).lastChild, said = {};
+        d.onEmpty = into.onEmpty;
+        r.body.outfits.forEach(function(o, n){
+          d.appendChild(outfit(io, said[o.why] ? { items: o.items } : o, changed, (n + 1) + ' of ' + r.body.outfits.length));
+          said[o.why] = true;   /* the same reason under every one says nothing */
+        });
       }
       then(r.body);
     }).catch(function(e){
@@ -463,44 +491,112 @@ window.Closet = (function(){
       btn(io, into, 'Try again', '', function(){ outfits(io, into, base, turn, then, changed); });
     });
   }
+  /* "Not this" can be taken back for a few seconds: the bot is told only after that, or when he closes the app */
+  var HOLD = 6000, down = [];
+  function turnedDown(all){
+    down.slice().forEach(function(x){ if(all || Date.now() >= x.at){ x.go(); } });
+  }
+  window.addEventListener('pagehide', function(){ turnedDown(true); });
+  document.addEventListener('visibilitychange', function(){ if(document.hidden){ turnedDown(true); } });
+  function number(deck){
+    var cards = deck.querySelectorAll('.cl-outfit:not(.gone)');
+    Array.prototype.forEach.call(cards, function(c, n){ var w = c.querySelector('.cl-where'); if(w && w.textContent.trim()){ w.textContent = (n + 1) + ' of ' + cards.length; } });
+    return cards.length;
+  }
+  function hide(io, c, items){
+    var deck = c.parentNode, inside = Array.prototype.slice.call(c.childNodes), tall = c.offsetHeight;
+    var x = { at: Date.now() + HOLD, go: function(){
+      over();
+      io.press('closet_no', { items: items }).catch(function(){});
+      var held = c.contains(document.activeElement), next = c.nextElementSibling || c.previousElementSibling;
+      c.remove();
+      if(held && next){ next.querySelector('button').focus({ preventScroll: true }); }
+      if(deck.isConnected && !deck.children.length && deck.onEmpty){ deck.onEmpty(); }
+    } };
+    function over(){ clearTimeout(x.timer); down.splice(down.indexOf(x), 1); }
+    c.textContent = ''; c.classList.add('gone'); c.style.minHeight = tall + 'px';
+    add(c, el('p', '', 'Hidden. These are put together less from now on.'));
+    var back = btn(io, c, 'Undo', '', function(){
+      over();
+      c.textContent = ''; c.classList.remove('gone'); c.style.minHeight = '';
+      inside.forEach(function(n){ c.appendChild(n); });
+      number(deck);
+    });
+    back.focus({ preventScroll: true });
+    number(deck);
+    down.push(x);
+    x.timer = setTimeout(x.go, HOLD);
+  }
+  /* Wear today and Save, under an outfit and under what he put together himself. then runs after either one worked. */
+  function wearButton(io, parent, items, off, cls, then){
+    var day = today(), worn = S.book.log.some(function(l){ return l.day === day && same(l.items, items); });
+    var b = btn(io, parent, '', '', function(b){
+      io.press('closet_wear', { items: items, day: day, off: worn }, b).then(function(r){
+        if(r.status !== 200 || !r.body.ok){ if(r.status === 200){ io.say(r.body.why, true); } return; }
+        worn = !worn;
+        paint();
+        if(worn){ S.book.log.unshift({ day: day, items: items }); } else { S.book.log = S.book.log.filter(function(l){ return !(l.day === day && same(l.items, items)); }); }
+        io.say(worn ? 'Kept as what you wore today. Tap again to take it back.' : 'Taken back.');
+        if(then){ then(); }
+      }, function(){});
+    });
+    function paint(){ b.textContent = worn ? 'Worn today' : off; if(cls){ b.classList.toggle(cls, !worn); } }
+    paint();
+    return b;
+  }
+  function saveButton(io, parent, items){
+    var saved = S.book.outfits.filter(function(x){ return same(x.items, items); })[0];
+    var b = btn(io, parent, '', '', function(b){
+      io.press('closet_outfit', saved ? { id: saved.id, off: true } : { items: items }, b).then(function(r){
+        if(r.status !== 200 || !r.body.ok){ return; }
+        if(saved){ S.book.outfits = S.book.outfits.filter(function(x){ return x.id !== saved.id; }); saved = null; }
+        else { saved = { id: r.body.id, items: items, name: '' }; S.book.outfits.unshift(saved); }
+        paint();
+      }, function(){});
+    });
+    function paint(){ b.textContent = saved ? 'Saved' : 'Save'; b.setAttribute('aria-pressed', saved ? 'true' : 'false'); }
+    paint();
+    return b;
+  }
+  /* A saved outfit can have a name */
+  function nameIt(io, o, done){
+    (io.sheet || dialog)(function(box, me){
+      box.classList.add('cl-form');
+      var i = el('input', io.input), l = el('label', 'cl-field');
+      i.value = o.name || ''; i.maxLength = 40;
+      add(box, el('h2', 'cl-h', 'Name this outfit'), add(l, el('span', '', 'Name'), i));
+      var row = add(box, el('div', 'cl-one-acts')).lastChild;
+      btn(io, row, 'Save', 'main', function(b){
+        io.press('closet_outfit', { id: o.id, name: i.value.trim() }, b).then(function(r){
+          if(r.status !== 200){ return; }
+          if(!r.body.ok){ io.say(r.body.why, true); return; }
+          me.close(); done();
+        }, function(){});
+      });
+      btn(io, row, 'Cancel', '', function(){ me.close(); });
+    });
+  }
   /* One outfit laid out the way it is worn: layers and top on the left, legs and shoes on the right */
   function outfit(io, o, changed, where){
-    var c = el('article', 'cl-outfit'), board = el('div', 'cl-board'), up = el('div', 'cl-up'), down = el('div', 'cl-down');
-    var pieces = o.items.map(item).filter(Boolean);
+    var c = el('article', 'cl-outfit'), board = el('div', 'cl-board'), up = el('div', 'cl-up'), low = el('div', 'cl-down');
+    var pieces = o.items.map(item).filter(Boolean), say = el('div', 'cl-say');
     pieces.forEach(function(it){
       var t = tile(io, it, false, function(){ pickOne(it.id); io.open(it.id); });
       t.classList.add('g-' + it.group);
-      (it.group === 'layer' || it.group === 'top' ? up : down).appendChild(t);
+      (it.group === 'layer' || it.group === 'top' ? up : low).appendChild(t);
     });
-    if(!up.children.length || !down.children.length){ board.classList.add('one'); }
-    add(board, up, down);
-    add(c, board, add(el('div', 'cl-say'), el('p', '', o.why || pieces.map(function(p){ return p.name; }).join(', ')), where ? el('span', 'cl-where', where) : null));
-    var acts = add(c, el('div', 'cl-outfit-acts')).lastChild, day = today();
-    var worn = S.book.log.some(function(l){ return l.day === day && same(l.items, o.items); });
-    var saved = S.book.outfits.filter(function(x){ return same(x.items, o.items); })[0];
-    var wear = btn(io, acts, worn ? 'Worn today' : 'Wear today', worn ? '' : 'main', function(b){
-      io.press('closet_wear', { items: o.items, day: day, off: worn }, b).then(function(r){
-        if(r.status !== 200 || !r.body.ok){ if(r.status === 200){ io.say(r.body.why, true); } return; }
-        worn = !worn;
-        wear.textContent = worn ? 'Worn today' : 'Wear today'; wear.classList.toggle('main', !worn);
-        if(worn){ S.book.log.unshift({ day: day, items: o.items }); } else { S.book.log = S.book.log.filter(function(l){ return !(l.day === day && same(l.items, o.items)); }); }
-        io.say(worn ? 'Kept as what you wore today. Tap again to take it back.' : 'Taken back.');
-      }, function(){});
-    });
-    var keepIt = btn(io, acts, saved ? 'Saved' : 'Save', '', function(b){
-      io.press('closet_outfit', saved ? { id: saved.id, off: true } : { items: o.items }, b).then(function(r){
-        if(r.status !== 200 || !r.body.ok){ return; }
-        if(saved){ S.book.outfits = S.book.outfits.filter(function(x){ return x.id !== saved.id; }); saved = null; }
-        else { saved = { id: r.body.id, items: o.items, name: '' }; S.book.outfits.unshift(saved); }
-        keepIt.textContent = saved ? 'Saved' : 'Save'; keepIt.setAttribute('aria-pressed', saved ? 'true' : 'false');
-      }, function(){});
-    });
-    keepIt.setAttribute('aria-pressed', saved ? 'true' : 'false');
-    if(where){
-      btn(io, acts, 'Not this', 'quiet', function(b){
-        io.press('closet_no', { items: o.items }, b).then(function(r){ if(r.status === 200 && r.body.ok){ c.remove(); io.say('Those are put together less from now on.'); } }, function(){});
-      });
-    }
+    if(!up.children.length || !low.children.length){ board.classList.add('one'); }
+    else if(up.children.length === 3){ board.classList.add('three'); }   /* a phone gives the outer one its own column */
+    add(board, up, low);
+    if(o.name){ add(say, el('strong', '', o.name)); }
+    add(say, el('p', '', pieces.map(function(p){ return p.name; }).join(', ')));
+    if(o.why || where){ add(say, add(el('div', 'cl-why'), el('small', '', o.why), where ? el('span', 'cl-where', where) : null)); }
+    add(c, board, say);
+    var acts = add(c, el('div', 'cl-outfit-acts')).lastChild;
+    wearButton(io, acts, o.items, 'Wear today', 'main');
+    saveButton(io, acts, o.items);
+    if(o.id){ btn(io, acts, o.name ? 'Rename' : 'Name it', 'quiet', function(){ nameIt(io, o, changed); }); }
+    if(where){ btn(io, acts, 'Not this', 'quiet', function(){ hide(io, c, o.items); }); }
     return c;
   }
 
@@ -510,7 +606,7 @@ window.Closet = (function(){
     var it = S.book && item(S.together[0]);
     if(!it){ io.back(); return; }
     var alive = function(){ return io.alive() && root.isConnected; };
-    if(S.closet === 'vt' && !it.vt){ S.closet = kept('all'); }
+    if(S.closet === 'vt' && !it.vt){ swap('all'); }
     function reload(){
       return io.ask('/panel/closet').then(function(r){
         if(r.status !== 200){ return; }
@@ -522,19 +618,36 @@ window.Closet = (function(){
         draw();
       }).catch(function(){});
     }
+    /* the picture, what he put with it, the outfits, then the pieces that go with it; with room, the outfits get a
+       column of their own beside the rest */
     function draw(){
       root.textContent = '';
-      var top = add(root, el('section', 'cl-one')).lastChild, side = el('div', 'cl-one-side');
+      var page = add(root, add(el('div', 'cl-piece-box'), el('div', 'cl-piece'))).lastChild.firstChild;
+      var top = add(page, el('section', 'cl-one')).lastChild, side = el('div', 'cl-one-side');
       add(top, add(el('span', 'cl-frame'), picture(io, it, true)), side);
-      var wears = it.worn ? 'Worn ' + (it.worn === 1 ? 'once' : it.worn + ' times') + ', last ' + ago(it.last) : 'Not worn yet';
-      add(side, el('h2', '', it.name), el('p', 'cl-note', facts(it)), el('p', 'cl-note', wears),
-        it.price ? el('p', 'cl-note', '$' + it.price + (it.worn ? ', $' + (it.price / it.worn).toFixed(2) + ' a wear' : '')) : null, it.note ? el('p', 'cl-note', it.note) : null);
+      var worn = el('p', 'cl-note'), cost = el('p', 'cl-note');
+      function counts(){
+        worn.textContent = wears(it);
+        cost.textContent = it.price ? '$' + it.price + (it.worn ? ', $' + (it.price / it.worn).toFixed(2) + ' a wear' : '') : '';
+      }
+      counts();
+      /* after a wear: only the count changes, so the page stays where he is */
+      function recount(){
+        io.ask('/panel/closet').then(function(r){
+          if(r.status !== 200){ return; }
+          S.book = r.body;
+          var now = item(it.id);
+          if(now && alive()){ it = now; counts(); }
+        }).catch(function(){});
+      }
+      add(side, el('h2', '', it.name), el('p', 'cl-note', facts(it)), el('p', 'cl-note', it.vt ? 'In the VT closet' : 'Not in the VT closet'), worn, cost, it.note ? el('p', 'cl-note', it.note) : null);
       var acts = add(side, el('div', 'cl-one-acts')).lastChild;
-      btn(io, acts, it.vt ? 'At VT' : 'Not at VT', '', function(b){ io.press('closet_edit', { ids: [it.id], vt: !it.vt }, b).then(reload, function(){}); }).setAttribute('aria-pressed', it.vt ? 'true' : 'false');
+      wearButton(io, acts, [it.id], 'Wore it today', '', recount);
+      btn(io, acts, it.vt ? 'Take out of VT' : 'Add to VT', '', function(b){ io.press('closet_edit', { ids: [it.id], vt: !it.vt }, b).then(reload, function(){}); });
       btn(io, acts, 'Edit', '', function(){ edit(io, it, reload); });
-      var goes = add(root, el('div', 'cl-goes')).lastChild;
-      add(root, el('h2', 'cl-h', 'Outfits with it'));
-      var made = add(root, el('div')).lastChild;
+      var both = add(page, el('div', 'cl-both')).lastChild, looks = add(page, el('div', 'cl-looks')).lastChild, goes = add(page, el('div', 'cl-goes')).lastChild;
+      add(looks, el('h2', 'cl-h', 'Outfits with it'));
+      var made = add(looks, el('div')).lastChild;
       /* what he has put with it so far; the rows and the outfits follow */
       function follow(){
         outfits(io, made, S.together, 0, function(r){
@@ -542,26 +655,35 @@ window.Closet = (function(){
           if(!r.outfits.length){ add(made, el('p', 'cl-note', 'Nothing in this closet makes an outfit with ' + (S.together.length > 1 ? 'these' : 'it') + ' yet.')); }
         }, reload);
       }
-      function rows(by){
-        goes.textContent = '';
+      function together(){
+        both.textContent = '';
         if(S.together.length > 1){
-          add(goes, el('h2', 'cl-h', 'Together'));
-          var t = add(goes, el('div', 'cl-mini big')).lastChild;
+          add(both, el('h2', 'cl-h', 'Together'));
+          var t = add(both, el('div', 'cl-mini big')).lastChild;
           S.together.forEach(function(id, n){
-            var b = tile(io, item(id), false, function(){ if(n){ S.together.splice(n, 1); follow(); } });
+            var b = tile(io, item(id), false, function(){ if(n){ S.together.splice(n, 1); together(); follow(); } });
             if(n){ b.setAttribute('aria-label', 'Take off ' + item(id).name); add(b.firstChild, el('span', 'cl-x', '×')); }
             t.appendChild(b);
           });
+          var a = add(both, el('div', 'cl-one-acts')).lastChild, items = S.together.slice();
+          wearButton(io, a, items, 'Wear today', 'main', recount);
+          saveButton(io, a, items);
         }
+      }
+      function rows(by){
+        goes.textContent = '';
         var some = GROUPS.filter(function(g){ return by[g[0]] && by[g[0]].length; });
         if(some.length){ add(goes, el('h2', 'cl-h', S.together.length > 1 ? 'Add to it' : 'Goes with it'), el('p', 'cl-note', 'Best match first. Tap one to put it with this.')); }
         some.forEach(function(g){
           var row = el('div', 'cl-mini big');
-          by[g[0]].forEach(function(id){ var x = item(id); if(x){ row.appendChild(tile(io, x, true, function(){ S.together.push(id); follow(); })); } });
+          by[g[0]].forEach(function(id){ var x = item(id); if(x){ row.appendChild(tile(io, x, true, function(){
+            S.together.push(id); together(); follow();
+            if(both.getBoundingClientRect().top < 70){ both.scrollIntoView({ block: 'start' }); }   /* what he just put together, not the row he left */
+          })); } });
           add(goes, el('h3', 'cl-group', g[1]), row);
         });
       }
-      follow();
+      together(); follow();
     }
     draw();
   }

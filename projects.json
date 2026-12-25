@@ -4,12 +4,8 @@
     "role": "Virginia Tech OLVT · Structures · 2026–present",
     "featured": true,
     "category": "Aerospace",
-    "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, designed so the drogue chute cannot snag on it.",
+    "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, shaped to keep the drogue chute from snagging on it.",
     "facts": [
-      {
-        "value": "2-stage",
-        "label": "rocket the part flies on"
-      },
       {
         "value": "3-part",
         "label": "printed assembly: body, connector insert, plate"
@@ -19,11 +15,15 @@
       "Designed the wiring channel from scratch: channel body with heat-set inserts, removable Molex insert, screw-down plate",
       "Shaped the channel and connector seating so the parachute has nothing to catch on at deployment",
       "Refined the sustainer and booster bulkheads for tolerancing and friction fits",
-      "Laser cut bulkheads and wet sanded the carbon fiber body tubes",
+      "Laser cut bulkheads, wet sanded the carbon fiber body tubes and helped with general assembly",
       "Worked with the avionics, propulsion and recovery subteams so the channel fit their parts and the vehicle's spec"
     ],
-    "summary": "Structures work on Hokie 0.75, the team's two-stage rocket. I designed the 3D-printed wiring channel in the forward closure from scratch: a channel body with heat-set threaded inserts, a removable insert that holds the Molex connectors, and a screw-down plate. The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee, and the main design challenge was making sure the parachute couldn't catch on the connectors or the channel itself. I also refined the sustainer and booster bulkheads for tolerancing and friction fits, laser cut bulkheads, wet sanded carbon fiber body tubes, and helped with general assembly.",
+    "summary": "The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee. The main design challenge was making sure the parachute couldn't catch on the connectors or on the channel itself.",
     "images": [
+      {
+        "src": "img/olvt/olvt-03-wiring-channel-printed-closeup.jpg",
+        "alt": "Printed wiring channel with the screw-down plate fastened and the Molex connector seated in its opening"
+      },
       {
         "src": "img/olvt/olvt-00-sustainer-forward-closure.png",
         "alt": "CAD render of the full sustainer with the forward closure circled, just ahead of the motor casing, where the wiring channel sits"
@@ -33,20 +33,16 @@
         "alt": "Exploded CAD view of the forward closure wiring channel: screw-down plate, Molex connector insert, and channel body with heat-set inserts"
       },
       {
-        "src": "img/olvt/olvt-03-wiring-channel-printed-closeup.jpg",
-        "alt": "Printed wiring channel with the screw-down plate fastened and the Molex connector seated in its opening"
-      },
-      {
         "src": "img/olvt/olvt-02-wiring-channel-section.png",
         "alt": "Section view of the wiring channel showing the Molex connector seated in its insert and the heat-set inserts in the channel body"
       },
       {
-        "src": "img/olvt/olvt-04-wiring-channel-printed-wired.jpg",
-        "alt": "Printed wiring channel assembled and wired, held up in the OLVT bay"
-      },
-      {
         "src": "img/olvt/olvt-05-wiring-channel-printed-hand.jpg",
         "alt": "Assembled wiring channel in hand with leads running out both ends"
+      },
+      {
+        "src": "img/olvt/olvt-04-wiring-channel-printed-wired.jpg",
+        "alt": "Printed wiring channel assembled and wired, held up in the OLVT bay"
       }
     ],
     "tags": [
@@ -57,31 +53,33 @@
       "Laser cutting",
       "Assembly"
     ],
-    "link": ""
+    "link": "",
+    "cad": true,
+    "thumb": "img/olvt/olvt-05-wiring-channel-printed-hand.jpg"
   },
   {
     "title": "Competition Fixed-Wing UAV",
-    "role": "High school SUAS team · Team manager and airframe lead · 2024–2026",
+    "role": "High school SUAS team · Team manager / airframe and mechanical systems lead · 2024–2026",
     "featured": true,
     "category": "Aerospace",
-    "brief": "Fuselage and a 3D-printable wing with built-in ailerons and elevators for a competition UAV, built around an aluminum spar.",
+    "brief": "Fuselage and a 3D-printable wing with built-in ailerons and elevators for a competition UAV, worked out on foam board test airframes.",
     "facts": [
       {
         "value": "1 × 1 in",
         "label": "aluminum spar the wing is built around"
       },
       {
-        "value": "2024–26",
-        "label": "captain and mechanical lead"
+        "value": "12 people",
+        "label": "led as team manager / airframe and mechanical systems lead"
       }
     ],
     "did": [
-      "Led the team as captain and mechanical and systems lead",
+      "Led the 12-person team as team manager / airframe and mechanical systems lead",
       "Designed the fuselage in Fusion 360",
-      "Designed a printable wing with integrated ailerons and elevators",
+      "Designed a printable wing with integrated ailerons and elevators, built around a 1×1 in aluminum spar",
       "Iterated through repeated CAD-and-test cycles on foam board airframes"
     ],
-    "summary": "Designed the fuselage and a 3D-printable wing with integrated ailerons and elevators, built around a 1×1 in aluminum spar, through repeated CAD-and-test iterations.",
+    "summary": "",
     "images": [
       {
         "src": "img/foam-rc-planes/foam-rc-planes-01-foam-plane-field.jpg",
@@ -107,11 +105,13 @@
     "tags": [
       "Fusion 360",
       "Airframe design",
-      "3D-printed structures",
+      "Design for print",
       "Control surfaces",
       "Systems integration"
     ],
-    "link": ""
+    "link": "",
+    "focus": "50% 40%",
+    "cad": true
   },
   {
     "title": "3D-Printed RC Plane",
@@ -121,16 +121,16 @@
     "brief": "A fully 3D-printed high-wing plane with a slim tail boom and a conventional tail. It flew.",
     "facts": [
       {
+        "value": "Flown",
+        "label": "flight test on video"
+      },
+      {
         "value": "All printed",
         "label": "airframe, with lattice ribbing inside"
       },
       {
         "value": "High wing",
         "label": "slim tail boom, conventional tail"
-      },
-      {
-        "value": "Flown",
-        "label": "flight test on video"
       }
     ],
     "did": [
@@ -139,7 +139,7 @@
       "Laid out the servo bays and set up the control horns",
       "Flight tested it"
     ],
-    "summary": "My end of year physics project with a partner: a fully 3D printed high-wing plane with a slim tail boom and a conventional tail, with internal lattice ribbing to keep the printed parts light. This is where I really learned servos and control surfaces, from laying out the servo bays to setting up the control horns, and it flew.",
+    "summary": "This is where I really learned servos and control surfaces, from laying out the servo bays to setting up the control horns, and it flew.",
     "images": [
       {
         "src": "img/printed-rc-plane/printed-rc-plane-01-printed-plane-assembled.jpg",
@@ -155,7 +155,7 @@
       },
       {
         "src": "img/printed-rc-plane/printed-rc-plane-04-printed-plane-fuselage-print.jpg",
-        "alt": "Fuselage half on the printer bed showing internal lattice ribbing"
+        "alt": "Fuselage half on the printer bed. The lattice ribs inside show through the skin as faint diamonds"
       }
     ],
     "video": {
@@ -169,13 +169,15 @@
       "Servo integration",
       "Flight testing"
     ],
-    "link": ""
+    "link": "",
+    "stat": true,
+    "cad": true
   },
   {
     "title": "FPV Quadcopter Builds",
-    "role": "Personal Project · 2025–2026",
+    "role": "Personal project · 2025–2026",
     "category": "Drones",
-    "brief": "Freestyle 5 inch quads built from the bare frame up, then tuned in Betaflight.",
+    "brief": "Freestyle 5-inch quads built from the bare frame up, then tuned in Betaflight.",
     "facts": [
       {
         "value": "5 in",
@@ -191,23 +193,23 @@
       "Set up the ELRS radio link and FPV camera",
       "Tuned the flight behavior in Betaflight"
     ],
-    "summary": "Freestyle 5 inch quads built from the frame up. I soldered the flight controller stack and power leads, set up the ELRS radio link and FPV camera, and tuned the flight behavior in Betaflight.",
+    "summary": "",
     "images": [
       {
         "src": "img/fpv-quads/fpv-quads-01-quad-lumenier-assembled.jpg",
-        "alt": "Assembled 5 inch FPV quad on the bench, powered up with status LEDs lit"
+        "alt": "Assembled 5-inch FPV quad on the bench, powered up with status LEDs lit"
       },
       {
         "src": "img/fpv-quads/fpv-quads-02-quad-in-hand.jpg",
-        "alt": "5 inch quad held in hand showing the FPV camera in a purple mount and the FC stack"
+        "alt": "5-inch quad held in hand showing the FPV camera in a purple mount and the FC stack"
       },
       {
         "src": "img/fpv-quads/fpv-quads-03-quad-build-bench.jpg",
-        "alt": "5 inch quad mid-build on the cutting mat with camera, VTX and soldering iron"
+        "alt": "5-inch quad mid-build on the cutting mat with camera, VTX and soldering iron"
       },
       {
         "src": "img/fpv-quads/fpv-quads-04-quad-fc-soldering.jpg",
-        "alt": "Flight controller stack soldered to the frame with the XT60 lead being fitted"
+        "alt": "Flight controller stack mounted in the frame, with the XT60 power lead being fitted"
       }
     ],
     "tags": [
@@ -221,7 +223,7 @@
   },
   {
     "title": "Ducted Prop Guard Drone",
-    "role": "Personal Project · 2025",
+    "role": "Personal project · 2025",
     "category": "Drones",
     "brief": "A ducted quad frame that prints as one piece, designed to a 250 g limit.",
     "facts": [
@@ -239,7 +241,7 @@
       "Built the ducts, camera mount and FC stack mount into a single shell",
       "Printed the frame in PLA"
     ],
-    "summary": "A quad frame designed in Onshape to come off the printer as one piece, with the ducts, camera and FC stack built into the same shell. I designed it around a 250 g limit to stay under the FAA rules.",
+    "summary": "The ducts, camera and FC stack are built into the same shell, so it comes off the printer as one piece. I designed it to stay under 250 g, the weight below which the FAA does not require registration for recreational flying.",
     "images": [
       {
         "src": "img/prop-guard-drone/prop-guard-drone-01-prop-guard-cad.jpg",
@@ -256,11 +258,13 @@
       "Single-part airframe",
       "3D printing"
     ],
-    "link": ""
+    "link": "",
+    "stat": true,
+    "cad": true
   },
   {
     "title": "Custom PC Case & Build",
-    "role": "Personal Project · 2025–2026",
+    "role": "Personal project · 2025–2026",
     "featured": true,
     "category": "3D printing",
     "brief": "A mini-ITX PC case designed for FDM printing with as little support material as possible.",
@@ -280,19 +284,19 @@
       "Fit a 240 mm AIO, a modular PSU and a PCIe riser into the case",
       "Printed and test fitted several case iterations"
     ],
-    "summary": "A mini-ITX machine designed from the case outward. I came into the project wanting to design for FDM manufacturing first, with as little support material as possible, so the enclosure, the rear I/O bracket and the dual-fan GPU shroud are all shaped to come off the bed clean. Getting a 240 mm AIO, a modular PSU and a PCIe riser into that volume meant working the compatibility, airflow and cable routing problems in CAD first.",
+    "summary": "I came into the project wanting to design for FDM manufacturing first, with as little support material as possible, so the printed parts are all shaped to come off the bed clean. Getting a 240 mm AIO, a modular PSU and a PCIe riser into that volume meant solving the compatibility, airflow and cable routing problems in CAD first.",
     "images": [
       {
         "src": "img/pc-build/pc-build-01-pc-final-build.jpg",
-        "alt": "Finished mini ITX build with 240mm AIO, modular PSU and PCIe riser in the final case"
+        "alt": "Mini-ITX build in the final case with the side open, showing the 240 mm AIO, modular PSU and PCIe riser"
       },
       {
         "src": "img/pc-build/pc-build-02-pc-final-build-side.jpg",
-        "alt": "Side view of the finished build showing AIO routing and PSU placement"
+        "alt": "Side view of the build showing AIO routing and PSU placement"
       },
       {
         "src": "img/pc-build/pc-build-07-pc-case-cad.jpg",
-        "alt": "Onshape case assembly next to the printed panels and the donor PC"
+        "alt": "The case assembly in Onshape"
       },
       {
         "src": "img/pc-build/pc-build-03-pc-printed-case-blue.jpg",
@@ -322,11 +326,12 @@
       "Design for print",
       "Assembly"
     ],
-    "link": ""
+    "link": "",
+    "cad": true
   },
   {
     "title": "FDM Printer Modding",
-    "role": "Personal Project · 2023–2026",
+    "role": "Personal project · 2023–2026",
     "category": "3D printing",
     "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper, taking print acceleration from 80 to over 300 mm/s².",
     "facts": [
@@ -345,7 +350,7 @@
       "Wired a bed probe into the toolhead breakout board",
       "Flashed Klipper, hosted it on a Raspberry Pi, and tuned acceleration, jerk and input shaping"
     ],
-    "summary": "My printer makes the parts for almost everything on this site, so I rebuilt it to be faster and more reliable. On the i3-style printer that meant swapping to linear rails on both the X and Y axes, upgraded belts and a new toolhead, a custom fan shroud for part cooling, a bed probe wired into the toolhead breakout, and Klipper flashed and hosted on a Raspberry Pi so acceleration, jerk and input shaping could actually be tuned. Print acceleration went from 80 to over 300 mm/s².",
+    "summary": "My printer makes the parts for almost everything on this site, so I rebuilt it to be faster and more reliable. Moving it to Klipper is what let me actually tune acceleration, jerk and input shaping.",
     "images": [
       {
         "src": "img/printer-mods/printer-mods-00-modded-printer-enclosure.jpg",
@@ -381,24 +386,25 @@
       "Calibration",
       "Part cooling"
     ],
-    "link": ""
+    "link": "",
+    "stat": true
   },
   {
     "title": "Motor Design Lab",
-    "role": "Personal Project · Design tool · 2026",
+    "role": "Personal project · Design tool · 2026",
     "category": "Electronics & code",
     "brief": "Design a brushless motor in the browser and see what each change does to torque, speed and heat.",
     "facts": [
       {
         "value": "10 motors",
-        "label": "with published numbers, checked against the math"
+        "label": "real ones its math is compared with"
       },
       {
         "value": "STEP, 3MF, DXF",
         "label": "files for Fusion, the printer and a laser cutter"
       }
     ],
-    "summary": "I want to build a brushless motor from scratch, and this page is for picking the design before buying parts. Sliders change the magnets, the winding, the steel and the size. The page works out the field in the air gap, the speed, the torque and how hot it gets, and says when something will not work, like wire that does not fit the slot. It also lists how far its numbers are from ten real motors, three of them hand-built. The finished design downloads as solid parts for Fusion.",
+    "summary": "I want to build a brushless motor from scratch, and the lab is for picking the design before buying parts. Sliders change the magnets, the winding, the steel and the size. It works out the field in the air gap, the speed, the torque and how hot it gets, and says when something will not work, like wire that does not fit the slot. It also lists how far its numbers are from ten real motors, three of them hand-built. The finished design downloads as solid parts for Fusion.",
     "images": [
       {
         "src": "img/motor-lab/motor-lab-01-design-page.jpg",
@@ -412,11 +418,14 @@
       "three.js",
       "Fusion 360"
     ],
-    "link": "motor.html"
+    "link": "motor.html",
+    "stat": true,
+    "thumb": "img/motor-lab/motor-lab-thumb.jpg",
+    "linkLabel": "Open the motor lab"
   },
   {
     "title": "Hand-Wired Macropad",
-    "role": "Personal Project · 2025",
+    "role": "Personal project · 2025",
     "category": "Electronics & code",
     "brief": "A 3×3 macropad hand-wired on a Pro Micro to learn matrix scanning by doing it.",
     "facts": [
@@ -434,15 +443,15 @@
       "Wired the rows and columns out to the Pro Micro",
       "Wrote the firmware key map"
     ],
-    "summary": "A 3×3 macropad wired by hand on a Pro Micro: diodes soldered across the switch matrix, rows and columns run out to the board, then firmware to map it. Small enough to finish in a weekend and a clean way to learn matrix scanning properly instead of reading about it.",
+    "summary": "Small enough to finish in a weekend, and a clean way to learn matrix scanning properly instead of reading about it.",
     "images": [
       {
         "src": "img/macropad/macropad-01-macropad-switch-matrix.jpg",
-        "alt": "3x3 switch plate with diodes soldered across the matrix"
+        "alt": "3×3 switch plate with the first diodes going on, next to the printed case parts"
       },
       {
         "src": "img/macropad/macropad-02-macropad-wiring.jpg",
-        "alt": "Matrix rows and columns wired out to the Pro Micro"
+        "alt": "Row and column leads soldered to the matrix, with the Pro Micro waiting in the case"
       },
       {
         "src": "img/macropad/macropad-03-macropad-bench.jpg",
@@ -459,7 +468,7 @@
   },
   {
     "title": "Curtain Rod Bracket",
-    "role": "Practical Print · 2025",
+    "role": "Personal project · 2025",
     "category": "3D printing",
     "brief": "A two-piece printed bracket that hangs a curtain rod where nothing off the shelf would fit.",
     "facts": [
@@ -495,26 +504,21 @@
       "Design to fit",
       "Load-bearing print"
     ],
-    "link": ""
+    "link": "",
+    "cad": true
   },
   {
     "title": "Text-Message AI Assistant",
-    "role": "Personal Project · Software · 2026",
+    "role": "Personal project · Software · 2026",
     "category": "Electronics & code",
     "brief": "A personal assistant I text like a person: a small Python bot that answers quick things itself and hands longer jobs to AI agents.",
-    "facts": [
-      {
-        "value": "2 caps",
-        "label": "spending limit on every job and on the day"
-      }
-    ],
     "did": [
       "Wrote the Python bot that takes each text and routes it",
       "Set up specialized agents, each on the cheapest model that can do the job",
       "Added scheduled jobs and saved skills",
       "Made email sending wait for my yes"
     ],
-    "summary": "A personal assistant I text like a person. A small Python bot takes each message, answers the quick things itself, and hands longer jobs to a few specialized AI agents, each on the cheapest model that can do the job, with a spending cap on every job and on the day. It also runs things on a schedule, and it can save a job that took a lot of steps as a skill for next time. Emails only send after my yes. The link goes to its dashboard, which shows how it is built and a few live numbers.",
+    "summary": "The bot answers the quick things itself and hands longer jobs to a few specialized agents, with a spending cap on every job and on the day. It also runs things on a schedule, and it can save a job that took a lot of steps as a skill for next time. Emails only send after my yes.",
     "images": [
       {
         "src": "img/assistant/assistant-01-architecture.png",
@@ -529,6 +533,8 @@
       "Automation",
       "Cost controls"
     ],
-    "link": "assistant.html"
+    "link": "assistant.html",
+    "thumb": "img/assistant/assistant-thumb.png",
+    "linkLabel": "See the texting bot"
   }
 ]

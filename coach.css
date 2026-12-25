@@ -7,12 +7,17 @@
 .co-note,.co-sub{color:var(--p-ink-3);font-size:var(--p-fs-2,var(--fs-xs));overflow-wrap:anywhere}
 .co-note + .co-note{margin-top:var(--s1)!important}
 .co-big{font-size:var(--p-fs-5,var(--fs-lg));font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--p-ink)}
-.co-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
+.co-top{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
 .co-week{display:flex;gap:6px;flex:none}
 .co-day{display:grid;justify-items:center;gap:2px;color:var(--p-ink-3)}
 .co-day i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--control)}
 .co-day.on i{background:var(--p-accent);border-color:var(--p-accent)}
 .co-day small{font-size:11px;line-height:1.2}
+/* today: a ring around its dot, and its letter in full ink */
+.co-day.now i{outline:2px solid var(--p-accent);outline-offset:2px}
+.co-day.now small{margin-top:3px;font-weight:600;color:var(--p-ink)}
+.co-weeks{flex:none;display:grid;gap:var(--s1);justify-items:end;padding-top:4px}
+.co-clock{font-size:var(--p-fs-4,var(--fs-md));font-weight:600;color:var(--p-ink);font-variant-numeric:tabular-nums}
 
 .co-main{flex:1;min-width:0;display:block;color:var(--p-ink)}
 .co-title{display:block;font-size:var(--p-fs-4,var(--fs-md));font-weight:600;line-height:1.3;color:var(--p-ink);overflow-wrap:anywhere;white-space:pre-line}
@@ -32,6 +37,9 @@
 .co-row:first-child,.co-block:first-child{border-top:0}
 .co-head{position:relative;display:flex;align-items:center;gap:var(--s3);width:100%;min-height:48px;padding:10px 0;border:0;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
 .co-head:focus-visible,.co-check:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px;border-radius:var(--p-radius-small)}
+.co-chev{flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid var(--p-ink-3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--t-base,.2s)}
+.co-head[aria-expanded="true"] .co-chev{margin-top:4px;transform:rotate(225deg)}
+@media (prefers-reduced-motion:reduce){.co-chev{transition:none}}
 .co-inside{padding:0 0 var(--s3)}
 .co-row .co-row .co-head{padding-left:var(--s3)}
 .co-row .co-row .co-inside{padding-left:var(--s3)}
@@ -45,7 +53,9 @@
 .co-actions,.co-feel{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
 .co-box :is(.btn,.p-btn){min-height:44px;width:auto;margin:0}
 .co-open{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
-.co-feel > *{flex:1 1 0;min-width:max-content;padding-inline:10px}
+/* three equal buttons: no answer about himself is easier to hit than another */
+.co-box .co-feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px}
+.co-box .co-feel > *{min-width:0;padding-inline:6px;white-space:normal;line-height:1.2}
 .co-box .co-feel [aria-pressed="true"],.co-box .co-set [aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent);border-color:transparent}
 .co-set{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--p-line)}
 .co-set:first-of-type{border-top:0;padding-top:0}
@@ -61,3 +71,4 @@
 .co-miss{padding:var(--s3) 0;border-top:1px solid var(--p-line)}
 
 @container (min-width:720px){.co{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+@container (max-width:519px){.co-block .co-inside{padding-left:0}}

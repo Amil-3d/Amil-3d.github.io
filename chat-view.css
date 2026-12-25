@@ -119,7 +119,7 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
 .cv-count{margin-left:auto;font-size:var(--cv-small);color:var(--p-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cv-seg{display:flex;border-radius:var(--cv-round);background:var(--cv-lift);padding:2px}
 .cv .cv-seg button{min-height:calc(var(--cv-tap) - 4px);padding:0 13px;border:0;border-radius:var(--cv-round);background:none;color:var(--p-ink-3);font-size:13px;white-space:nowrap}
-.cv .cv-seg button[aria-pressed="true"]{background:var(--p-ink);color:var(--p-bg)}
+.cv .cv-seg button[aria-pressed="true"]{background:var(--p-line-strong);color:var(--p-ink)}   /* quieter than Send: he seldom changes it */
 .cv .cv-switch{min-height:var(--cv-tap);padding:0 14px;border:0;border-radius:var(--cv-round);background:var(--cv-lift);color:var(--p-ink-3);font-size:13px;white-space:nowrap}
 .cv .cv-switch[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-accent-ink,var(--p-accent))}
 .cv-chip{display:flex;align-items:center;gap:10px;margin:4px 4px 2px;font-size:13px;color:var(--p-ink-2);min-width:0}
@@ -163,6 +163,17 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
   .cv .cv-try:hover{background:var(--cv-lift);color:var(--p-ink)}
   .cv-go:not(:disabled):hover{filter:brightness(1.08)}
 }
+/* with a mouse, the time and buttons of his own message sit beside it, so a question and its answer stay together */
+@media (hover:hover) and (pointer:fine){
+  .cv-turn:has(> .me){margin-top:12px}
+  .cv-turn:first-child{margin-top:0}
+  .cv-msg.me{position:relative;max-width:min(calc(100% - 150px),560px)}
+  .cv-msg.me:not(.failed) .cv-foot{position:absolute;right:100%;bottom:4px;flex-wrap:nowrap;justify-content:flex-end;margin:0;padding-right:4px;white-space:nowrap}
+  /* the column beside a page has no room at the side: they lie over the gap under it, only while the mouse is there */
+  .cv.docked .cv-msg.me{max-width:85%}
+  .cv.docked .cv-msg.me:not(.failed) .cv-foot{right:0;top:100%;bottom:auto;z-index:1;padding:0 4px;border-radius:var(--cv-round);background:var(--p-bg)}
+  .cv.docked .cv-msg.me:not(:hover,:focus-within,.open) .cv-foot{pointer-events:none}
+}
 @media (hover:none){ .cv-old-act{opacity:.8 !important} }
 @media (pointer:coarse){
   .cv{--cv-fs:16px;--cv-tap:44px}
@@ -194,9 +205,9 @@ html.cv-lock,html.cv-lock body{overflow:hidden;overscroll-behavior:none}
   html.cv-lock body .p-main{padding-bottom:0}
   html.cv-lock body #view{padding-bottom:0}
   html.cv-keyed .tabs,html.cv-keyed .p-tabs,html.cv-keyed .p-head{display:none}
-  html.cv-keyed .cv-about{display:none}
+  html.cv-keyed .cv-about:not(.stays){display:none}   /* what a yes means in Local stays in view while he types it */
 }
-@media (max-height:480px){ html.cv-keyed .cv-bar,html.cv-lock .p-head,.cv-about{display:none} }
+@media (max-height:480px){ html.cv-keyed .cv-bar,html.cv-lock .p-head,.cv-about:not(.stays){display:none} }
 @media (prefers-reduced-motion:reduce){
   .cv *,.cv *::before,.cv *::after{animation:none !important;transition:none !important}
 }

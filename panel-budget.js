@@ -50,16 +50,36 @@
   function load(s, month){
     return P.ask('/panel/budget' + (month ? '?month=' + encodeURIComponent(month) : '')).then(function(r){
       if(!alive(s)){ return; }
-      if(r.status !== 200){ P.say('Your budget could not be read just now.', true); return; }
+      if(r.status !== 200){ failed('Your budget could not be read just now.'); return; }
       s.data = r.body;
       draw(s);
-    }).catch(function(e){ if(e.message !== 'signed out' && alive(s)){ P.say('The bot did not answer. Try again in a minute.', true); } });
+    }).catch(function(e){ if(e.message !== 'signed out' && alive(s)){ failed('The bot did not answer.'); } });
+    /* a month already on the page stays; with none, the page says why it is empty */
+    function failed(text){
+      if(s.data){ P.say(text + ' This is what was read before.', true); return; }
+      P.failed(s.root, 'Budget', text, function(){ load(s, month); });
+    }
   }
   function again(s){ return load(s, s.data && s.data.month); }
 
+  /* The month as one sum that adds up. Money can move without an alert, and that shows as its own line rather than
+     as numbers that do not fit together. */
+  function sums(c, d){
+    var came = d['in'] || 0, saved = d.saved || 0, list = el('ul', 'p-sums');
+    var rest = d.now.cents - (d.start.cents + came - d.spent - saved);
+    function line(name, value){ var li = el('li'); li.appendChild(el('span', '', name)); li.appendChild(el('span', '', value)); list.appendChild(li); }
+    line('Started with', money(d.start.cents));
+    if(came){ line('Came in', '+' + money(came)); }
+    line('Spent, ' + d.count + (d.count === 1 ? ' purchase' : ' purchases'), '−' + money(d.spent));
+    if(saved){ line('Moved to Robinhood (savings)', '−' + money(saved)); }
+    if(rest){ line('Changed with no bank alert', (rest > 0 ? '+' : '−') + money(Math.abs(rest))); }
+    line(d.this_month ? 'Left now' : 'Ended with', money(d.now.cents));
+    c.appendChild(list);
+  }
+
   /* ---------- the top: started with, left, the month picker ---------- */
-  function topCard(s){
-    var d = s.data, c = P.card(s.root, d.label);
+  function topCard(s, root){
+    var d = s.data, c = P.card(root, d.label);
     c.classList.add('p-budget-top');
     if(d.months.length > 1){
       var pick = el('select', 'p-input p-budget-month');
@@ -80,14 +100,21 @@
       box.appendChild(el('strong', '', value));
       nums.appendChild(box);
     }
+    if(d.start && d.now){ nums.hidden = true; }   /* the sum below has them all */
     num('Started with', d.start ? money(d.start.cents) : 'not known');
     num(d.this_month ? 'Left now' : 'Ended with', d.now ? money(d.now.cents) : 'not known', d.now && d.now.cents < 0 ? 'bad' : '');
     num('Spent', money(d.spent));
     c.appendChild(nums);
-    var bits = [d.count + (d.count === 1 ? ' purchase' : ' purchases')];
-    if(d['in']){ bits.push(money(d['in']) + ' came in'); }
-    if(d.saved){ bits.push(money(d.saved) + ' to Robinhood (savings, not spending)'); }
-    c.appendChild(el('p', 'p-note', bits.join(' · ') + '.'));
+    if(d.start && d.now){
+      c.appendChild(el('p', 'p-big' + (d.now.cents < 0 ? ' p-over' : ''), money(d.now.cents) + (d.this_month ? ' left now' : ' at the end')));
+      sums(c, d);
+    }
+    else {
+      var bits = [d.count + (d.count === 1 ? ' purchase' : ' purchases')];
+      if(d['in']){ bits.push(money(d['in']) + ' came in'); }
+      if(d.saved){ bits.push(money(d.saved) + ' to Robinhood (savings, not spending)'); }
+      c.appendChild(el('p', 'p-note', bits.join(' · ') + '.'));
+    }
     if(d.orders){
       c.appendChild(el('p', 'p-note', 'Orders placed but not charged yet: ' + money(d.orders) + '. Left minus those is about ' +
         money(d.estimate) + ' (an estimate).'));
@@ -103,8 +130,8 @@
     if(cls){ n.setAttribute('class', cls); }
     return n;
   }
-  function chartCard(s){
-    var d = s.data, c = P.card(s.root, d.start ? 'Balance this month' : 'Spending this month');
+  function chartCard(s, root){
+    var d = s.data, c = P.card(root, d.start ? 'Balance this month' : 'Spending this month');
     var W = 640, H = 240, L = 58, R = 12, T = 14, B = 26;
     var days = d.days, n = d.days_in, shown = days.filter(function(x){ return x.d <= d.today; });
     /* the line: the balance at the end of each day, or without one, what has gone out so far */
@@ -114,10 +141,18 @@
     });
     var pace = null;   /* where the monthly budget says you should be by each day */
     if(d.total){
-      pace = d.start ? [[0, d.start.cents], [n, d.start.cents - d.total]] : [[0, 0], [n, d.total]];
+      if(d.start){   /* money that came in lifts the line, or a paycheck would look like saving */
+        var came = 0;
+        pace = [[0, d.start.cents]];
+        days.forEach(function(x){
+          if(x.d <= d.today && x['in']){ pace.push([x.d, d.start.cents + came - d.total * x.d / n]); came += x['in']; pace.push([x.d, d.start.cents + came - d.total * x.d / n]); }
+        });
+        pace.push([n, d.start.cents + came - d.total]);
+      }
+      else { pace = [[0, 0], [n, d.total]]; }
     }
     var vals = pts.map(function(p){ return p.v; }).concat(d.start ? [d.start.cents] : [0]);
-    if(pace){ vals = vals.concat([pace[1][1]]); }
+    if(pace){ vals = vals.concat(pace.map(function(p){ return p[1]; })); }
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if(!d.start){ lo = 0; }
     if(hi - lo < 1000){ hi += 500; lo -= d.start ? 500 : 0; }
@@ -142,7 +177,7 @@
       svg.appendChild(t);
     });
     if(pace){
-      svg.appendChild(node('line', { x1: x(pace[0][0]), y1: y(pace[0][1]), x2: x(pace[1][0]), y2: y(pace[1][1]) }, 'p-chart-pace'));
+      svg.appendChild(node('polyline', { fill: 'none', points: pace.map(function(p){ return x(p[0]) + ',' + y(p[1]); }).join(' ') }, 'p-chart-pace'));
     }
     var path = 'M' + x(0) + ' ' + y(d.start ? d.start.cents : 0);
     pts.forEach(function(p){ path += ' L' + x(p.d) + ' ' + y(p.v); });
@@ -181,18 +216,24 @@
 
     var key = el('div', 'p-budget-key');
     key.appendChild(el('span', 'p-key-line', d.start ? 'Your balance' : 'Spent so far'));
-    if(pace){ key.appendChild(el('span', 'p-key-pace', d.start ? 'On budget: start minus ' + money(d.total, true) + ' over the month' : 'Your ' + money(d.total, true) + ' budget, spread over the month')); }
+    if(pace){ key.appendChild(el('span', 'p-key-pace', d.start ? 'On budget: ' + money(d.total, true) + ' spent evenly' + (d['in'] ? ', plus what came in' : '') : 'Your ' + money(d.total, true) + ' budget, spread over the month')); }
     c.appendChild(key);
   }
 
   /* ---------- the monthly total ---------- */
-  function totalCard(s){
-    var d = s.data, c = P.card(s.root, 'Monthly budget');
+  function totalCard(s, root){
+    var d = s.data, c = P.card(root, 'Monthly budget');
     if(d.total){
       var left = d.total - d.spent;
       c.appendChild(el('p', 'p-big', money(d.spent) + ' of ' + money(d.total, true)));
-      meter(c, d.spent, d.total);
-      c.appendChild(el('p', 'p-row-meta', left >= 0 ? money(left) + ' left in the budget' + (d.this_month ? ', ' + (d.days_in - d.today + 1) + ' days to go.' : '.') : money(-left) + ' over.'));
+      var over = d.this_month ? d.spent - d.total * d.today / d.days_in : 0, togo = d.days_in - d.today + 1;
+      var m = meter(c, d.spent, d.total);
+      if(d.this_month && left >= 0){
+        if(over > 0){ m.classList.add('warn'); }
+        c.appendChild(el('p', 'p-pace' + (over > 0 ? ' over' : ''), Math.abs(over) < 100 ? 'Right on pace.' : money(Math.abs(over), true) + (over > 0 ? ' over pace.' : ' under pace.')));
+        c.appendChild(el('p', 'p-note', money(left) + ' left, about ' + money(left / togo) + (togo === 1 ? ' for today, the last day.' : ' a day for the next ' + togo + ' days.')));
+      }
+      else c.appendChild(el('p', 'p-row-meta', left >= 0 ? money(left) + ' left in the budget' + (d.this_month ? ', ' + (d.days_in - d.today + 1) + ' days to go.' : '.') : money(-left) + ' over.'));
     } else {
       c.appendChild(el('p', 'p-note', 'No monthly total yet. Set one and the Assistant texts you at 50%, 80% and 100%.'));
     }
@@ -264,7 +305,8 @@
       items = el('ul', 'p-rows p-budget-items');
       items.hidden = !open;
       cat.items.forEach(function(it){
-        P.row(items, it.desc, money(it.cents), '', dayText(it.day) + (it.pending ? ' · pending' : '') + (it.guessed ? ' · category guessed' : ''));
+        var one = P.row(items, it.desc, money(it.cents), '', dayText(it.day) + (it.pending ? ' · pending' : '') + (it.guessed ? ' · category guessed' : ''));
+        mover(s, one, it, cat.name);
       });
       if(cat.count > cat.items.length){ items.appendChild(el('li', 'p-row-meta', (cat.count - cat.items.length) + ' older ones not shown.')); }
       show.addEventListener('click', function(){ show.setAttribute('aria-expanded', s.open[cat.name] ? 'true' : 'false'); });
@@ -277,6 +319,29 @@
     }
     li.appendChild(a);
     if(items){ li.appendChild(items); }
+  }
+  /* "Move" on a purchase puts that store under another category, the same press as Stores you sorted */
+  var BASIC = ['food', 'groceries', 'gas', 'transport', 'subscriptions', 'shopping', 'people'];
+  function mover(s, li, it, current){
+    /* the shop's name up to its first number or #, so it matches every charge there (the phone does the same) */
+    var word = String(it.desc || '').split(/[0-9#*]/)[0].replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 30).trim(), pick = null;
+    if(word.length < 3){ return; }
+    var b = P.button(li.querySelector('.p-row-top'), 'Move', 'quiet p-link', function(){
+      if(pick){ pick.remove(); pick = null; b.setAttribute('aria-expanded', 'false'); return; }
+      b.setAttribute('aria-expanded', 'true');
+      pick = el('div', 'p-chips p-move');
+      pick.appendChild(el('p', 'p-row-meta', 'Everything from "' + word + '" goes under:'));
+      s.data.categories.map(function(c){ return c.name; }).concat(s.data.names, BASIC).filter(function(n, i, all){
+        return n !== current && n !== 'other' && all.indexOf(n) === i;
+      }).forEach(function(n){
+        P.button(pick, n, 'p-chip', function(x){
+          P.press('budget_word', { word: word, name: n }, x).then(function(r){ if(told(r)){ again(s); } }).catch(function(){});
+        });
+      });
+      li.appendChild(pick);
+    });
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-label', 'Move ' + it.desc + ' to another category');
   }
   function namesList(s){
     var dl = el('datalist');
@@ -292,11 +357,17 @@
     });
     return dl;
   }
-  function catsCard(s){
-    var d = s.data, c = P.card(s.root, 'By category');
+  function catsCard(s, root){
+    var d = s.data, c = P.card(root, 'By category');
     c.appendChild(namesList(s));
     if(!d.categories.length){ c.appendChild(el('p', 'p-empty', 'Nothing spent yet this month.')); }
     else {
+      /* whether the parts fit in the whole */
+      var given = d.categories.reduce(function(a, x){ return a + (x.limit || 0); }, 0);
+      if(given && d.total){
+        c.appendChild(el('p', 'p-note' + (given > d.total ? ' p-over' : ''), money(given, true) + ' of the ' + money(d.total, true) + ' is given to categories, ' +
+          (given > d.total ? money(given - d.total, true) + ' more than there is.' : money(d.total - given, true) + ' is not.')));
+      }
       var list = P.rows(c);
       d.categories.forEach(function(cat){ catRow(s, list, cat); });
     }
@@ -326,13 +397,13 @@
       P.press('budget_category', { name: n, dollars: v }, b).then(function(r){ if(told(r)){ again(s); } }).catch(function(){});
     });
     box.appendChild(a);
-    box.appendChild(el('p', 'p-row-meta', 'Use one of the names above to budget what is already sorted there, or a new name and put stores under it below.'));
+    box.appendChild(el('p', 'p-row-meta', 'Use one of the names above to budget what is already sorted there, or a new name, then put stores under it below.'));
     c.appendChild(box);
   }
 
   /* ---------- stores under a category ---------- */
-  function wordsCard(s){
-    var d = s.data, c = P.card(s.root, 'Stores you sorted');
+  function wordsCard(s, root){
+    var d = s.data, c = P.card(root, 'Stores you sorted');
     c.appendChild(el('p', 'p-note', 'A store or word here always goes in its category, before the Assistant\'s own guesses. ' +
       'Texting "put Sheetz under gas" does the same.'));
     if(d.words.length){
@@ -374,17 +445,18 @@
 
   function draw(s){
     s.root.textContent = '';
-    s.root.classList.add('p-two');   /* two columns on a desk: the month and the chart, the budget and the categories */
     if(!s.data.on){
       var off = P.card(s.root, 'Budget');
       off.appendChild(el('p', 'p-empty', 'The budget needs the data repo. Connect it under System first.'));
       return;
     }
-    topCard(s);
-    chartCard(s);
-    totalCard(s);
-    catsCard(s);
-    wordsCard(s);
+    /* the month and what is left of it on the left, where it went on the right */
+    var cols = P.columns(s.root, 2);
+    totalCard(s, cols[0]);
+    topCard(s, cols[0]);
+    chartCard(s, cols[0]);
+    catsCard(s, cols[1]);
+    wordsCard(s, cols[1]);
   }
 
   Panel.section({ id: 'budget', render: function(root){

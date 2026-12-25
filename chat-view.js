@@ -51,7 +51,11 @@ window.ChatView = (function(){
     var d = new Date(at * 1000);
     return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
   }
-  function day(at){ var m = /^\d{4}-(\d{2})-(\d{2})/.exec(at); return m ? MONTHS[+m[1] - 1] + ' ' + (+m[2]) : ''; }
+  function day(at){
+    var m = /^\d{4}-(\d{2})-(\d{2})/.exec(at), now = Date.now() / 1000;
+    if(!m){ return ''; }
+    return m[0] === stamp(now).slice(0, 10) ? 'Today' : m[0] === stamp(now - 86400).slice(0, 10) ? 'Yesterday' : MONTHS[+m[1] - 1] + ' ' + (+m[2]);
+  }
   function clock(at){
     var m = / (\d{2}):(\d{2})/.exec(at);
     return m ? ((+m[1]) % 12 || 12) + ':' + m[2] + (+m[1] < 12 ? ' AM' : ' PM') : '';
@@ -312,7 +316,7 @@ window.ChatView = (function(){
     dock.appendChild(box);
     var about = el('p', 'cv-about'); dock.appendChild(about);
     main.appendChild(dock);
-    function words(){ input.placeholder = src.placeholder(); about.textContent = src.about(); about.hidden = !about.textContent; if(loaded){ drawEmpty(); } fit(); }
+    function words(){ input.placeholder = src.placeholder(); about.textContent = src.about(); about.hidden = !about.textContent; about.classList.toggle('stays', !!(src.warns && src.warns())); if(loaded){ drawEmpty(); } fit(); }
 
     /* the buttons in the box keep the keyboard up */
     row.addEventListener('pointerdown', function(e){ if(document.activeElement === input && e.target !== input){ e.preventDefault(); } });
@@ -787,6 +791,7 @@ window.ChatView = (function(){
     input.addEventListener('input', function(){ grow(); ready(); });
     input.addEventListener('keydown', function(e){
       if(e.isComposing){ return; }
+      if(e.key === 'Escape' && !cv.classList.contains('open')){ e.stopPropagation(); input.blur(); return; }   /* out of the box, so the page's own keys work again */
       if(e.key === 'Enter' && !e.shiftKey && !TOUCH){ e.preventDefault(); if(!go.classList.contains('stop')){ send(); } else if(input.value.trim()){ say('Still answering. Press stop, or wait for it to end.', true); } }
       if(e.key === 'ArrowUp' && !input.value && rows.length){   /* up in an empty box: his last words again */
         var mine = rows.map(function(r){ return JSON.parse(r.bare); }).filter(function(m){ return m.me && m.text; }).pop();
@@ -929,11 +934,13 @@ window.ChatView = (function(){
         picker = seg(row, 'Who answers', [['claude', 'Claude'], ['local', 'Local']], model, function(id){ model = id; if(id === 'local'){ lookWho(cans); } up.changed(); up.focus(); });
         picker.hidden = true;
       },
-      placeholder: function(){ return model === 'local' ? 'Message ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local') : 'Message Claude'; },
-      about: function(){ return model === 'local' ? (who && !machine() ? 'Neither home computer can answer right now.' : 'No tools here, and a yes is not a yes.') : 'Same as texting me. A yes here counts.'; },
+      placeholder: function(){ return model === 'local' ? 'Message ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local') : 'Message your Assistant'; },
+      about: function(){ return model === 'local' ? (who && !machine() ? 'Neither home computer can answer right now.' : 'Local can only talk. It can\'t do anything, and a yes here approves nothing.') :
+        'Same as texting your Assistant. If it asks before sending or doing something, a yes here is the go-ahead.'; },
+      warns: function(){ return model === 'local'; },
       welcome: function(){
-        return model === 'local' ? { title: 'Ask ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local'), text: 'Free and private. It has no tools, so it only knows what you type.' } :
-          { title: 'What can I help with?', text: 'Anything you would text me.', tries: ['What is due this week?', 'What is on my list today?', 'Any news in my inbox?'] };
+        return model === 'local' ? { title: 'Ask ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local'), text: 'Free and private. It can only talk, and it only knows what you type.' } :
+          { title: 'What can I help with?', text: 'Anything you would text your Assistant.', tries: ['What is due this week?', 'What is on my list today?', 'Any news in my inbox?'] };
       },
       info: function(){}, up: function(){ return true; }, keeps: function(p){ return !!p.can.old; },
       doing: function(l){ return l.using ? 'Using ' + l.using : l.text ? 'Writing' : 'Thinking'; },

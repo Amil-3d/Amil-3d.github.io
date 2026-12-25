@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- one line per public page; a new project gets a line here (its address is on its card) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://amil-3d.github.io/</loc></url>
+  <url><loc>https://amil-3d.github.io/about.html</loc></url>
+  <url><loc>https://amil-3d.github.io/contact.html</loc></url>
+  <url><loc>https://amil-3d.github.io/motor.html</loc></url>
+  <url><loc>https://amil-3d.github.io/assistant.html</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=orbital-launch-vehicle-team</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=competition-fixed-wing-uav</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=3d-printed-rc-plane</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=fpv-quadcopter-builds</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=ducted-prop-guard-drone</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=custom-pc-case-and-build</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=fdm-printer-modding</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=motor-design-lab</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=hand-wired-macropad</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=curtain-rod-bracket</loc></url>
+  <url><loc>https://amil-3d.github.io/project.html?p=text-message-ai-assistant</loc></url>
+</urlset>

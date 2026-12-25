@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not found · Amil Dhookie</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="/portfolio.css">
 <link rel="stylesheet" href="/look.css">
-<script src="/look.js"></script>
-<style>@view-transition{navigation:auto}</style>
+<script src="/look.js" data-fonts></script>
+<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 </head>
 <body class="pf" data-page="404">
 <div class="sheet">
@@ -26,8 +23,8 @@
 <main id="main">
 <section class="ph-head">
   <div class="t"><div class="m acc">Error 404</div><h1>This drawing isn't in the set.</h1>
-    <p class="brief">The page may have moved. The project index has everything.</p>
-    <div class="cta"><a class="btn p" href="/index.html#work">All projects</a><a class="btn" href="/contact.html">Contact</a></div>
+    <p class="brief" id="asked">There is no page at this address. The project index has everything.</p>
+    <div class="cta"><a class="btn p" href="/index.html#work">All projects</a><a class="btn" href="/index.html">Home</a></div>
   </div>
 </section>
 </main>
@@ -36,6 +33,17 @@
   <nav aria-label="Footer"><a href="https://www.linkedin.com/in/amildhookie">LinkedIn</a><a href="https://github.com/Amil-3d">GitHub</a></nav>
 </footer>
 </div>
+<script>
+/* a near miss goes to the page it meant: any capitals, no .html, or a plain word for it */
+(function(){
+  var key = location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '').replace(/\.html?$/, '');
+  var to = { about:'/about.html', contact:'/contact.html', motor:'/motor.html', models:'/models.html', assistant:'/assistant.html', privacy:'/privacy.html',
+    resume:'/Amil-Dhookie-Resume.pdf', cv:'/Amil-Dhookie-Resume.pdf', projects:'/index.html#work', work:'/index.html#work', project:'/index.html#work',
+    home:'/index.html', index:'/index.html' };
+  if(Object.prototype.hasOwnProperty.call(to, key) && location.pathname !== to[key]){ location.replace(to[key]); return; }
+  if(key && key !== '404'){ document.getElementById('asked').textContent = 'There is no page at ' + location.pathname.slice(0, 60) + '. The project index has everything.'; }
+})();
+</script>
 <script src="/portfolio.js"></script>
 </body>
 </html>

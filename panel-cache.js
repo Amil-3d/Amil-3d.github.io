@@ -39,7 +39,8 @@ window.PanelCache = (function(){
         });
       };
     }
-    function stale(path){ var body = Offline.last(path); return body && { status: 200, body: body, kept: true }; }
+    /* kept: the bot did not give this just now. at: when it did (Now says so instead of "just now"). */
+    function stale(path){ var body = Offline.last(path); return body && { status: 200, body: body, kept: true, at: Offline.from() || 0 }; }
     var ask = through(askBot);
     askAhead = through(askAhead);
     var kept = {}, flying = {}, era = 0, drawing = '', view = null;
@@ -56,7 +57,7 @@ window.PanelCache = (function(){
       var k = kept[path], body = JSON.parse(k.text);
       /* the bot's clock moved on while the answer was kept, or every countdown would be late by its age */
       if(body && path === '/panel/pulse'){ body.now = new Date(Date.parse(body.now) + Date.now() - k.at).toISOString(); }
-      return { status: 200, body: body };
+      return { status: 200, body: body, at: k.at };
     }
     function has(path){ return !!kept[path] && Date.now() - kept[path].at < MOST_AGE; }
     /* asks the bot; two askers at once share one question. Says whether the answer was news. */
@@ -77,8 +78,8 @@ window.PanelCache = (function(){
       return p;
     }
     function fresh(path){
-      return fetchIt(path).then(function(x){ return { status: x.r.status, kept: x.r.kept, body: JSON.parse(JSON.stringify(x.r.body)) }; },
-        function(e){ if(kept[path]){ return copy(path); } throw e; });
+      return fetchIt(path).then(function(x){ return { status: x.r.status, kept: x.r.kept, at: x.r.at, body: JSON.parse(JSON.stringify(x.r.body)) }; },
+        function(e){ if(kept[path]){ var c = copy(path); c.kept = true; return c; } throw e; });
     }
 
     /* Nothing in memory, but something on the device: that, when the bot takes longer than a moment. The new answer
@@ -151,9 +152,11 @@ window.PanelCache = (function(){
     });
 
     /* What the other tabs will ask for, asked once the first view is up, so their first opening is quick too */
-    function ahead(paths){ paths.forEach(function(path){ if(!has(path)){ fetchIt(path, true).catch(function(){}); } }); }
+    function ahead(paths){ return Promise.all(paths.map(function(path){ return has(path) ? null : fetchIt(path, true).catch(function(){}); })); }
+    /* What is already here, or null: the search box looks through it and asks the bot nothing on each key */
+    function peek(path){ return has(path) ? copy(path).body : null; }
 
-    quick.ahead = ahead; quick.draw = draw; quick.pressing = pressing; quick.plain = plain; quick.forget = forget;
+    quick.ahead = ahead; quick.peek = peek; quick.draw = draw; quick.pressing = pressing; quick.plain = plain; quick.forget = forget;
     return quick;
   }
 

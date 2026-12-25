@@ -1,7 +1,7 @@
 /* node motor-check.mjs   Checks the motor lab's math and solids. Prints each real motor against its published numbers. */
 import assert from 'node:assert/strict';
-import { FIRST, REAL, COMBOS, analyse, compare, winding, curve, warm } from './motor-model.js';
-import { parts, step, dxf } from './motor-parts.js';
+import { FIRST, REAL, COMBOS, analyse, compare, winding, curve, warm, fits } from './motor-model.js';
+import { parts, step, dxf, threeMF, BED } from './motor-parts.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a / b - 1) < tol, what + ': ' + a + ' against ' + b);
 
@@ -22,10 +22,22 @@ close(Math.abs(big.waves[0].b), 4 / Math.PI * 1.31 * (3 / 1.05) / (1 + 3 / 1.05)
 /* no steel must be weaker, and a plastic ring too */
 assert.ok(analyse({ ...FIRST, steel: 'none' }).Ke < a.Ke * .7); assert.ok(analyse({ ...FIRST, iron: false }).Ke < a.Ke);
 
+/* a stalled motor obeys Ohm's law, and the chart's burst line says the same as the warning */
+[{ load: 10 }, { load: 3, volts: 3.7 }, { load: 10, volts: 51.8, amps: 100 }].forEach(o => {
+  const d = { ...FIRST, ...o }, r = analyse(d);
+  assert.ok(r.run.stalled); assert.ok(r.run.amps * r.Rhot(80) <= d.volts * 1.001, 'stall current is what the battery can push');
+  close(r.run.copper, r.run.amps ** 2 * r.Rhot(80), 1e-9, 'one temperature'); close(r.run.max, curve(d, r)[0].burst, .01, 'stall torque');
+});
+/* printed parts stay on the bed */
+{ const d = { ...FIRST, stator: 100, depth: 18, tooth: 10.4, yoke: 8 }, p = parts(d, analyse(d)), t = new TextDecoder().decode(threeMF([...p.cup, ...p.mount, ...p.jig].map(solid => ({ solid }))));
+  const at = [...t.matchAll(/transform="1 0 0 0 1 0 0 0 1 (\S+) (\S+) 0"/g)].map(m => [+m[1], +m[2]]), wide = [...t.matchAll(/<object.*?<\/object>/g)].map(o => Math.max(...[...o[0].matchAll(/ x="([\d.]+)"/g)].map(m => +m[1])));
+  assert.equal(at.length, 3); assert.ok(at.some(p => p[1] > 0)); at.forEach((p, i) => assert.ok(p[0] + wide[i] <= BED, 'part ' + i + ' off the bed')); }
+
 /* real motors */
 REAL.forEach(m => {
   const c = compare(m), pc = v => (v * 100).toFixed(0).padStart(4) + '%';
   console.log(m.name.padEnd(32), 'Kv', String(Math.round(m.kv)).padStart(5), String(Math.round(c.kv)).padStart(5), pc(c.kvOff), '  mOhm', (m.r * 1e3).toFixed(1).padStart(6), (c.r * 1e3).toFixed(1).padStart(6), pc(c.rOff), '  spin W', c.spin.toFixed(1).padStart(5), c.spinModel.toFixed(1).padStart(5));
+  assert.ok(fits(m.d), m.name + ' has room for wire');
   assert.ok(Math.abs(c.kvOff) < .22 && Math.abs(c.rOff) < .2, m.name);
 });
 
@@ -44,4 +56,16 @@ for(let i = 0; i < 150; i++){
     if(i % 15 === 0){ assert.ok(!/NaN|Infinity/.test(step(p.stator, 'x') + dxf(d))); }
   }catch(e){ console.error(what); throw e; }
 }
+/* the ends of the sliders: whatever counts as having room for wire has to make clean files */
+assert.ok(!fits({ ...FIRST, stator: 20, tooth: 20 }));
+let made = 0;
+for(let i = 0; i < 400; i++){
+  const [slots, poles] = COMBOS[i % COMBOS.length], ends = (lo, hi) => rnd(0, 1) > .5 ? rnd(lo, hi) : rnd(0, 1) > .5 ? lo : hi;
+  const d = { ...FIRST, slots, poles, stator: ends(20, 100), stack: ends(4, 50), gap: ends(.2, 3), magnet: ends(1, 10), cover: ends(.5, 1), flat: rnd(0, 1) > .5, tooth: ends(1, 20), yoke: ends(1, 15), depth: ends(2, 30), opening: ends(.5, 10), ring: ends(1, 10), turns: Math.round(ends(2, 120)), wire: ends(.255, 1.291) };
+  if(!fits(d)){ continue; }
+  made++;
+  const p = parts(d, analyse(d)), all = ['stator', 'ring', 'magnets', 'cup', 'mount', 'jig'].flatMap(k => p[k] || []);
+  try{ all.forEach(shut); assert.ok(!/NaN|Infinity/.test(step(all, 'x') + dxf(d))); }catch(e){ console.error(JSON.stringify(d)); throw e; }
+}
+assert.ok(made > 60);
 console.log('All good.');

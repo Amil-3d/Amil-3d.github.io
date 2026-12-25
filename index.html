@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amil Dhookie — Mechanical Engineering</title>
-<meta name="description" content="Mechanical engineering portfolio of Amil Dhookie — rocket structures, UAV systems, FPV drones, 3D printing, and design for manufacture.">
-<meta property="og:title" content="Amil Dhookie — Mechanical Engineering">
-<meta property="og:description" content="Rocket structures, UAV systems, FPV drones, 3D printing, and design for manufacture.">
+<title>Amil Dhookie · Mechanical Engineering at Virginia Tech</title>
+<meta name="description" content="Mechanical engineering portfolio of Amil Dhookie, a first-year student at Virginia Tech: rocket structures, UAV systems, FPV drones, 3D printing, and design for manufacture.">
+<meta property="og:title" content="Amil Dhookie · Mechanical Engineering at Virginia Tech">
+<meta property="og:description" content="First-year student portfolio: rocket structures, UAV systems, FPV drones, 3D printing, and design for manufacture.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://amil-3d.github.io/">
-<meta property="og:image" content="https://amil-3d.github.io/img/printed-rc-plane/printed-rc-plane-01-printed-plane-assembled.jpg">
+<meta property="og:image" content="https://amil-3d.github.io/img/olvt/olvt-03-wiring-channel-printed-closeup.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Amil Dhookie","url":"https://amil-3d.github.io/",
@@ -18,9 +18,6 @@
 </script>
 <link rel="canonical" href="https://amil-3d.github.io/">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,8 +25,8 @@
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="cad-viewer.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
-<style>@view-transition{navigation:auto}</style>
+<script src="look.js" data-fonts></script>
+<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 </head>
 <body class="pf" data-page="home">
 <a class="skip" href="#main">Skip to content</a>
@@ -44,30 +41,31 @@
 <main id="main">
 <section class="hero">
   <div class="l">
-    <div class="m muted">First-year mechanical engineering at Virginia Tech, class of 2030</div>
+    <div class="m muted">First-year mechanical engineering student at Virginia Tech, class of 2030</div>
     <h1>I design and build rocket parts, drones and RC planes.</h1>
-    <p class="lede">Right now that means wiring channels and other printed parts for the Orbital Launch Vehicle Team's two-stage rocket. Before college I managed my high school's 12-person drone team, built FPV quads and rebuilt my 3D printer to keep up with all of it.</p>
+    <p class="lede">I'm on the structures team of Virginia Tech's Orbital Launch Vehicle Team, making wiring channels and other printed parts for its two-stage rocket. Before college I managed my high school's 12-person drone team, built FPV quads and rebuilt my 3D printer.</p>
     <div class="cta"><a class="btn p" href="#work">See the projects</a><a class="btn" href="Amil-Dhookie-Resume.pdf">Résumé (PDF)</a></div>
   </div>
   <figure class="fig" id="fig" aria-roledescription="carousel" aria-label="Featured projects">
-    <a class="ph" href="#work" aria-live="polite"><img class="on" src="img/printed-rc-plane/printed-rc-plane-01-printed-plane-assembled.jpg" alt="3D-printed RC plane, assembled"></a>
-    <figcaption class="cap m"><span id="figcap">3D-printed RC plane</span><span id="figmeta" class="hide-xs"></span></figcaption>
+    <!-- the real first slide (the first featured project's first photo), so nothing changes when the script takes over -->
+    <a class="ph" href="project.html?p=orbital-launch-vehicle-team"><img class="on" src="img/small/olvt-03-wiring-channel-printed-closeup-1200.webp" srcset="img/small/olvt-03-wiring-channel-printed-closeup-480.webp 480w, img/small/olvt-03-wiring-channel-printed-closeup-1200.webp 1200w" sizes="(min-width:1800px) 860px, (min-width:861px) 50vw, 94vw" fetchpriority="high" alt="Printed wiring channel with the screw-down plate fastened and the Molex connector seated in its opening"></a>
+    <figcaption class="cap m"><span id="figcap"><a href="project.html?p=orbital-launch-vehicle-team">Orbital Launch Vehicle Team</a></span><span id="figmeta">Virginia Tech OLVT · Structures · 2026–present</span></figcaption>
     <div class="ctl">
       <button id="figprev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button id="figpause" aria-label="Pause slideshow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
       <button id="fignext" aria-label="Next project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div class="ticks" aria-hidden="true"></div>
+      <div class="ticks" role="group" aria-label="Pick a project"></div>
     </div>
   </figure>
 </section>
 <section class="idx" id="work">
-  <div class="h m"><h2 class="sh">Rockets, drones, printers and code</h2><span class="m muted" id="count"></span><a class="to3d m" href="motor.html">Motor lab</a><a class="to3d m" href="models.html">3D models</a></div>
+  <div class="h m"><h2 class="sh">Rockets, drones, printers and code</h2><span class="m muted" id="count"></span><a class="to3d m" href="motor.html">Try the motor design tool</a><a class="to3d m" id="to3d" href="models.html" hidden>Turn the 3D models</a></div>
   <div class="flt" id="filters" role="group" aria-label="Filter projects by area"></div>
   <div id="projects"></div>
 </section>
 <section class="closer">
-  <p class="big">Got a build that needs designing, printing or flying?</p>
-  <a class="btn p" href="contact.html">Let's talk</a>
+  <h2 class="big">Questions about any of these builds?</h2>
+  <div class="cta"><a class="btn p" href="mailto:amild@vt.edu">Email me</a><a class="btn" href="Amil-Dhookie-Resume.pdf">Résumé (PDF)</a></div>
 </section>
 </main>
 <footer class="foot m">

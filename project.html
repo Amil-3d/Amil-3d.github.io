@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project · Amil Dhookie</title>
 <meta name="description" content="A project by Amil Dhookie, mechanical engineering student at Virginia Tech.">
+<!-- shared links: every project uses this one page, so a preview shows these -->
+<meta property="og:title" content="A project by Amil Dhookie, mechanical engineering student at Virginia Tech">
+<meta property="og:description" content="Photos, what he did and how it turned out: rocket structures, UAVs, drones and 3D printing.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://amil-3d.github.io/img/olvt/olvt-03-wiring-channel-printed-closeup.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,8 +19,8 @@
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="cad-viewer.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
-<style>@view-transition{navigation:auto}</style>
+<script src="look.js" data-fonts></script>
+<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 </head>
 <body class="pf" data-page="project">
 <a class="skip" href="#main">Skip to content</a>
@@ -48,11 +51,13 @@
 </footer>
 </div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
-  <img id="lbimg" alt="">
-  <div class="cap m" id="lbcap"></div>
-  <button class="prev" id="lbprev" aria-label="Previous photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <button class="next" id="lbnext" aria-label="Next photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button class="close" id="lbclose" aria-label="Close viewer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="lbtop m"><span id="lbnum"></span><button type="button" id="lbclose" aria-label="Close viewer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="lbview" id="lbview"><img id="lbimg" alt="" draggable="false"></div>
+  <div class="lbbot m">
+    <button type="button" id="lbprev" aria-label="Previous photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <p id="lbcap" aria-live="polite"></p>
+    <button type="button" id="lbnext" aria-label="Next photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </div>
 <script src="portfolio.js"></script>
 <script src="motion.js"></script>
