@@ -9,7 +9,9 @@
      - Any button press, and signing out, forgets everything, so a view never shows what was true before a press.
      - Reads that must be exact are not in KEEP and always wait for the bot: drafts on the Mail page, switches, chat,
        jobs, live runs.
-     - If the bot cannot be reached, the view keeps what it shows, or shows the last answer it has.
+     - If the bot cannot be reached, the view keeps what it shows, or shows the last answer it has. The few reads that
+       offline.js keeps on the device are shown from there when nothing newer is in memory: at once with no signal,
+       after a moment when the bot is slow to answer.
    PanelCache.need(name): loads one of the big parts only some views use (scratch paper, notebooks, flashcards),
    once, and resolves when it is ready. PanelCache.later() loads them all quietly after the first view is up, so
    they are normally there before he asks for one. */
@@ -22,7 +24,24 @@ window.PanelCache = (function(){
                '/panel/misc': [], '/panel/texts': [] };
 
   /* askAhead: what ahead() asks with, so a tab he has not opened puts no warning on the one he is on */
-  function wrap(ask, askAhead){
+  function wrap(askBot, askAhead){
+    var Offline = window.Offline;
+    /* The bot's answer, kept for later. With no answer: the last one kept on the device, if there is one. */
+    function through(how){
+      return function(path, options){
+        return how(path, options).then(function(r){
+          if(r.status === 200){ Offline.save(path, r.body); return r; }
+          return r.status >= 500 && stale(path) || r;
+        }, function(e){
+          var r = e && e.message === 'signed out' ? null : stale(path);
+          if(r){ return r; }
+          throw e;
+        });
+      };
+    }
+    function stale(path){ var body = Offline.last(path); return body && { status: 200, body: body, kept: true }; }
+    var ask = through(askBot);
+    askAhead = through(askAhead);
     var kept = {}, flying = {}, era = 0, drawing = '', view = null;
 
     function forget(){ kept = {}; flying = {}; era++; }
@@ -45,7 +64,7 @@ window.PanelCache = (function(){
       if(flying[path]){ return flying[path]; }
       var mine = era, p = (quiet ? askAhead : ask)(path).then(function(r){
         if(flying[path] === p){ delete flying[path]; }
-        if(r.status !== 200 || mine !== era){ return { r: r, news: false }; }
+        if(r.status !== 200 || r.kept || mine !== era){ return { r: r, news: false }; }
         var g = gist(path, r.body), news = !kept[path] || kept[path].gist !== g;
         kept[path] = { at: Date.now(), text: JSON.stringify(r.body), gist: g };
         return { r: r, news: news };
@@ -58,10 +77,29 @@ window.PanelCache = (function(){
       return p;
     }
     function fresh(path){
-      return fetchIt(path).then(function(x){ return { status: x.r.status, body: JSON.parse(JSON.stringify(x.r.body)) }; },
+      return fetchIt(path).then(function(x){ return { status: x.r.status, kept: x.r.kept, body: JSON.parse(JSON.stringify(x.r.body)) }; },
         function(e){ if(kept[path]){ return copy(path); } throw e; });
     }
 
+    /* Nothing in memory, but something on the device: that, when the bot takes longer than a moment. The new answer
+       is drawn when it comes. */
+    function soon(path, p){
+      if(!Offline.has(path)){ return p; }
+      var v = view, answered = false;
+      p.then(function(){ answered = true; }, function(){ answered = true; });
+      return Promise.race([p, new Promise(function(ok){
+        setTimeout(function(){
+          var r = !answered && stale(path);
+          if(!r){ return; }
+          ok(r);
+          p.then(function(x){ if(!x.kept && x.status === 200 && v && v === view){ again(v); } }, function(){});
+        }, navigator.onLine === false || window.Steady.why() ? 300 : 2500);
+      })]);
+    }
+    /* his changes that are still waiting to be sent show on every answer about that day */
+    function mine(path, p){
+      return path.split('?')[0] !== '/panel/today' ? p : p.then(function(r){ if(r.status === 200){ Offline.change(r.body); } return r; });
+    }
     /* a press on its way: what was true before it may not be now, both while it runs and after */
     function pressing(p){
       forget();
@@ -69,14 +107,15 @@ window.PanelCache = (function(){
     }
     function quick(path, options){
       if(options){ return pressing(ask(path, options)); }
-      if(!KEEP[path.split('?')[0]]){ return ask(path); }
-      if(!drawing || !has(path)){ return fresh(path); }
+      if(!KEEP[path.split('?')[0]]){ return /^\/panel\/study\/cards\?/.test(path) ? soon(path, ask(path)) : ask(path); }
+      if(!drawing || !has(path)){ return mine(path, soon(path, fresh(path))); }
       if(drawing === 'first'){
         var v = view;
         fetchIt(path).then(function(x){ if(x.news && v === view){ again(v); } }, function(){});
       }
-      return Promise.resolve(copy(path));
+      return mine(path, Promise.resolve(copy(path)));
     }
+    window.addEventListener('offline:sent', forget);
 
     /* ---------- drawing a view ---------- */
     function again(v){
@@ -96,6 +135,7 @@ window.PanelCache = (function(){
     /* Runs how(quiet), which draws a view into root. The answers it asks for while drawing may be kept ones. */
     function draw(root, how, mode){
       if(view){ clearTimeout(view.timer); }
+      if(!mode && !window.Steady.why()){ Offline.seen(); }   /* how old the last view was says nothing about this one */
       view = { root: root, how: how, timer: 0, used: false };
       var mine = view;
       drawing = mode || 'first';
@@ -103,7 +143,7 @@ window.PanelCache = (function(){
       finally{ setTimeout(function(){ if(view === mine){ drawing = ''; } }, 0); }   /* after the kept answers and what they ask for */
     }
     /* A view that must not use kept answers */
-    function plain(){ if(view){ clearTimeout(view.timer); } view = null; drawing = ''; }
+    function plain(){ if(!window.Steady.why()){ Offline.seen(); } if(view){ clearTimeout(view.timer); } view = null; drawing = ''; }
 
     /* once he has pressed or typed something in a view it is his: a workbook, a card set or a form may be open in it */
     ['click', 'input'].forEach(function(t){
@@ -149,7 +189,8 @@ window.PanelCache = (function(){
   }
   function later(){
     setTimeout(function(){
-      Object.keys(PARTS).reduce(function(before, name){ return before.then(function(){ return need(name); }); }, Promise.resolve()).catch(function(){});
+      Object.keys(PARTS).reduce(function(before, name){ return before.then(function(){ return need(name); }); }, Promise.resolve())
+        .then(function(){ window.Offline.files(all()); }).catch(function(){});
     }, 1500);
   }
   /* every file above, for the reload buttons, which fetch the newest copy of each */

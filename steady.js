@@ -8,12 +8,13 @@
                                  the same press even after a reload.
    - Steady.draft(input, key)    keeps what he typed on this device, through a redraw, a reload or a login that ran out,
      Steady.sent(key)            until it was sent or cancelled. Signing out wipes all of it.
+   - no signal at all            the last answers and the changes he makes meanwhile are offline.js's.
    - the bar                     one line that says what is wrong (no signal, the bot is not answering, starting up) and
                                  that it is trying again. Steady.bar(before) says where it sits.
    - "steady:back" on window     the bot answers again. The pages draw the open view again if a read had failed. */
 window.Steady = (function(){
   'use strict';
-  var Login = window.AssistantLogin;
+  var Login = window.AssistantLogin, Offline = window.Offline;
   var PRESS_TRY_MS = 60000;               /* how long a press keeps trying before it says so */
   var PENDING = 'steady-pending', PENDING_MS = 45 * 60000;   /* the bot keeps ids for an hour */
   var DRAFT = 'draft:', DRAFT_MS = 7 * 86400000;
@@ -34,10 +35,15 @@ window.Steady = (function(){
     down: 'Bot not answering.',
     starting: 'The bot is starting up.',
     slow: 'Still loading. The signal is weak.',
+    old: 'Not up to date yet.',
     back: 'Back online.',
     unread: 'Part of this page did not load.'
   };
-  function clock(ms){ return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function clock(ms){
+    var d = new Date(ms), o = { hour: 'numeric', minute: '2-digit' };
+    if(d.toDateString() !== new Date().toDateString()){ o.weekday = 'short'; }
+    return d.toLocaleString('en-US', o);
+  }
   function why(){ return state === 'ok' ? '' : TEXT[state]; }
   function makeBar(before){
     bar = document.createElement('div');
@@ -49,6 +55,7 @@ window.Steady = (function(){
     tryBtn.type = 'button';
     tryBtn.textContent = 'Try now';
     tryBtn.addEventListener('click', function(){
+      if(bar.dataset.kind === 'trouble'){ Offline.trouble(''); return; }
       if(state === 'ok' && redraw){ redraw(); return; }
       words.textContent = 'Trying…';
       probe(true);
@@ -60,15 +67,19 @@ window.Steady = (function(){
   function paint(kind){
     if(!bar){ return; }
     clearTimeout(hideTimer);
-    kind = kind || (state !== 'ok' ? state : slow ? 'slow' : redraw ? 'unread' : '');
+    var from = Offline.from(), left = Offline.count(), text;
+    kind = kind || (state !== 'ok' ? state : Offline.trouble() ? 'trouble' : slow ? 'slow' : from ? 'old' : redraw ? 'unread' : '');
     bar.hidden = !kind;
     if(!kind){ return; }
-    var text = TEXT[kind];
+    text = kind === 'trouble' ? Offline.trouble() : TEXT[kind];
+    if(from && kind !== 'back' && kind !== 'trouble'){ text += ' This is from ' + clock(from) + '.'; }
     if(state !== 'ok' && holding){ text += ' Waiting to send.'; }   /* a button he pressed is still trying */
-    else if(lastOk && (kind === 'offline' || kind === 'down')){ text += ' Last answer ' + clock(lastOk) + '.'; }
+    else if(state !== 'ok' && left){ text += ' ' + left + ' change' + (left === 1 ? '' : 's') + ' waiting to send.'; }
+    else if(!from && lastOk && (kind === 'offline' || kind === 'down')){ text += ' Last answer ' + clock(lastOk) + '.'; }
     if(words.textContent !== text){ words.textContent = text; }
     bar.dataset.kind = kind;
-    tryBtn.hidden = kind === 'slow' || kind === 'back';
+    tryBtn.hidden = kind === 'slow' || kind === 'old' || kind === 'back';
+    tryBtn.textContent = kind === 'trouble' ? 'OK' : 'Try now';
     if(kind === 'back'){ hideTimer = setTimeout(function(){ paint(); }, 2500); }
   }
   function set(next){
@@ -83,6 +94,7 @@ window.Steady = (function(){
         go.forEach(function(f){ f(); });
         window.dispatchEvent(new Event('steady:back'));
       }
+      if(Offline.count()){ Offline.send(); }
     } else {
       if(was !== next){ paint(); window.dispatchEvent(new Event('steady:state')); }
       probeSoon();
@@ -134,11 +146,18 @@ window.Steady = (function(){
         return r;
       }, function(e){
         /* already known to be down: one try is enough, the bar and the probe do the rest */
-        if(state !== 'ok' || ++tries > 2){ lost(); throw e; }
+        if(state !== 'ok' || navigator.onLine === false || ++tries > 2){ lost(); throw e; }
         return wait(tries * 900).then(go);
       });
     }
     return go();
+  }
+
+  /* One try, for offline.js, which tries again by itself */
+  function once(path, options){
+    options = options || {};
+    options.wait = options.wait || 20000;
+    return call(path, options).then(got, function(e){ lost(); throw e; });
   }
 
   /* ---------- presses ---------- */
@@ -171,6 +190,12 @@ window.Steady = (function(){
   function press(name, args){
     var mark = name + ':' + print(JSON.stringify(args || {})), again = /_again$/.test(name);   /* asked twice on purpose is two */
     if(flying[mark] && !again){ return flying[mark]; }
+    /* a change that can wait is kept and sent later, after the ones already waiting */
+    var waits = Offline.takes(name);
+    if(waits && (state === 'offline' || state === 'down' || navigator.onLine === false || Offline.count())){
+      if(navigator.onLine === false){ set('offline'); }
+      return Offline.add(name, args, newId(), false);
+    }
     var id = null, sent = false, laters = 0, held = false, began = Date.now(), asked = 0;
     pending(function(all){
       /* the same press whose answer never came back keeps its id; anything else pressed on that button lets it go */
@@ -186,8 +211,9 @@ window.Steady = (function(){
     function go(){
       if(navigator.onLine === false && !sent){ set('offline'); return later(); }   /* certainly not sent yet */
       sent = true;
-      return call('/panel/do/' + name + '?once=' + id, { json: args || {}, stay: true, wait: repeats ? 20000 : 45000 }).then(function(r){
+      return call('/panel/do/' + name + '?once=' + id, { json: args || {}, stay: true, wait: waits ? 12000 : repeats ? 20000 : 45000 }).then(function(r){
         got(r);
+        if(starting(r) && waits){ known(); return Offline.add(name, args, id, false); }
         if(starting(r)){ sent = false; return later(r); }          /* turned away at the door, so not done */
         if(r.status === 409 && r.body.error === 'still_working'){
           if(++asked > 20){ throw new Error('The bot is still working on that. Look again in a minute.'); }
@@ -196,9 +222,11 @@ window.Steady = (function(){
         known();
         if(r.status === 409 && r.body.error === 'already_done'){ return { status: 200, body: { ok: true, started: true, repeated: true } }; }
         if(r.status === 409 && r.body.error === 'unsure'){ throw new Error('The bot restarted in the middle of that. Check whether it went through before you press it again.'); }
+        if(r.status === 200 && r.body.ok !== false){ Offline.did(name, args); }
         return r;
       }, function(e){
         lost();
+        if(waits){ known(); return Offline.add(name, args, id, true); }
         if(!repeats){ known(); throw new Error('No answer, so it may or may not have gone through. Check before you press it again.'); }
         return later();
       });
@@ -265,7 +293,7 @@ window.Steady = (function(){
     });
   }
 
-  return { get: get, press: press, draft: draft, sent: sent, keepWork: keepWork, keptWork: keptWork, typing: typing, why: why, bar: makeBar,
+  return { get: get, once: once, show: function(){ if(state === 'ok' && navigator.onLine === false && Login.has()){ set('offline'); } else{ paint(); } }, press: press, draft: draft, sent: sent, keepWork: keepWork, keptWork: keptWork, typing: typing, why: why, bar: makeBar,
            retry: function(){ probe(true); },
            /* the bot answered but could not read something: the bar offers to draw the view again; null takes it away */
            unread: function(again){ redraw = again; paint(); },
