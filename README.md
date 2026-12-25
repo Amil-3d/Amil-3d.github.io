@@ -67,7 +67,8 @@ The three `sample-` files are made up and can be deleted.
 - `sitemap.xml`, `robots.txt`: for search engines. A new project needs its line in `sitemap.xml`.
 - `assistant.html`, `assistant.css`, `assistant.js` — the Assistant project page and its private dashboard. They hold no data: the page fetches it from the bot, and the private part only after a password
 - `privacy.html` — the Assistant's privacy policy, in the same phone-app shell as the rest
-- `favicon.svg`, `favicon.png` — the cube tab icon; `apple-touch-icon.png` adds the quadcopter, which only reads when larger
+- `favicon.svg`, `favicon.png` — his logo, the "a.", as the tab icon, without the curved cut (it blurs that small);
+  `apple-touch-icon.png` and `icons/app-*.png` have the cut. The page headers carry the logo with his name as inline SVG
 - `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
   (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
 - `motor.html`, `motor.js`, `motor.css` — the motor lab: design a brushless motor and watch torque, speed and heat. The design is
