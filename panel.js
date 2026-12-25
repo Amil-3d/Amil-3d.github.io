@@ -449,6 +449,8 @@
   function busy(){
     return $('app').hidden || Steady.typing($('view')) || !!document.querySelector('#view .cv,.nb-full') || document.documentElement.classList.contains('p-book-open') || !!(drawn && drawn.busy && drawn.busy());
   }
+  /* These stay live by themselves (panel-cache.js); Now does it in pulse.js, and the rest are places he works in */
+  ask.keepLive(function(){ return /^(assistant\/today|texts|budget|misc|apps|tailnet)$/.test(current) && !busy(); });
   /* Opened on the kept answers while the bot answers with errors: ask again until it is well */
   function askAgain(){
     clearTimeout(load.timer);

@@ -532,10 +532,16 @@
   }
   $('reload').appendChild(icon('reload'));
   $('reload').addEventListener('click', reloadApp);
+  /* a workbook, half a sentence, a sheet or picked slots: not the moment to draw the page again */
+  function inTheMiddle(){
+    return $('app').hidden || !!sheetOpen || !!dock || !!SNUG[state.route] || !!document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'));
+  }
+  /* Home, Day, Money and the like stay live by themselves (panel-cache.js). Now does it in pulse.js; the rest are places
+     he works in, so they are left as they are. */
+  ask.keepLive(function(){ return /^(home|news|day|money|tailnet|more)$/.test(state.route) && !inTheMiddle(); }, function(){ loadHome().catch(function(){}); });
   /* Back on the phone after a while: show fresh numbers, unless he is typing or in the middle of something */
   document.addEventListener('visibilitychange', function(){
-    if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
-    if(document.querySelector('.wb-full') || Steady.typing($('view')) || dock){ return; }   /* a workbook, half a sentence or picked slots */
+    if(document.visibilityState !== 'visible' || inTheMiddle() || KEPT[state.route]){ return; }   /* those keep themselves live, below */
     if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships|coach)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
   });
@@ -543,7 +549,7 @@
      A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
     if(!$('app').hidden){ loadHome().catch(function(){}); }   /* paused may have changed meanwhile */
-    if($('app').hidden || !failedRead || SNUG[state.route] || sheetOpen || dock || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ return; }
+    if(!failedRead || inTheMiddle()){ return; }
     render();
   });
 
@@ -2799,7 +2805,7 @@
     if(!state.old){ return; }
     startTimer = setTimeout(function(){
       if($('app').hidden){ return; }
-      if(Steady.state !== 'ok' || document.hidden || sheetOpen || dock || SNUG[state.route] || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ askAgain(); return; }
+      if(Steady.state !== 'ok' || document.hidden || inTheMiddle()){ askAgain(); return; }
       loadHome().then(function(){ if(state.old){ askAgain(); } else{ render(); } }, askAgain);
     }, 15000);
   }

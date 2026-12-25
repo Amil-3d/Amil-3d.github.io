@@ -9,7 +9,8 @@
 .steady-bar button{flex:none;min-height:44px;margin:-2px 0;padding:0 4px;border:0;background:none;color:var(--p-accent-ink,var(--p-accent));font:inherit;font-weight:600;cursor:pointer}
 .steady-bar button[hidden]{display:none}
 /* phone: right under the top bar, and it stays there */
-.top + .steady-bar{position:sticky;top:calc(var(--top,0px) + 63px);z-index:19;padding:0 calc(var(--pad,16px) + var(--right,0px)) 0 calc(var(--pad,16px) + var(--left,0px))}
+.top + .steady-bar{position:sticky;top:calc(var(--top,0px) + 63px);z-index:19;
+  margin:0 calc(var(--pad,16px) + var(--right,0px)) 0 calc(var(--pad,16px) + var(--left,0px));padding:0 12px;border-radius:var(--p-radius-small,12px)}   /* clear of the camera and clock beside the page */
 .steady-bar:not([hidden]) + #view .stack.pg-home{min-height:calc(100dvh - var(--top) - 136px - var(--tabs) - var(--bottom))}   /* Home still ends at the tabs */
 /* panel: inside the page header, which already sticks */
 .p-head .steady-bar{margin:12px 0;padding:0 12px;border-radius:var(--p-radius-small)}
