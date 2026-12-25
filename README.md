@@ -67,6 +67,9 @@ The three `sample-` files are made up and can be deleted.
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
 - `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
   (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
+- `motor.html`, `motor.js`, `motor.css` — the motor lab: design a brushless motor and watch torque, speed and heat. The design is
+  kept in the address after `#`. `motor-model.js` is the math and the real motors it is compared with, `motor-parts.js` makes the
+  solids and writes STEP, 3MF and DXF, `motor-view.js` is the 3D. After changing the math or the shapes run `node motor-check.mjs`
 - `cad-viewer.js`, `cad-viewer.css` — the 3D viewer, also used by `project.html`: turn, zoom, set views, edges, a cut through
   the part, full screen. `cad-worker.js` reads STEP and 3MF off the main thread
 - `vendor/three` (three.js 0.188.0, MIT) is a bundle of only the parts the viewer imports, made with esbuild (`--bundle --minify
