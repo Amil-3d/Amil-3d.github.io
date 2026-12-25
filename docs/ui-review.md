@@ -106,5 +106,5 @@ startup lead plus a VT professor. Changed from what they agreed on and what the 
   "My texting bot".
 
 Still open, because they need facts only Amil has: real numbers for the fact boxes, results and failures on each
-project, whether the printed UAV wing was built and flown, the 80 mm/s² figure, Raspberry Pi or Sonic Pad, Onshape or
+project, whether the printed UAV wing was built and flown, Raspberry Pi or Sonic Pad, Onshape or
 Fusion for the PC case, whether the RC plane is his own design, and what internship or lab he is looking for.
