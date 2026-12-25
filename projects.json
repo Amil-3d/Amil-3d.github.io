@@ -384,6 +384,37 @@
     "link": ""
   },
   {
+    "title": "Motor Design Lab",
+    "role": "Personal Project · Design tool · 2026",
+    "category": "Electronics & code",
+    "brief": "Design a brushless motor in the browser and see what each change does to torque, speed and heat.",
+    "facts": [
+      {
+        "value": "10 motors",
+        "label": "with published numbers, checked against the math"
+      },
+      {
+        "value": "STEP, 3MF, DXF",
+        "label": "files for Fusion, the printer and a laser cutter"
+      }
+    ],
+    "summary": "I want to build a brushless motor from scratch, and this page is for picking the design before buying parts. Sliders change the magnets, the winding, the steel and the size. The page works out the field in the air gap, the speed, the torque and how hot it gets, and says when something will not work, like wire that does not fit the slot. It also lists how far its numbers are from ten real motors, three of them hand-built. The finished design downloads as solid parts for Fusion.",
+    "images": [
+      {
+        "src": "img/motor-lab/motor-lab-01-design-page.jpg",
+        "alt": "The motor lab: a brushless motor taken apart in 3D beside the sliders for its winding"
+      }
+    ],
+    "tags": [
+      "Brushless motors",
+      "Electromagnetics",
+      "JavaScript",
+      "three.js",
+      "Fusion 360"
+    ],
+    "link": "motor.html"
+  },
+  {
     "title": "Hand-Wired Macropad",
     "role": "Personal Project · 2025",
     "category": "Electronics & code",

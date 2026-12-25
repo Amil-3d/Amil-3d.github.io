@@ -41,6 +41,8 @@ html[data-look="clean"]:not([data-theme="light"]) .cv-card{border-color:transpar
 .mdl-about h2{margin:0;font-size:var(--fs-4);font-weight:600;letter-spacing:-.015em}
 .mdl-about p{margin:var(--s1) 0 0;color:var(--muted);max-width:65ch}
 .idx .h .to3d{margin-left:auto;color:var(--accent);text-decoration:none;white-space:nowrap;padding:10px 0}
+.idx .h .to3d+.to3d{margin-left:0}
+@media(max-width:620px){.idx .h{flex-wrap:wrap;justify-content:flex-start}.idx .h .sh{flex:1 0 100%}.idx .h .to3d{margin-left:0}}
 .idx .h .to3d:hover{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:620px){.cv-card{padding:var(--s3)}}
 @media print{.cv-card{display:none}}
