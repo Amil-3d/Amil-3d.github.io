@@ -330,7 +330,7 @@
     "cad": true,
     "models": [
       {
-        "src": "models/pc-case-early.step",
+        "src": "models/pc-case-early.3mf",
         "label": "PC case, early version"
       }
     ]

@@ -1,5 +1,5 @@
 [
-  { "file": "pc-case-early.step", "title": "PC case, early version", "about": "An early version of my mini-ITX case, printed in two halves with a dual-fan GPU shroud. The case I built came out of later versions." },
+  { "file": "pc-case-early.3mf", "title": "PC case, early version", "about": "An early version of my mini-ITX case, printed in two halves with a dual-fan GPU shroud. The case I built came out of later versions." },
   { "file": "sample-gears.3mf", "title": "Sample gear pair", "about": "A made-up pair of gears, from a 3MF file laid out the way Bambu Studio saves one.", "sample": true },
   { "file": "sample-knob.stl", "title": "Sample knob", "about": "A made-up knob, hollow underneath, from an STL file. Try Cut on X.", "sample": true },
   { "file": "sample-motor-mount.step", "title": "Sample motor mount", "about": "A made-up part to show the viewer: a bracket, a motor and its shaft, from a STEP file.", "sample": true }
