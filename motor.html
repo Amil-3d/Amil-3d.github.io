@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor lab · Amil Dhookie</title>
+<meta name="description" content="Design a brushless motor in the browser: change the magnets, windings and size, and watch torque, speed and heat change on a 3D model.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="motor.css">
+<link rel="stylesheet" href="motion.css">
+<script src="look.js"></script>
+<style>@view-transition{navigation:auto}</style>
+</head>
+<body class="pf" data-page="motor">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+<header class="tb m">
+  <a class="cell" href="index.html"><small>Name</small><b>Amil Dhookie</b></a>
+  <div class="hide-s"><small>Discipline</small><b>Mechanical Eng.</b></div>
+  <div class="hide-s"><small>School</small><b>Virginia Tech</b></div>
+  <nav class="nav" aria-label="Main"><a href="index.html#work" aria-current="page">Work</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="Amil-Dhookie-Resume.pdf">Résumé</a><button id="theme" aria-label="Switch light or dark"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button></nav>
+</header>
+
+<main id="main">
+<section class="ph-head">
+  <div class="t">
+    <a class="crumb m" href="index.html#work">&larr; All projects</a>
+    <h1>Motor lab</h1>
+    <p class="brief">Design a brushless motor. Change the magnets, the winding or the size, and see what it does to torque, speed and heat.</p>
+  </div>
+</section>
+
+<div class="mo-lab">
+  <section class="mo-card mo-stage" aria-label="The motor">
+    <div class="mo-view" id="stage"><p class="mo-nogl m" id="nogl" hidden>This browser cannot draw 3D (WebGL is off). Everything else still works.</p><span class="mo-slow m" id="slow"></span></div>
+  </section>
+  <div class="mo-tiles" id="tiles" role="group" aria-label="What it does at your load"></div>
+  <div class="mo-tools"><button type="button" id="spin">Pause</button><button type="button" id="apart">Take apart</button><button type="button" id="printed">Show printed parts</button></div>
+  <section class="mo-card mo-ctl" aria-label="Design">
+    <div class="mo-tabs" id="groups" role="group" aria-label="What to change"></div>
+    <p class="mo-said" id="said" aria-live="polite">Move a slider to see what it does and why.</p>
+    <div id="controls"></div>
+    <div class="mo-foot"><button type="button" class="btn" id="undo" disabled>Undo</button><button type="button" class="btn" id="reset">Start over</button></div>
+  </section>
+  <section class="mo-card mo-checks"><h2 id="checkhead">Looks buildable</h2><ul id="checks"></ul></section>
+</div>
+
+<section class="mo-card">
+  <h2>What it can do</h2>
+  <div class="mo-charts">
+    <figure><figcaption><b>Torque against speed</b>, <span id="c1unit">mN·m</span> over rpm<span class="mo-key"><i class="k-main"></i>steady, all day <i class="k-quiet"></i>in a burst</span></figcaption><div class="mo-chart" id="c1"></div></figure>
+    <figure><figcaption><b>Heating up at your load</b>, °C over minutes<span class="mo-key"><i class="k-main"></i>winding <i class="k-quiet"></i>steel and magnets</span></figcaption><div class="mo-chart" id="c2"></div></figure>
+  </div>
+  <details><summary>The same as a table</summary><div class="mo-scroll"><table id="ctable"></table></div></details>
+</section>
+
+<section class="mo-card">
+  <h2>How it works</h2>
+  <p class="mo-lead">Each button changes the motor above by one thing. Undo takes you back.</p>
+  <ol class="mo-lessons" id="lessons"></ol>
+</section>
+
+<section class="mo-card">
+  <h2>Build sheet</h2>
+  <div class="mo-build"><dl id="sheet"></dl><div class="mo-wind"><div id="wmap"></div><p id="wtext"></p></div></div>
+  <h3>Take it to Fusion and the printer</h3>
+  <div class="mo-dl">
+    <div><button type="button" class="btn p" id="dl-step">Whole motor, STEP</button><p>Every part as a solid body with true round faces, ready to edit in Fusion.</p></div>
+    <div><button type="button" class="btn" id="dl-3mf">Printed parts, 3MF</button><p>Rotor cup, stator mount and a jig that spaces the magnets while the glue sets.</p></div>
+    <div><button type="button" class="btn" id="dl-dxf">Stator sheet, DXF</button><p>One steel sheet for laser cutting, in millimeters.</p></div>
+    <div><button type="button" class="btn" id="share">Copy a link</button><p>Opens this exact motor again.</p></div>
+  </div>
+  <p class="m muted" id="dlnote" role="status">Print one part to check the fit before you print them all. The clearances are 0.05 to 0.15 mm and every printer is different.</p>
+</section>
+
+<section class="mo-card" id="proof">
+  <h2>How far off can it be?</h2>
+  <p class="mo-lead">These are real motors with published numbers, run through the same math. Three were built by hand. Seven come from a factory.</p>
+  <div class="mo-scroll"><table id="real" class="mo-real"></table></div>
+  <div class="mo-notes">
+    <p><b>What to expect.</b> <span id="howoff"></span></p>
+    <p><b>Three numbers were tuned.</b> The field is cut by 12% for leaks, the resistance is raised 18% for loose turns and leads, and datasheet steel losses are multiplied by 2.8. Each was set once for all ten motors, so this table shows how well the math fits, not a blind test.</p>
+    <p><b>Drag is the weakest part.</b> <span id="dragoff"></span></p>
+    <p><b>Heat depends on your mount.</b> In a stall test, Henry Speiser's motor went from room temperature to 75 °C in five minutes. The math here says 69 to 77 °C, depending on what it is bolted to. In a harder one-minute test it rose 56 °C, and the math says about 40.</p>
+    <p><b>What is left out.</b> The field is worked out in two dimensions, so very flat motors read too strong. It ignores the notchy pull between magnets and teeth, assumes the controller times the phases perfectly, and does not check whether the rotor holds together at speed.</p>
+    <p><b>One set aside.</b> Two versions of the 9-slot Scorpion HKII-2221 are not in the table. Their published turns do not match both their own speed and their own resistance, however the turns are counted. For the others, Scorpion's turns were read as covering two teeth, the only reading that fits both.</p>
+    <p><b>Where the numbers come from.</b> Magnet strengths from <a href="https://kjmagnetics.com/specs.asp" rel="noopener">K&amp;J Magnetics</a>. Steel from the <a href="https://www.tatasteeluk.com/sites/default/files/pimcore_doc/tata-steel-hi-lite-electrical-steel-no20-1200h-datasheet-en.pdf" rel="noopener">Tata NO20</a> and <a href="https://dspace.mit.edu/bitstream/handle/1721.1/66486/6-061-spring-2007/contents/assignments/steel_data.pdf" rel="noopener">AK M-19</a> datasheets. Each motor's name links to its source.</p>
+  </div>
+</section>
+</main>
+<footer class="foot m">
+  <span>© <span id="yr">2026</span> Amil Dhookie</span>
+  <nav aria-label="Footer"><a href="https://www.linkedin.com/in/amildhookie">LinkedIn</a><a href="https://github.com/Amil-3d">GitHub</a><a href="assistant.html">My texting bot</a></nav>
+</footer>
+</div>
+<script src="portfolio.js"></script>
+<script src="motion.js"></script>
+<script type="module" src="motor.js"></script>
+</body>
+</html>
