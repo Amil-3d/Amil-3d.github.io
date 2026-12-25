@@ -28,6 +28,15 @@
 .cl-mood,.cl-body > .cl-chips,.cl-goes > .cl-mini{margin-left:calc(-1 * var(--cl-pad));margin-right:calc(-1 * var(--cl-pad));padding-left:var(--cl-pad);padding-right:var(--cl-pad);scroll-padding:0 var(--cl-pad)}
 .cl-back{justify-self:start;align-self:flex-start;margin-bottom:var(--s3)}
 
+/* a vibe in plain words, and what came back */
+.cl-ask{display:flex;gap:var(--s2);margin:0}
+.cl-ask input{flex:1;min-width:0;width:auto}
+.cl-ask button{flex:none}
+.cl-said{margin:0;font-size:16px;line-height:1.4;color:var(--p-ink)}
+.cl-said p{margin:2px 0 0;max-width:60ch}
+.cl-said small{font-size:13px;color:var(--p-ink-3);overflow-wrap:anywhere}
+.cl-body.asking > :not(.cl-said){opacity:.5;pointer-events:none;transition:opacity var(--t-base)}
+
 .cl-strip{display:flex;flex-direction:column;gap:var(--s2)}
 .cl-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--p-radius);background:var(--p-surface);font-size:14px}
 .cl-line span{flex:1 1 60%}
@@ -79,7 +88,7 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 .cl-deck{display:flex;gap:var(--s3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--cl-pad));padding:0 var(--cl-pad);scroll-padding:0 var(--cl-pad)}
 .cl-deck::-webkit-scrollbar{display:none}
 .cl-outfit{flex:0 0 min(100%,340px);scroll-snap-align:center;display:flex;flex-direction:column;min-width:0;padding:var(--s3);border-radius:var(--p-radius);background:var(--p-surface)}
-.cl-board{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--s2);height:clamp(230px,32vh,320px);padding:var(--s2);border-radius:var(--p-radius-small);background:#e9ebea}
+.cl-board{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--s2);height:clamp(200px,26vh,320px);padding:var(--s2);border-radius:var(--p-radius-small);background:#e9ebea}
 .cl-board.one{grid-template-columns:1fr}
 .cl-board.one > :empty{display:none}
 .cl-up,.cl-down{display:flex;flex-direction:column;gap:var(--s2);min-width:0;min-height:0}
@@ -126,6 +135,7 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 /* the panel, and an open foldable: more of everything side by side */
 @media (min-width:600px){
   .cl-switch{max-width:420px}
+  .cl-ask{max-width:640px}
   .cl-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));overflow:visible}
   .cl-outfit-acts{flex-wrap:wrap}
   .cl-outfit-acts button:first-child{flex-basis:100%}

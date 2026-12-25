@@ -1,7 +1,7 @@
 /* The closet (Dec 25): his clothes from photos, in two closets (everything, and only what is at Virginia Tech), five
    ready-made outfits, and what goes with a piece he picks. The same views for the phone app (phone.js, page "closet")
    and the panel (panel-closet.js), loaded by PanelCache.need('closet') when first opened.
-     Closet.mount(root, io)   the closet: Outfits, Clothes, Saved
+     Closet.mount(root, io)   the closet: Outfits (with a box for a vibe in plain words), Clothes, Saved
      Closet.piece(root, io)   one piece: what goes with it, and outfits around it (Closet.pick(id) says which)
      io: ask, press, say(text, bad), alive(), btn and chip (the page's class names), sheet(build) or none,
          open(id) opens a piece, back() leaves it, twice(parent, text, again, cls, onSure)
@@ -13,10 +13,12 @@ window.Closet = (function(){
   var GROUPS = [['top', 'Tops'], ['layer', 'Layers'], ['bottom', 'Bottoms'], ['full', 'One piece'], ['shoes', 'Shoes'], ['extra', 'Extras'], ['other', 'Other']];
   var FEELS = [['cold', 'Cold'], ['cool', 'Cool'], ['warm', 'Warm'], ['hot', 'Hot']];
   var DRESS = [[1, 'Casual'], [2, 'Smart'], [3, 'Dressy']], WARM = [[1, 'Light'], [2, 'Medium'], [3, 'Warm']];
+  var NEXT = ['Less formal', 'More dressed up', 'Warmer', 'Other shoes', 'More color'];
   var NEED = { top: 'a top', bottom: 'something for your legs' };
   var EDGE = 1600, QUALITY = 0.86, LOOK_AGAIN = 4000;
   /* where he is in the closet, for as long as the app is open; which closet is also kept on the device */
-  var S = { book: null, closet: kept() || 'all', view: 'outfits', group: '', sort: 'new', feel: 'auto', dress: 1, turn: 0, picking: null, together: [] };
+  var S = { book: null, closet: kept() || 'all', view: 'outfits', group: '', sort: 'new', feel: 'auto', dress: 1, turn: 0, picking: null, together: [],
+            talk: [], typed: '', asking: false };   /* talk: the vibes he typed and what came back, {text, say, outfits} */
   /* photos on their way: they go on while he looks at something else in the app */
   var Q = { files: [], sent: 0, total: 0, bad: [], busy: false, io: null };
   var redraw = null;   /* draws the open closet again when a photo has gone */
@@ -228,7 +230,7 @@ window.Closet = (function(){
         var b = el('button', ''); b.type = 'button';
         add(b, el('span', '', x[1]), el('small', '', x[2]));
         b.setAttribute('aria-pressed', S.closet === x[0] ? 'true' : 'false');
-        b.addEventListener('click', function(){ S.closet = kept(x[0]); S.turn = 0; S.picking = null; draw(); });
+        b.addEventListener('click', function(){ S.closet = kept(x[0]); S.turn = 0; S.picking = null; S.talk = []; draw(); });
         top.appendChild(b);
       });
       add(root, el('div', 'cl-strip'));
@@ -293,8 +295,59 @@ window.Closet = (function(){
         io.press('closet_keep', { ids: fresh.slice(0, 12).map(function(i){ return i.id; }) }, b).then(load, function(){});
       });
     }
+    /* A vibe in plain words (the button closet_ask): outfits from his own clothes, and then what to change about them */
+    function asker(deck){
+      var form = add(body, el('form', 'cl-ask')).lastChild, box = el('input', io.input), go = el('button', io.btn + ' main', 'Ask');
+      box.type = 'text'; box.maxLength = 400; box.autocomplete = 'off'; box.enterKeyHint = 'send'; go.type = 'submit';
+      box.placeholder = S.talk.length ? 'Change it, or a new vibe' : 'Type a vibe: cozy coffee date';
+      box.setAttribute('aria-label', S.talk.length ? 'What to change about these outfits, or a new vibe' : 'The vibe you want an outfit for');
+      box.value = S.typed;
+      box.addEventListener('input', function(){ S.typed = box.value; });
+      add(form, box, go);
+      form.addEventListener('submit', function(e){ e.preventDefault(); box.blur(); send(box.value.trim(), go, deck()); });
+    }
+    /* which outfit he is looking at, when only one fits on the screen */
+    function onScreen(d){
+      var cards = d ? d.children : [];
+      if(cards.length === 1){ return 0; }
+      if(!cards.length || d.scrollWidth <= d.clientWidth + 4){ return -1; }
+      return Math.min(cards.length - 1, Math.round(d.scrollLeft / (cards[1].offsetLeft - cards[0].offsetLeft)));
+    }
+    function send(text, b, deck){
+      if(!text || S.asking){ return; }
+      var closet = S.closet, at = onScreen(deck);
+      S.asking = true;
+      body.classList.add('asking');
+      var wait = body.querySelector('.cl-said') || body.insertBefore(el('p', 'cl-said'), body.querySelector('.cl-ask').nextSibling);
+      wait.setAttribute('role', 'status');
+      wait.textContent = 'Looking through your clothes for "' + text + '"';
+      function over(){ S.asking = false; if(alive() && S.view === 'outfits' && !S.picking){ draw(); } }
+      io.press('closet_ask', { text: text, closet: closet, feel: S.feel, dress: S.dress, at: at, talk: S.talk.map(function(t){
+        return { text: t.text, say: t.say, outfits: t.outfits.map(function(o){ return o.items; }) }; }) }, b).then(function(r){
+        if(r.status === 200 && r.body.ok && closet === S.closet){
+          S.talk = S.talk.concat([{ text: text, say: r.body.say, outfits: r.body.outfits }]).slice(-8);
+          S.typed = '';
+        } else if(r.status === 200 && !r.body.ok){ S.typed = text; io.say(r.body.why, true); }
+        over();
+      }, function(){ S.typed = text; over(); });
+    }
+    function drawTalk(){
+      var last = S.talk[S.talk.length - 1], made = S.talk.filter(function(t){ return t.outfits.length; }).pop(), d = null;
+      asker(function(){ return d; });
+      add(body, add(el('div', 'cl-said'), el('small', '', S.talk.map(function(t){ return t.text; }).slice(-3).join(', then ')), el('p', '', last.say)));
+      if(made){
+        d = add(body, el('div', 'cl-deck')).lastChild;
+        made.outfits.forEach(function(o, n){ d.appendChild(outfit(io, o, load, made.outfits.length > 1 ? (n + 1) + ' of ' + made.outfits.length : ' ')); });
+        var row = add(body, el('div', 'cl-chips')).lastChild;
+        row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Change these outfits');
+        NEXT.forEach(function(t){ btn(io, row, t, io.chip, function(b){ send(t.toLowerCase(), b, d); }); });
+      }
+      btn(io, body, 'Back to today\'s outfits', 'cl-wide', function(){ S.talk = []; S.typed = ''; draw(); });
+    }
     function drawOutfits(){
+      if(S.talk.length){ drawTalk(); return; }
       var row = el('div', 'cl-mood'), deck = el('div');
+      if(mine().some(function(i){ return !i.new; })){ asker(function(){ return null; }); }
       add(body, row, deck);
       function pick(){ S.turn = 0; ask(); }
       choices(io, row, DRESS, S.dress, function(v){ S.dress = v; pick(); }, 'How dressed up');
