@@ -313,7 +313,7 @@
   var COLS = { home: 1, day: 1, mail: 1, more: 1, money: 1, study: 1, internships: 1 };
   var FILL = { scratch: 1 };
   /* pages that may open on the last answers; the rest (mail, switches, chat) always wait for the bot */
-  var KEPT = { home: 1, now: 1, news: 1, day: 1, study: 1, money: 1, internships: 1, tailnet: 1, more: 1 };
+  var KEPT = { home: 1, now: 1, news: 1, day: 1, study: 1, coach: 1, money: 1, internships: 1, tailnet: 1, more: 1 };
   var SNUG = { chat: 1, hermes: 1 };   /* pages whose own box sits right on the tabs (the chats) */   /* pages that fill the space between the bars themselves */
   var state = { route: '', run: 0, paused: false, leave: null, shownAt: 0, at: 0 };
   function page(name, title, tab, render, back){ PAGES[name] = { title: title, tab: tab, render: render, back: back }; }
@@ -423,8 +423,8 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'apply.css', 'scratch.css', 'notes.css', 'study-cards.css', 'coach.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'apply.js', 'coach.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -447,7 +447,7 @@
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible' || $('app').hidden || sheetOpen) { return; }
     if(document.querySelector('.wb-full') || Steady.typing($('view')) || dock){ return; }   /* a workbook, half a sentence or picked slots */
-    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships)$/.test(state.route)){ return; }
+    if(Date.now() - state.shownAt < 60000 || /^(cards|idea|study|notes|scratch|internships|coach)$/.test(state.route)){ return; }
     loadHome().then(function(ok){ if(ok){ render(); } }).catch(function(){});   /* no signal: the bar says so and the page stays */
   });
   /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something.
@@ -747,7 +747,10 @@
       var d = r.body, due = (d.due || []).length;
       need(3, due ? plural(due, 'follow-up') : '', function(){ go('internships'); }, 'warn');
       var targets = (d.rows || []).filter(function(x){ return x.tier === 'Target' && x.status === 'Not started' && x.open !== 'closed'; }).length;
-      tile(1, 'Internships', d.count + ' / ' + d.goal, targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+      function show(ready){
+        tile(1, 'Internships', d.count + ' / ' + d.goal, ready ? ready + ' to review' : targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+      }
+      ask('/panel/apply').then(function(a){ if(alive()){ show(a.status === 200 ? window.Apply.ready(a.body) : 0); } }).catch(function(){ if(alive()){ show(0); } });
     }).catch(function(){ if(alive()){ tile(1); needDone(false); } });
     /* the workbook to go on with: his newest pin, or the last one he opened and has not finished */
     ask('/panel/study').then(function(r){
@@ -1392,6 +1395,11 @@
         });
       }
       var fc = add(root, el('ul', 'list menu' + (pins.length ? ' beside' : ''))).lastChild, fb = el('button', 'item');
+      /* the class coach (coach.js): today's practice, exams, weak spots */
+      var cb = el('button', 'item');
+      cb.type = 'button';
+      cb.addEventListener('click', function(){ go('coach'); });
+      add(fc, add(el('li'), add(cb, icon('check', 'icon'), add(el('div', 'item-main'), el('div', 'item-title', 'Coach'), el('div', 'item-sub', "Today's practice, exams, weak spots")), icon('chev', 'chev'))));
       /* Notes (his GoodNotes replacement), folded in from its own tab (Amil, Dec 17) */
       var nb = el('button', 'item');
       nb.type = 'button';
@@ -1696,6 +1704,13 @@
     }).catch(function(e){ if(mine === state.run){ failed(root, e); } });
   }
 
+  /* ---------- the class coach (coach.js, shared with the full panel) ---------- */
+  page('coach', 'Coach', 'study', function(root, alive){
+    window.Coach.mount(root, { ask: ask, press: press, say: toast, alive: alive, card: function(parent, title){ return card(parent, title); }, btn: 'btn',
+      open: function(m){ if(m.kind === 'cards'){ state.openSet = m.id; go('cards'); } else { openWorkbook(m.id); } },
+      setLeave: function(fn){ state.leave = fn; } });
+  }, 'study');
+
   /* ---------- Internships ---------- */
   /* His summer internship tracker on the phone (Amil, Dec 17), one tap into Productivity: the count toward his goal,
      the follow-ups that came due, and every internship as a card he swipes through, Target first, then Reach, then
@@ -1824,7 +1839,8 @@
     (m.files || []).forEach(function(f){ button(files, f.name + ' ↓', 'quiet job-small', function(b){ jobFile(f, b); }); });
     if(r.why){ copyBlock(c, 'Why this company (draft)', r.why, 'The answer'); }
     var h = r.help || {}, help = add(c, el('div', 'job-help')).lastChild;
-    if(h.job){
+    if(window.Apply.line(help, machine(function(){ return c.isConnected; }), applyNow, r.id, r.status)){ /* the machine has it */ }
+    else if(h.job){
       help.appendChild(el('p', 'meta', 'Tailored answers asked for ' + when(h.at) + '.'));
       button(help, 'Read them', 'quiet', function(b){
         b.disabled = true;
@@ -1953,15 +1969,29 @@
       setTimeout(function(){ inputs.company.focus(); }, 250);
     });
   }
+  /* The internship machine (apply.js): what is ready to review sits on top of the tracker, and one opens as its own page */
+  var applyNow = null;
+  function machine(alive){
+    return { ask: ask, press: press, told: told, say: toast, button: button, twice: twice, input: 'input', linkClass: 'btn main', share: true,
+      card: function(parent, title){ return card(parent, title); }, alive: alive, again: function(){ render(); },
+      open: function(id){ state.applyId = id; go('apply'); }, close: function(){ goBack(); } };
+  }
+  page('apply', 'Review', 'study', function(root, alive){
+    if(!state.applyId){ go('internships'); return; }   /* reloaded here: the list knows what is ready */
+    window.Apply.review(root, machine(alive), state.applyId);
+  }, 'internships');
   page('internships', 'Internships', 'study', function(root, alive){
     skeleton(root, 3);
-    ask('/panel/internships').then(function(x){
+    Promise.all([ask('/panel/internships'), ask('/panel/apply').catch(function(){ return { status: 0 }; })]).then(function(both){
+      var x = both[0];
       if(!alive()){ return; }
+      applyNow = both[1].status === 200 ? both[1].body : null;
       root.textContent = '';
       if(x.status !== 200){ unread(root); return; }
       var d = x.body;
       if(d.on === false){ root.appendChild(el('p', 'empty center', 'Internships are switched off on the bot.')); return; }
       var rows = d.rows || [], picks = d.picks || [], tiers = d.tiers || [];
+      window.Apply.queue(root, machine(alive), applyNow);
       /* the count */
       var top = card(root, 'Applications', 'Add', function(){ jobAdd(d); });
       add(top, el('div', 'big', d.count + ' of ' + d.goal));

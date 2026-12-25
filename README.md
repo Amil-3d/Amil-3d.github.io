@@ -203,10 +203,18 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
+- `apply.js` and `apply.css` are the internship machine (Dec 25), shared by the phone app's Internships page and the panel's
+  Productivity, Internships: the applications the bot has prepared, and one page to review each (who can apply, with the
+  posting's own words; the resume next to his; answers and a cover letter to copy; the PDF). He submits, it never does.
+  Read from `GET /panel/apply`, `/panel/apply/one` and `/panel/apply/file`; a bot without them shows the tracker as before.
 - `homelab.js` and `homelab.css` are the Homelab overview (Dec 24), shared by the phone app's Homelab tab and the panel's
   Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
   what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
   says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
+- `coach.js` and `coach.css` are the class coach (Dec 25), shared by the phone app (Productivity, Coach) and the panel
+  (Productivity, Coach): today's practice, exams ahead, weak spots and why, and each class topic by topic. Read from
+  `GET /panel/coach`; the bot reads Canvas (read only), decides what is weak and picks the practice. The mixed cards run in
+  the page and go back through `coach_cards`. No class, grade or card is in this repo.
 - `panel-apps.js` puts that view in the panel (its address is still `#apps`).
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
