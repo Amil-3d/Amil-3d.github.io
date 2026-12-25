@@ -1,5 +1,5 @@
 /* The chat (Amil, Dec 24): one component for every chat he has, so the phone and the desk work the same.
-     ChatView.assistant(root, io)   the Assistant: the same as texting it, or Local on his Mac (phone More > Chat, panel Today > Chat)
+     ChatView.assistant(root, io)   the Assistant: the same as texting it, or Local on his own machines (phone More > Chat, panel Today > Chat)
      ChatView.lab(root, io)         Hermes and the models at home (phone Homelab > Chat, panel Homelab > Chat)
    io is what the page lends it: { ask, press, say, alive, tools, focus, docked }. focus: he came to write. docked: the chat
    is a column beside a page, which stays free to scroll. tools is a bar to put Past chats and New chat in (the
@@ -888,14 +888,28 @@ window.ChatView = (function(){
 
   /* ---------- the Assistant ----------
      Claude is the default each time the chat opens and is the same as texting it: its tools, its rules, and a yes counts.
-     Local is the small model on his Mac, only offered while the bot runs at home: no tools, and a yes there is not a yes.
+     Local is the model on his desktop, or on his Mac when the desktop is off, only offered while the bot runs at home: no
+     tools, and a yes there is not a yes. ?who=1 says which machine it is now, for the switch; each reply names its own.
      GET /panel/chat (?live=1 the reply so far, ?old=1&find= past chats); chat_send, chat_stop, chat_again, chat_clear,
      chat_open, chat_delete. */
   function assistant(root, io){
-    var model = 'claude', picker = null, changed = null, wasBusy = false;
+    var SIDE = { desk: 'Desktop', mac: 'Mac' };
+    var model = 'claude', picker = null, changed = null, wasBusy = false, who = null, asked = 0, cans = null;
+    function machine(){ return who && SIDE[who.machine] || ''; }
+    function lookWho(can){
+      /* asked on its own, because a machine that is off takes seconds to not answer; the chat never waits for it */
+      if(!can || !can.who || Date.now() - asked < 15000){ return; }
+      asked = Date.now();
+      io.ask('/panel/chat?who=1').then(function(r){
+        if(r.status !== 200 || !r.body || typeof r.body.machine !== 'string'){ return; }
+        who = r.body;
+        picker.lastChild.textContent = 'Local (' + (machine() || 'offline') + ')';
+        changed();
+      }, function(){});
+    }
     function line(m){
       var note = m.stopped ? 'Stopped.' + (m.used ? ' Anything it had already done stays done.' : '') : '';
-      return { me: m.who === 'you', text: m.stopped && m.text === 'Stopped.' ? '' : m.text || '', photo: m.photo || '', at: stamp(m.at), tag: m.model === 'local' && m.who !== 'you' ? 'Local' : '',
+      return { me: m.who === 'you', text: m.stopped && m.text === 'Stopped.' ? '' : m.text || '', photo: m.photo || '', at: stamp(m.at), tag: m.model === 'local' && m.who !== 'you' ? 'Local' + (SIDE[m.machine] ? ' · ' + SIDE[m.machine] : '') : '',
                note: note, bad: !!(m.failed || m.stopped), again: !!(m.failed || m.stopped || m.model === 'local') };
     }
     function now(b){
@@ -903,6 +917,8 @@ window.ChatView = (function(){
       wasBusy = !!b.busy;
       if(b.local === false && model === 'local'){ model = 'claude'; picker.set(model); changed(); }
       if(b.local != null){ picker.hidden = !b.local; }
+      cans = can;
+      if(b.local){ lookWho(can); }
       return { messages: (b.messages || []).map(line), busy: b.busy, can: can, most: b.most, mostPhoto: b.most_photo,
                live: b.busy ? b.live || { text: '', model: '' } : null, next: b.busy ? (can.live ? 450 : 2500) : 0 };
     }
@@ -910,13 +926,13 @@ window.ChatView = (function(){
       kind: io.kind || 'chat', none: 'No past chats yet. New chat puts the open one here.',
       controls: function(row, up){
         changed = up.changed;
-        picker = seg(row, 'Who answers', [['claude', 'Claude'], ['local', 'Local (Mac)']], model, function(id){ model = id; up.changed(); up.focus(); });
+        picker = seg(row, 'Who answers', [['claude', 'Claude'], ['local', 'Local']], model, function(id){ model = id; if(id === 'local'){ lookWho(cans); } up.changed(); up.focus(); });
         picker.hidden = true;
       },
-      placeholder: function(){ return model === 'local' ? 'Message the Mac' : 'Message Claude'; },
-      about: function(){ return model === 'local' ? 'No tools here, and a yes is not a yes.' : 'Same as texting me. A yes here counts.'; },
+      placeholder: function(){ return model === 'local' ? 'Message ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local') : 'Message Claude'; },
+      about: function(){ return model === 'local' ? (who && !machine() ? 'Neither home computer can answer right now.' : 'No tools here, and a yes is not a yes.') : 'Same as texting me. A yes here counts.'; },
       welcome: function(){
-        return model === 'local' ? { title: 'Ask the Mac', text: 'Free and private. It has no tools, so it only knows what you type.' } :
+        return model === 'local' ? { title: 'Ask ' + (machine() ? 'the ' + machine().replace('Desktop', 'desktop') : 'Local'), text: 'Free and private. It has no tools, so it only knows what you type.' } :
           { title: 'What can I help with?', text: 'Anything you would text me.', tries: ['What is due this week?', 'What is on my list today?', 'Any news in my inbox?'] };
       },
       info: function(){}, up: function(){ return true; }, keeps: function(p){ return !!p.can.old; },
