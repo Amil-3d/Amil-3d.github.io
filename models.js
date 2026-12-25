@@ -30,7 +30,9 @@ async function models(){
   const [named, there] = await Promise.all([json('models/models.json', { cache: 'no-cache' }).catch(() => []), folder().catch(() => null)]);
   const out = named.filter(m => m && kindOf(m.file || '') && (!there || there.includes(m.file)));
   (there || []).forEach(f => { if(!out.some(m => m.file === f)){ out.push({ file: f }); } });
-  return out.map(m => ({ file: m.file, title: m.title || nameOf(m.file), about: m.about || '', up: m.up, src: 'models/' + encodeURIComponent(m.file) }));
+  /* the made-up samples step aside once there is a real part */
+  const real = out.filter(m => !m.sample), shown = real.length ? real : out;
+  return shown.map(m => ({ file: m.file, title: m.title || nameOf(m.file), about: m.about || '', up: m.up, src: 'models/' + encodeURIComponent(m.file) }));
 }
 
 models().then(all => {

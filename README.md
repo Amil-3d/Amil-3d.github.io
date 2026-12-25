@@ -45,7 +45,7 @@ Two extras, both optional:
 - To show a model on a project's page, list it in that project's **3D models** box in the editor:
   `models/part.step | what it is`. The page gets a "See it in 3D" button.
 
-The three `sample-` files are made up and can be deleted.
+The three `sample-` files are made up. They only show while there is no real model, and can be deleted.
 
 ## Card options
 
