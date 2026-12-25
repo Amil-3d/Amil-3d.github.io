@@ -1,0 +1,143 @@
+/* About, Contact and the Assistant page: what only these three need. Loaded after portfolio.css (and assistant.css), before
+   look.css. Same tokens and rules as the rest (docs/design-tokens.md). */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- about ---------- */
+.about>div{padding:var(--s5)}
+.about .me{margin-bottom:var(--s5)}
+.about .me .ph{aspect-ratio:4/5}
+/* two columns: his photo takes up whatever the story beside it leaves */
+@media(min-width:861px){
+  .about>div+div{display:flex;flex-direction:column}
+  .about .me{flex:1;min-height:440px;position:relative}
+  .about .me .ph{position:absolute;inset:0;aspect-ratio:auto}
+}
+.about .path li{grid-template-columns:72px 1fr}
+.about .path li span{white-space:nowrap}
+.about .path a,.about p a{text-underline-offset:3px;text-decoration-color:var(--muted)}
+.about .path a:hover,.about p a:hover{color:var(--accent)}
+.about .lang p{font-size:var(--fs-2);margin:0 0 var(--s5)}
+.about .lang h2{margin-bottom:var(--s1)}
+/* one column: one card, with his face right under the headline */
+@media(max-width:860px){
+  .about{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s4)}
+  .about>div{display:contents}
+  .about>div>*{order:3}
+  .about h1{order:1;margin-bottom:var(--s4)}
+  .about .me{order:2;margin-bottom:var(--s4)}
+  .about .me .ph{aspect-ratio:auto;height:clamp(240px,58vw,420px)}
+  .about .me .ph img{object-position:50% 12%}
+  .about .path{margin-bottom:var(--s5)}
+}
+html[data-look="clean"]:not([data-theme="light"]) .about{border-color:transparent}
+
+/* skills: each one beside the project that shows it */
+.sk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s7)}
+.sk h3{margin:0 0 var(--s2);font-weight:500;color:var(--muted);letter-spacing:0}
+.sk ul{list-style:none;margin:0;padding:0}
+.sk li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--s4);min-height:44px;border-top:1px solid var(--hair)}
+.sk li b{font-weight:500;padding:4px 0}
+.sk .ev{display:flex;margin:0;flex-wrap:wrap;gap:0 var(--s4)}
+.sk .ev a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--accent);text-decoration:none;white-space:nowrap}
+.sk .ev a:hover{text-decoration:underline;text-underline-offset:3px}
+.sk .also{margin:0;padding:var(--s3) 0 0;border-top:1px solid var(--hair);font-size:14px;color:var(--muted)}
+@media(max-width:700px){.sk{grid-template-columns:1fr}}
+
+/* off the clock: every tile the same height, and the wide photo stays wide. .8 and 1.333 are the photos' own shapes */
+.offgrid{display:flex;flex-wrap:nowrap;gap:var(--s4)}
+.offgrid figure{flex:.8 1 0}
+.offgrid .wide{flex-grow:1.3333}
+.offgrid a.ph{display:block;cursor:zoom-in}
+.offgrid .wide .ph{aspect-ratio:4/3}
+@media(max-width:860px){
+  .offgrid{flex-wrap:wrap;gap:var(--s4) var(--s3)}
+  .offgrid figure{flex:0 0 calc((100% - var(--s3))/2)}
+  .offgrid figure:nth-child(3){flex-basis:calc((100% - var(--s3))*.375)}
+  .offgrid .wide{flex-basis:calc((100% - var(--s3))*.625)}
+}
+dialog.photo{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#000;color:#ecede8;
+  padding:calc(var(--top) + 64px) 16px calc(var(--bottom) + 16px);grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:12px}
+dialog.photo[open]{display:grid}
+dialog.photo img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--radius-sm)}
+dialog.photo p{margin:0;min-height:44px;line-height:44px;font-size:15px}
+dialog.photo button{position:absolute;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#1c1f1d;color:#ecede8;cursor:pointer}
+dialog.photo button:hover{background:#2c302e}
+dialog.photo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:square}
+dialog.photo .x{top:calc(var(--top) + 10px);right:16px}
+dialog.photo .prev{left:16px;bottom:calc(var(--bottom) + 16px)}
+dialog.photo .next{right:16px;bottom:calc(var(--bottom) + 16px)}
+
+/* ---------- contact ---------- */
+body[data-page="contact"] .brief{margin-top:0}
+@media(min-width:1000px){
+  body[data-page="contact"] #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);column-gap:var(--s7);align-items:start}
+  body[data-page="contact"] .ph-head{padding-top:0}
+}
+.clist li{display:flex;align-items:center}
+.clist a{flex:1;min-width:0}
+.clist .k{flex-basis:92px}
+.clist .v{white-space:nowrap}
+.clist a:focus-visible{outline-offset:-3px;border-radius:var(--radius)}
+/* the icon says what the row does: write, call, leave the site, open a paper, keep a card */
+.clist a::after{order:-1;width:20px;height:20px;-webkit-mask:var(--does) center/contain no-repeat;mask:var(--does) center/contain no-repeat}
+.clist a{--does:url("icons/leave.svg")}
+.clist a[href^="mailto:"]{--does:url("icons/nav-contact.svg")}
+.clist a[href^="tel:"]{--does:url("icons/call.svg")}
+.clist a[href$=".pdf"]{--does:url("icons/nav-resume.svg")}
+.clist .copy{flex:none;min-width:84px;min-height:44px;margin-right:var(--s4);padding:0 var(--s4);font:600 14px/1 var(--sans);color:var(--text);
+  background:none;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer}
+.clist .copy:hover{background:var(--surface-2);border-color:var(--muted)}
+html[data-look="clean"] .clist .copy{border-radius:999px}
+@media(max-width:620px){.clist a{gap:var(--s3)}.clist .k{flex-basis:64px}.clist .v{font-size:var(--fs-2)}.clist .copy{margin-right:var(--s3)}}
+
+/* the smallest phones: the label goes above the value, so the Copy button has room */
+@media(max-width:379px){.clist a{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 var(--s3)}.clist a::after{grid-row:1/3;grid-column:1}.clist .k,.clist .v{grid-column:2}.clist .copy{min-width:72px;padding:0 var(--s3)}}
+
+/* ---------- the Assistant page ---------- */
+/* this page's security policy only allows images that are files, so its side bar icons are the files, not the ones inside
+   portfolio.css */
+body[data-page="assistant"] .nav a[href*="#work"]{--i:url("icons/nav-work.svg")}
+body[data-page="assistant"] .nav a[href*="about"]{--i:url("icons/nav-about.svg")}
+body[data-page="assistant"] .nav a[href*="contact"]{--i:url("icons/nav-contact.svg")}
+body[data-page="assistant"] .nav a[href*=".pdf"]{--i:url("icons/nav-resume.svg")}
+body[data-page="assistant"] .nav #theme{--i:url("icons/theme.svg")}
+
+div.page .wrap{padding:0 var(--s5)}
+.lede.sub{margin-bottom:var(--s5)}
+@media(min-width:1000px){div.page .wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:var(--s7);align-items:center;padding-right:0}}
+@media(max-width:620px){div.page .wrap{padding:0 var(--s1)}}
+
+/* the example chat: his texts on the right, the bot's on the left, as on his phone */
+.talk{margin:0;padding:var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+@media(max-width:999px){.talk{margin-top:var(--s5);max-width:520px}}
+.talk ol{list-style:none;margin:var(--s3) 0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.talk li{max-width:84%;padding:9px 14px;border-radius:18px;border-bottom-left-radius:5px;background:var(--surface-2);font-size:15px;line-height:1.4}
+.talk li.mine{align-self:flex-end;border-radius:18px;border-bottom-right-radius:5px;background:var(--accent-soft)}
+.talk li+li.mine{margin-top:6px}
+.talk q{display:block;quotes:none;margin:6px 0;padding-left:10px;border-left:2px solid var(--line);color:var(--muted)}
+.talk p{margin:0}
+html[data-look="clean"]:not([data-theme="light"]) .talk{border-color:transparent}
+
+/* the diagram: plain code goes straight back to him, only the agents pass the bot's checks */
+.ways{display:grid;gap:var(--s4)}
+.way{display:flex;flex-direction:column}
+@media(min-width:720px){
+  .ways{grid-template-columns:1fr 2fr;gap:12px}
+  .way .long{flex:1;display:flex;flex-direction:column;align-items:center}
+  .way .long::before{content:"";flex:1;width:1.5px;margin-bottom:-3px;background:var(--muted)}
+}
+.limits{margin:var(--s6) 0 var(--s3);font-size:var(--fs-2);font-weight:600}
+.flow{max-width:none}
+@media(min-width:1100px){.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}   /* one tile fewer on a day with no jobs */
+#features .fine a{color:var(--accent)}
+
+/* his own sign in: one quiet line until it is opened */
+.owner{margin:0;padding:0 var(--s5);border:0}
+.owner>summary{display:inline-flex;align-items:center;min-height:44px;padding:0;color:var(--muted);list-style:none}
+.owner>summary::-webkit-details-marker{display:none}
+.owner>summary:hover,.owner[open]>summary{color:var(--text)}
+.owner .shead{margin:var(--s3) 0 var(--s4)}
+#setpw>summary{display:inline-flex;align-items:center;min-height:44px}
+#setpw .panel{margin-top:var(--s3)}
+#setpw .panel>.fine{margin-top:0}
+@media(max-width:620px){.owner{padding:0 var(--s1)}}

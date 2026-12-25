@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D models · Amil Dhookie</title>
-<meta name="description" content="Parts by Amil Dhookie you can turn, zoom and cut through in the browser.">
+<meta name="description" content="3D parts you can turn, zoom and cut open right in the browser, with sizes in millimetres.">
+<meta property="og:title" content="3D models · Amil Dhookie">
+<meta property="og:description" content="3D parts you can turn, zoom and cut open right in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amil-3d.github.io/models.html">
+<meta property="og:image" content="https://amil-3d.github.io/apple-touch-icon.png">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://amil-3d.github.io/models.html">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,7 +20,7 @@
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="cad-viewer.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
+<script src="look.js" data-fonts></script>
 <style>@view-transition{navigation:auto}</style>
 </head>
 <body class="pf" data-page="models">
@@ -34,7 +38,7 @@
   <div class="t">
     <a class="crumb m" href="index.html#work">&larr; All projects</a>
     <h1>3D models</h1>
-    <p class="brief">Drag to turn a part, pinch or scroll to zoom. Cut slices it open.</p>
+    <p class="brief">Turn a part, zoom in, or cut it open.</p>
   </div>
 </section>
 <section class="cv-card" aria-labelledby="mtitle">
@@ -51,5 +55,22 @@
 <script src="portfolio.js"></script>
 <script src="motion.js"></script>
 <script type="module" src="models.js"></script>
+<script>
+/* Search engines are asked to skip this page while every part on it is a sample. It lifts by itself with the first real one. */
+(function(){
+  var tag = document.createElement('meta'), title = document.getElementById('mtitle'), list = document.getElementById('list');
+  tag.name = 'robots'; tag.content = 'noindex'; document.head.appendChild(tag);
+  fetch('models/models.json').then(function(r){ return r.json(); }).then(function(all){
+    var samples = all.filter(function(m){ return m.sample || /^sample-/.test(m.file); }).map(function(m){ return m.title; });
+    function check(){
+      var names = [].map.call(list.children, function(b){ return b.textContent; });
+      if(!names.length){ names = [title.textContent]; }
+      if(/^(Loading|No models)/.test(title.textContent)){ return; }
+      if(names.some(function(n){ return samples.indexOf(n) < 0; })){ tag.remove(); }
+    }
+    new MutationObserver(check).observe(title, { childList: true }); check();
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>

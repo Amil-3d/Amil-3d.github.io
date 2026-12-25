@@ -58,11 +58,11 @@ html[data-look="clean"] .p-menu .p-btn{border-radius:0}
 html[data-look="clean"] .btn.p,html[data-look="clean"] .btn.main,html[data-look="clean"] .btn.go,html[data-look="clean"] .p-btn.main{font-weight:700}
 
 /* cards: no frame line in the dark, just a lift; a soft edge in the light */
-html[data-look="clean"]:not([data-theme="light"]) :is(.idx a,.closer,.kf,.proj .gal,.proj .txt,.ask,.pn a,.about>div,.off,.clist,.policy,.hero .fig,#main>section,.card,.p-card,.pu-card){border-color:transparent}
+html[data-look="clean"]:not([data-theme="light"]) :is(.idx .row,.closer,.kf,.proj .gal,.proj .txt,.ask,.pn a,.about>div,.off,.clist,.policy,.hero .fig,#main>section,.card,.p-card,.pu-card){border-color:transparent}
 
 /* the portfolio's board trace and test-point pads belong to the board look */
 html[data-look="clean"] svg.trace,html[data-look="clean"] .sh::before{display:none}
-html[data-look="clean"] .hero .l{padding-left:var(--s1)}
+html[data-look="clean"] .hero .l{padding-left:0}
 
 /* the footer switch (both looks, so it can be found again) */
 .foot .look-btn{font:inherit;color:var(--muted);background:none;border:0;padding:0;margin-left:inherit;cursor:pointer}

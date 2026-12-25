@@ -20,12 +20,17 @@
 .cl-bar .cl-chips{gap:6px}
 .cl-bar .cl-chips > button{padding-left:14px;padding-right:14px}
 .cl-add{flex:none}
-.cl-mood{display:flex;gap:var(--s4);overflow-x:auto;scrollbar-width:none}
-.cl-mood::-webkit-scrollbar{display:none}
-.cl-mood .cl-chips{flex:none;overflow:visible}
+/* how dressed up, and under it the weather: two questions, two rows */
+.cl-mood{display:flex;flex-direction:column;gap:var(--s2)}
+.cl-mood .cl-chips{gap:6px}
+.cl-mood .cl-chips > button{padding-left:11px;padding-right:11px}
 .cl-wide{width:100%;margin-top:var(--s3)}
+.cl-turn{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.cl-turn:empty{display:none}
+.cl-turn button{flex:1}
+.cl-hint{margin-top:var(--s3)}
 /* rows that scroll sideways run to the edge of the screen, so it shows that there is more */
-.cl-mood,.cl-body > .cl-chips,.cl-goes > .cl-mini{margin-left:calc(-1 * var(--cl-pad));margin-right:calc(-1 * var(--cl-pad));padding-left:var(--cl-pad);padding-right:var(--cl-pad);scroll-padding:0 var(--cl-pad)}
+.cl-mood > .cl-chips,.cl-body > .cl-chips,.cl-goes > .cl-mini,.cl-both > .cl-mini{margin-left:calc(-1 * var(--cl-pad));margin-right:calc(-1 * var(--cl-pad));padding-left:var(--cl-pad);padding-right:var(--cl-pad);scroll-padding:0 var(--cl-pad)}
 .cl-back{justify-self:start;align-self:flex-start;margin-bottom:var(--s3)}
 
 /* a vibe in plain words, and what came back */
@@ -53,7 +58,8 @@
 .cl-pic{max-width:100%;max-height:100%;opacity:0;transition:opacity var(--t-base)}
 .cl-pic.in{opacity:1}
 .cl-tile{display:flex;flex-direction:column;gap:6px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.cl-name{font-size:13px;line-height:1.3;color:var(--p-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl-name{font-size:13px;font-weight:400;line-height:1.3;color:var(--p-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl-wears{font-weight:400;margin-top:-4px;font-size:12px;line-height:1.3;color:var(--p-ink-3)}
 .cl-tile:active .cl-frame{background:#d9dcda}
 .cl-tile:focus-visible{outline:2px solid var(--p-accent);outline-offset:3px;border-radius:var(--p-radius-small)}
 .cl-tag{position:absolute;left:6px;top:6px;padding:1px 6px;border-radius:var(--round);background:#14161a;color:#fff;font-size:11px;font-weight:600}
@@ -88,7 +94,7 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 .cl-deck{display:flex;gap:var(--s3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--cl-pad));padding:0 var(--cl-pad);scroll-padding:0 var(--cl-pad)}
 .cl-deck::-webkit-scrollbar{display:none}
 .cl-outfit{flex:0 0 min(100%,340px);scroll-snap-align:center;display:flex;flex-direction:column;min-width:0;padding:var(--s3);border-radius:var(--p-radius);background:var(--p-surface)}
-.cl-board{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--s2);height:clamp(200px,26vh,320px);padding:var(--s2);border-radius:var(--p-radius-small);background:#e9ebea}
+.cl-board{display:grid;grid-template-columns:1.12fr 1fr;gap:var(--s2);height:clamp(210px,calc(100svh - 605px),400px);padding:var(--s2);border-radius:var(--p-radius-small);background:#e9ebea}
 .cl-board.one{grid-template-columns:1fr}
 .cl-board.one > :empty{display:none}
 .cl-up,.cl-down{display:flex;flex-direction:column;gap:var(--s2);min-width:0;min-height:0}
@@ -97,9 +103,14 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 .cl-board .g-extra{flex-grow:.7}
 .cl-board .cl-frame{flex:1;aspect-ratio:auto;padding:0;background:none}
 .cl-board .cl-tile:active .cl-frame{background:#d9dcda}
-.cl-say{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);padding:var(--s3) 0;flex:1}
-.cl-say p{margin:0;font-size:14px;line-height:1.4;color:var(--p-ink-2)}
-.cl-where{flex:none;font-family:var(--p-mono);font-size:13px;color:var(--p-ink-3);line-height:1.5}
+.cl-say{display:flex;flex-direction:column;gap:2px;padding:var(--s2) 0 var(--s3);flex:1}
+.cl-say strong{font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.cl-say p{margin:0;font-size:14px;line-height:1.35;color:var(--p-ink);overflow-wrap:anywhere}
+.cl-why{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+.cl-why small{font-size:13px;line-height:1.35;color:var(--p-ink-3)}
+.cl-where{flex:none;margin-left:auto;font-family:var(--p-mono);font-size:13px;color:var(--p-ink-3)}
+.cl-outfit.gone{align-items:center;justify-content:center;gap:var(--s3);text-align:center}
+.cl-outfit.gone p{margin:0;max-width:24ch;font-size:14px;line-height:1.4;color:var(--p-ink-2)}
 .cl-outfit-acts{display:flex;gap:var(--s2)}
 .cl-outfit-acts button{flex:1 1 auto;padding-left:10px;padding-right:10px;white-space:nowrap}
 [aria-busy="true"] > .cl-deck{opacity:.5}
@@ -116,6 +127,13 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 .cl-log li:first-child{border-top:0}
 .cl-day{flex:0 0 92px;font-size:14px;color:var(--p-ink-3)}
 
+/* one piece: a single column, and from 900px the outfits beside it */
+.cl-piece-box{container-type:inline-size;min-width:0}
+.cl-piece{display:flex;flex-direction:column;gap:var(--s4)}
+.cl-piece > *{min-width:0}
+.cl-both,.cl-looks{display:flex;flex-direction:column;gap:var(--s3);scroll-margin-top:84px}
+.cl-both:empty{display:none}
+.cl-both .cl-one-acts{margin-top:0}
 .cl-one{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:var(--s4);align-items:start}
 .cl-one h2{margin:0 0 var(--s1);font-size:20px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
 .cl-one-side{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -132,6 +150,28 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 .cl-dialog::backdrop{background:rgba(0,0,0,.6)}
 .cl-form-box{padding:var(--s5)}
 
+/* a phone: the picture gets what the rows above it leave */
+@media (max-width:599px){
+  .cl-root,.cl-body{gap:var(--s3)}
+  .cl-deck > .cl-outfit:only-child{flex-basis:100%}
+  /* three on top: the outer one in a column of its own, so none of them is a thumbnail */
+  .cl-board.three{grid-template-columns:2.15fr 1fr}
+  .cl-board.three .cl-up{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr 1fr}
+  .cl-board.three .cl-up .cl-tile:first-child{grid-row:1 / span 2}
+}
+@media (max-width:359px){.cl-bar .cl-chips{gap:4px} .cl-bar .cl-chips > button{padding-left:10px;padding-right:10px}}
+/* a short, wide phone (a foldable's cover): the buttons go beside the picture, so they are above the tabs */
+@media (max-width:599px) and (min-width:430px) and (max-height:720px){
+  .cl-root,.cl-body{gap:var(--s2)}
+  .cl-mood{gap:6px}
+  .cl-switch button{min-height:44px}
+  .cl-deck > .cl-outfit{flex-basis:min(100%,404px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s2);padding:var(--s2)}
+  .cl-board{height:190px}
+  .cl-say{grid-column:1 / -1;padding:6px 4px 0}
+  .cl-outfit-acts{grid-column:2;grid-row:1;flex-direction:column;justify-content:center}
+  .cl-outfit-acts button{flex:0 0 auto}
+  .cl-deck > .cl-outfit.gone{display:flex}
+}
 /* the panel, and an open foldable: more of everything side by side */
 @media (min-width:600px){
   .cl-switch{max-width:420px}
@@ -146,5 +186,23 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
   .cl-one-acts button,.cl-acts button{flex:0 0 auto}
   .cl-acts p{flex:1}
   .cl-tools select{flex:0 0 200px}
-  .cl-mood,.cl-chips{flex-wrap:wrap}
+  .cl-chips{flex-wrap:wrap}
+  .cl-mood{flex-flow:row wrap;gap:var(--s2) var(--s4)}
+  .cl-turn button{flex:0 0 auto}
+  /* one solid green button in a row of outfits is enough: the rest are quiet until he is on them */
+  .cl-deck > .cl-outfit + .cl-outfit .main:not(:hover,:focus-visible){background:var(--p-accent-soft);border-color:transparent;color:var(--p-accent-ink,var(--p-accent))}
+}
+/* a desk: which closet, what to show and Add on one line */
+@media (min-width:1000px){
+  .cl-root:has(> .cl-bar){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+  .cl-root:has(> .cl-bar) > *{grid-column:1 / -1}
+  .cl-root:has(> .cl-bar) > .cl-switch{grid-column:1;grid-row:1}
+  .cl-root:has(> .cl-bar) > .cl-bar{grid-column:2;grid-row:1}
+}
+@container (min-width:900px){
+  .cl-piece{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto auto 1fr;gap:var(--s4) var(--s6)}
+  .cl-piece > *{grid-column:1}
+  .cl-piece > .cl-looks{grid-column:2;grid-row:1 / span 3}
+  .cl-one{grid-template-columns:190px 1fr}
+  .cl-looks > .cl-h{margin-top:0}
 }

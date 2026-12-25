@@ -151,6 +151,7 @@ window.AssistantLogin = (function(){
           say('New device. I texted you a 6 digit code, good for ' + r.body.minutes + ' minutes.', false);
         } else if(r.status === 401){
           say('Wrong password. ' + tries(r.body.tries_left) + ' before it locks.', true);
+          parts.password.focus();
         } else if(r.status === 429 && r.body.error === 'too_many_codes'){
           say('Too many codes sent. Try again in ' + minutes(r.body.retry_seconds || 60) + '.', true);
         } else if(r.status === 429){

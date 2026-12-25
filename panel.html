@@ -68,6 +68,7 @@
 <script defer src="panel-desk.js"></script>
 </head>
 <body>
+<button class="p-skip" type="button" id="skip">Skip to the page</button>
 
 <!-- One left rail on a desk (brand, the seven areas, this device and its buttons at the foot); on a phone the same
      parts are a bar across the top with the areas in a row under it. -->
@@ -106,7 +107,7 @@
       <nav class="p-sub" id="subtabs" aria-label="Views" hidden></nav>
     </header>
     <p class="p-banner" id="banner" hidden>Everything is paused. Turn it back on in Settings, Switches.</p>
-    <div id="view"></div>
+    <div id="view" tabindex="-1"></div>
   </div>
 </main>
 </body>

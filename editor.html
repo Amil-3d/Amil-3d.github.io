@@ -277,6 +277,10 @@ function clean(list){
     }
     o.tags = p.tags || [];
     o.link = p.link || '';
+    /* settings with no box here (stat, thumb, focus, cad, linkLabel) are kept as they were */
+    Object.keys(p).forEach(function(k){
+      if(!(k in o) && ['featured','category','brief','facts','did','images','models','video'].indexOf(k) < 0){ o[k] = p[k]; }
+    });
     return o;
   });
 }

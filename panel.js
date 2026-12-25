@@ -17,7 +17,7 @@
     { id: 'study', title: 'Productivity', views: [['study/plan', 'Schedule'], ['coach', 'Coach'], ['internships', 'Internships'], ['study/library', 'Library'], ['study/pinned', 'Pinned'], ['study/archive', 'Archive'], ['notes', 'Notes']] },
     { id: 'money', title: 'Money', views: [['budget', 'Budget'], ['inside/spend', 'Assistant spend']] },
     { id: 'files', title: 'Ideas & files', views: [['ideas', 'Ideas'], ['misc', 'Files']] },
-    { id: 'homelab', title: 'Homelab', views: [['apps', 'Overview'], ['lab/now', 'AI now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat'], ['mac', 'Mac']] },
+    { id: 'homelab', title: 'Homelab', views: [['apps', 'Overview'], ['tailnet', 'Devices'], ['lab/now', 'AI now'], ['lab/live', 'Live run'], ['lab/history', 'History'], ['qchat', 'Chat'], ['mac', 'Mac']] },
     { id: 'settings', title: 'Settings', views: [['assistant/switches', 'Switches'], ['inside/why', 'Check-ins'], ['inside/logins', 'Logins'],
       ['brain/memory', 'Memory'], ['brain/recipes', 'Recipes'], ['brain/skills', 'Skills'], ['log', 'Log'], ['system', 'System']] }
   ];
@@ -81,6 +81,23 @@
     var c = el('section', 'p-card');
     c.appendChild(el('h2', '', title));
     parent.appendChild(c);
+    return c;
+  }
+  /* n columns that each pack their own cards; they fold into fewer when there is no room */
+  function columns(parent, n){
+    var box = el('div', 'p-cols'), out = [];
+    for(var i = 0; i < n; i++){ out.push(el('div', 'p-col')); box.appendChild(out[i]); }
+    parent.appendChild(box);
+    return out;
+  }
+  /* A read that failed: said where the page would be, with a button, so "Loading…" never stays */
+  function failedCard(parent, title, text, again){
+    parent.textContent = '';
+    var c = card(parent, title);
+    c.appendChild(el('p', 'p-empty', text));
+    var a = el('div', 'p-actions');
+    button(a, 'Try again', '', function(b){ b.disabled = true; b.textContent = 'Trying…'; again(); });
+    c.appendChild(a);
     return c;
   }
   function rows(parent){ var u = el('ul', 'p-rows'); parent.appendChild(u); return u; }
@@ -157,10 +174,27 @@
   var failedRead = false;   /* a read on the open view failed: draw it again when the bot is back */
   function ask(path, options){
     return Steady.get(path, options).then(function(r){
-      if(r.status >= 500 && !$('app').hidden){ unreadPath = path; Steady.unread(function(){ show(current, window.scrollY); }); }
-      else if(path === unreadPath){ unreadPath = ''; Steady.unread(null); }   /* a view that asks again by itself got it */
+      if(r.status >= 500 && !$('app').hidden){ unreadPath = path; Steady.unread(tryAgain); tried('Still not loading (' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ').'); }
+      else if(path === unreadPath){ unreadPath = ''; tried(); Steady.unread(null); }   /* a view that asks again by itself got it */
       return entry(r);
-    }, function(e){ failedRead = true; throw e; });
+    }, function(e){ failedRead = true; tried(); throw e; });
+  }
+  /* "Try now" on that bar: the bar stays and says it is trying, then either goes or says it still does not load.
+     Before, it went away and came back the same, so the button looked dead (critic 199, Dec 25). */
+  var trying = '';
+  function barPart(tag){ return document.querySelector('.p-head .steady-bar ' + tag); }
+  function tryAgain(){
+    trying = current;
+    show(current, window.scrollY);
+    barPart('span').textContent = 'Trying…';
+    barPart('button').disabled = true;
+    setTimeout(function(){ if(trying){ tried(); Steady.unread(null); } }, 15000);   /* the view no longer asks for what had failed */
+  }
+  function tried(words){
+    if(!trying){ return; }
+    trying = '';
+    barPart('button').disabled = false;
+    if(words){ barPart('span').textContent = words; }
   }
   function entry(r){
     if(r.status === 401){
@@ -186,7 +220,7 @@
     return ask.pressing(Steady.press(name, args)).then(entry).then(function(r){
       free();
       if(r.status === 429){ say('Too many requests. Wait a minute.', true); }
-      else if(r.status !== 200){ say('That did not work (' + (r.body.why || r.body.error || r.status) + ').', true); }
+      else if(r.status !== 200){ say(r.body.why ? 'Not done: ' + String(r.body.why).replace(/\.$/, '') + '.' : r.status >= 500 ? 'Not saved: the bot had an error. Try again.' : 'Not saved: the bot did not take that. Reload the panel and try again.', true); }
       return r;
     }).catch(function(e){
       free();
@@ -299,7 +333,7 @@
   })();
 
   /* Views that may open on the last answers; the rest (waiting drafts, switches, chat, live runs) always wait for the bot */
-  var KEPT = /^(now|assistant\/today|texts|study\/.*|coach|internships|budget|misc|apps)$/;
+  var KEPT = /^(now|assistant\/today|texts|study\/.*|coach|internships|budget|misc|apps|tailnet)$/;
   /* Views that show the bot's own /panel/home answer, so they cannot be drawn before it is here */
   var NEEDS_HOME = /^(system|brain\/.*)$/;
   function show(hash, y){
@@ -317,7 +351,8 @@
     step = (history.state && history.state.step) || life + (++steps);
     try{ history.replaceState({ step: step }, '', '#' + v.id); }catch(e){}
     $('ptitle').textContent = v.area.title;
-    document.title = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
+    pageTitle = v.area.title + (v.area.views.length > 1 ? ': ' + v.title : '') + ' · Assistant panel';
+    showTitle();
     Array.prototype.forEach.call($('tabs').children, function(t){
       if(t.dataset.id === (FROM_APP ? (v.area.id === 'homelab' ? 'app-homelab' : 'app-more') : v.area.id)){ t.setAttribute('aria-current', 'page'); }
       else { t.removeAttribute('aria-current'); }
@@ -333,7 +368,7 @@
     var view = $('view');
     view.textContent = '';
     $('app').classList.toggle('p-wide', !!WIDE[v.section]);
-    if(!again){ say(''); failedRead = false; Steady.unread(null); }
+    if(!again){ say(''); failedRead = false; if(trying !== v.id){ tried(); Steady.unread(null); } }
     var stack = el('div', 'p-stack');
     if(again){ stack.style.animation = 'none'; }
     view.appendChild(stack);
@@ -449,8 +484,15 @@
       if(r.status === 200 && r.body && Array.isArray(r.body.waiting)){ badge(r.body.waiting.length); }
     }).catch(function(){});
   }
+  /* How many drafts wait, in front of the page's title: he sees it with the panel behind another window */
+  var pageTitle = document.title, drafts = 0;
+  function showTitle(){ document.title = (drafts ? '(' + drafts + ') ' : '') + pageTitle; }
+  setInterval(function(){ if(home && Steady.state === 'ok' && !/^(now|assistant\/waiting)$/.test(current)){ waitingBadge(); } }, 180000);
+  document.addEventListener('pulse:waiting', function(e){ badge(e.detail); });   /* the Now view has just read them */
   /* The Waiting view calls this too, each time it reads the drafts, so the count goes down as they answer them */
   function badge(n){
+    drafts = n;
+    showTitle();
     var t = document.querySelector('.p-tab[data-id="inbox"]');
     if(!t){ return; }
     var b = t.querySelector('.p-badge');
@@ -466,13 +508,34 @@
 
   var form = Login.wire({ form: $('loginform'), label: $('pwlab'), password: $('pw'), code: $('code'),
                           button: $('go'), message: $('loginmsg'), onIn: load });
-  $('signout').addEventListener('click', function(){
+  /* Asks twice, like signing out another device: it also throws away what he typed and what is waiting to be sent */
+  var outArmed = 0, outBtn = $('signout');
+  outBtn.addEventListener('click', function(e){
+    if(tooSoon(outArmed, e)){ return; }
+    if(Date.now() - outArmed >= 4000){
+      outArmed = Date.now();
+      outBtn.textContent = 'Tap again';
+      if(window.Offline.count()){ say('Changes still waiting to be sent would be lost.', true); }
+      setTimeout(function(){ if(Date.now() - outArmed >= 4000){ outBtn.textContent = 'Sign out'; } }, 4100);
+      return;
+    }
+    outArmed = 0;
+    outBtn.textContent = 'Sign out';
+    signOut();
+  });
+  function signOut(){
+    tell('panel:signout');
     leaveView();
     Login.signOut();
     Steady.forget();
     signedOut('Signed out.');
-  });
+  }
+  /* the header gets an edge once the page is under it: in light it is the same color as the page */
+  function edge(){ document.documentElement.classList.toggle('p-scrolled', window.scrollY > 4); }
+  window.addEventListener('scroll', edge, { passive: true });
 
+  /* a button, not a link: the part of the address after # picks the view */
+  $('skip').addEventListener('click', function(){ $('view').focus({ preventScroll: true }); window.scrollTo(0, 0); });
   $('retry').addEventListener('click', function(){ form.say('Trying…', false); load(); });
   Steady.bar($('subtabs'));
 
@@ -481,21 +544,26 @@
     /* where a section's views sit in the rail is AREAS above; a section with an id that is already there replaces it */
     /* s.leave, when there is one, runs before another view is drawn */
     section: function(s){ sections[s.id] = s; },
-    press: press, ask: ask, say: say, paused: paused, waiting: badge, tooSoon: tooSoon, reveal: reveal,
+    press: press, ask: ask, say: say, paused: paused, waiting: badge, tooSoon: tooSoon, reveal: reveal, signOut: signOut,
     /* where he can go: every loaded view, the open one, and opening one by its address */
     views: views, view: function(){ return views().filter(function(v){ return v.id === current; })[0]; },
     go: function(id){ if('#' + id === location.hash){ show(id); } else { location.hash = id; } },
-    el: el, card: card, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
+    el: el, card: card, columns: columns, failed: failedCard, rows: rows, row: row, pill: pill, button: button, twice: twice, toggle: toggle, when: when
   };
 
   /* The height of the bar across the top on a phone, so the page header can stick right under it (it was a guessed
      57px, which is wrong under a notch). Measured again when the window changes. */
   (function(){
-    var side = document.querySelector('.p-side');
+    var side = document.querySelector('.p-side'), head = document.querySelector('.p-head');
     if(!side){ return; }
-    function measure(){ document.documentElement.style.setProperty('--p-side-h', side.offsetHeight + 'px'); }
+    function measure(){
+      var root = document.documentElement.style, phone = window.innerWidth < 700;
+      root.setProperty('--p-side-h', side.offsetHeight + 'px');
+      /* everything that sticks to the top, so a bar or an anchor can stop right under it */
+      root.setProperty('--p-under', (head.offsetHeight + (phone ? side.offsetHeight : 0)) + 'px');
+    }
     measure();
-    if(window.ResizeObserver){ new ResizeObserver(measure).observe(side); }
+    if(window.ResizeObserver){ var ro = new ResizeObserver(measure); ro.observe(side); ro.observe(head); }
     window.addEventListener('resize', measure);
   })();
 
@@ -509,12 +577,21 @@
       var entries = r.body.entries || [];
       if(!entries.length){ note.textContent = 'Nothing yet this month.'; return; }
       note.remove();
-      var list = rows(c);
-      entries.forEach(function(e){
-        var li = row(list, e.what, when(e.at), e.detail, e.device + (e.saved ? '' : ' · not saved yet'));
-        var bad = e.result !== 'ok';
-        pill(li.querySelector('.p-row-meta'), e.result, bad ? 'bad' : 'ok');
-      });
+      var failed = entries.filter(function(e){ return e.result !== 'ok'; }), only = false, pick = el('div', 'p-chips p-log-pick'), list;
+      function draw(){
+        if(list){ list.remove(); }
+        list = rows(c);
+        (only ? failed : entries).forEach(function(e){
+          var li = row(list, e.what, when(e.at), e.detail, e.device + (e.saved ? '' : ' · not saved yet'));
+          var bad = e.result !== 'ok';
+          pill(li.querySelector('.p-row-meta'), e.result, bad ? 'bad' : 'ok');
+        });
+        pick.childNodes.forEach(function(b, i){ b.setAttribute('aria-pressed', !!i === only ? 'true' : 'false'); });
+      }
+      button(pick, 'All ' + entries.length, 'p-chip', function(){ only = false; draw(); });
+      button(pick, 'Failed ' + failed.length, 'p-chip', function(){ only = true; draw(); }).disabled = !failed.length;
+      c.appendChild(pick);
+      draw();
     }).catch(function(e){ if(e.message !== 'signed out'){ note.textContent = 'The bot did not answer.'; } });
   }});
 
@@ -536,6 +613,7 @@
       pill(br.querySelector('.p-row-top'), sv.on_power ? 'plugged in' : 'on battery', sv.on_power ? 'ok' : 'bad');
       var up = Math.floor((sv.uptime_s || 0) / 3600);
       var run = sv.running || {}, parts = [['bot', 'bot'], ['browser', 'browser'], ['ollama', 'local model']]
+        .filter(function(p){ return p[0] !== 'ollama' || run.ollama; })   /* the models moved to other machines: only named if one runs here */
         .map(function(p){ return p[1] + (run[p[0]] ? ' running' : ' stopped'); }).join(', ');
       row(sl, 'Up for', up >= 48 ? Math.floor(up / 24) + ' days' : up + ' hours', parts + '.', '');
       if(sv.age_s > 180){ sc.appendChild(el('p', 'msg bad', 'These numbers are ' + Math.round(sv.age_s / 60) + ' minutes old.')); }
@@ -554,6 +632,7 @@
       }).catch(function(){});
     });
     c.appendChild(a);
+    c.appendChild(el('p', 'p-row-meta', 'Checks the connection and makes any folder that is missing. It never changes or deletes a file.'));
 
     /* the settings file */
     var s = h.settings || {};
@@ -562,8 +641,12 @@
       ? 'Read from settings/switches.json when the bot last started. A switch that is not in the file keeps the bot\'s own setting.'
       : 'Using the bot\'s own settings, because ' + (s.why || 'the file was not read') + '.'));
     list = rows(c);
+    var NAMES = { heartbeat: 'Check-ins', inbox_watch: 'Inbox watch', heartbeat_precheck: 'Pre-check', art: 'Themed backgrounds' };
+    var WORDS = { live: 'On', on: 'On', off: 'Off', shadow: 'Watch only' };
     (s.switches || []).forEach(function(w){
-      var r = row(list, w.name.replace(/_/g, ' '), w.value, w.note || '', 'from ' + w.from);
+      /* the ones he can change have the name and the words they have on Switches, and a way there */
+      var known = NAMES[w.name], r = row(list, known || w.name.replace(/_/g, ' '), known && WORDS[w.value] || w.value, w.note || '', 'from ' + w.from);
+      if(known){ var to = el('a', 'p-a', 'Change in Switches'); to.href = '#assistant/switches'; r.querySelector('.p-row-meta').appendChild(to); }
       r.querySelector('.p-row-side').classList.add('p-setting');   /* a long value wraps */
       if(w.from === 'file'){ r.querySelector('.p-row-side').classList.add('p-from-file'); }
     });
@@ -576,8 +659,8 @@
     row(list, 'Memory copy', k.day ? when(k.at) : 'none yet',
         k.on ? 'Every day at ' + k.copy_time + '. ' + k.keep_days + ' days are kept.' : 'Off until the data repo is connected.',
         k.day ? k.files + ' files' + ((k.problems || []).length ? ' · could not read: ' + k.problems.join(', ') : '') : '');
-    row(list, 'Heartbeat snapshots', k.last_snapshot ? when(k.last_snapshot) : 'none since the bot started',
-        'What each heartbeat run saw. ' + k.snapshot_days + ' days are kept.', k.snapshot_problem ? 'Last problem: ' + k.snapshot_problem : '');
+    row(list, 'Check-in snapshots', k.last_snapshot ? when(k.last_snapshot) : 'none since the bot started',
+        'What each check-in run saw. ' + k.snapshot_days + ' days are kept.', k.snapshot_problem ? 'Last problem: ' + k.snapshot_problem : '');
     a = el('div', 'p-actions');
     button(a, 'Copy memory now', '', function(b){
       press('copy_memory', {}, b).then(function(r){

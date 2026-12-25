@@ -18,7 +18,7 @@
   var STAGES = [['open', 'Open', 'Started, not finished'], ['new', 'New', 'Not started yet'], ['complete', 'Finished', 'Marked finished, or every question done']];
   /* which sections the Library shows; kept on this device, all on until he turns one off */
   var showing = (function(){
-    var on = { open: true, 'new': true, complete: true };
+    var on = { open: true, 'new': true, complete: true, cards: true };
     try{ var kept = JSON.parse(localStorage.getItem('study-sections') || 'null'); if(kept){ Object.keys(on).forEach(function(k){ if(kept[k] === false){ on[k] = false; } }); } }catch(e){}
     return on;
   })();
@@ -108,14 +108,29 @@
     fetchAll(function(d){
       clear();
       var today = d.tests.filter(function(t){ return t.today && t.on && !t.past; });
-      var c = P.card(body, 'Today');
+      var cols = P.columns(body, 3), c = P.card(cols[0], 'Today');
       if(!today.length){ line(c, 'p-empty', 'Nothing planned for today.'); }
       else{
         var list = P.rows(c);
-        today.forEach(function(t){ P.row(list, t['class'] + ': ' + t.title, t.minutes + ' min', 'Test ' + left(t.days_left) + ', ' + dayText(t.date, true)); });
+        today.forEach(function(t){
+          var n = material(t).length, li = P.row(list, t['class'] + ': ' + t.title, t.minutes + ' min', 'Test ' + left(t.days_left) + ', ' + dayText(t.date, true) +
+            (n === 1 ? ' · ' + material(t)[0].title : n ? ' · ' + n + ' to study from' : ' · nothing in the library for it yet'));
+          var b = el('button', 'p-study-open');   /* the whole row opens what there is for that test */
+          b.type = 'button';
+          while(li.firstChild){ b.appendChild(li.firstChild); }
+          b.addEventListener('click', function(){ openFor(t); });
+          li.appendChild(b);
+        });
       }
+      /* what the coach would do with today, when the panel already knows */
+      var plan = P.ask.peek && P.ask.peek('/panel/coach'), blocks = plan && Array.isArray(plan.blocks) ? plan.blocks.filter(function(x){ return !x.done; }) : [];
+      var ca = el('div', 'p-actions');
+      P.button(ca, blocks.length ? 'Coach: ' + blocks.length + (blocks.length === 1 ? ' thing' : ' things') + ' for today, ' + blocks.reduce(function(a, x){ return a + (x.minutes || 0); }, 0) + ' min' : 'See what the coach suggests',
+               'quiet p-link', function(){ P.go('coach'); });
+      c.appendChild(ca);
+      weekCard(cols[0], d);
 
-      c = P.card(body, 'Tests');
+      c = P.card(cols[1], 'Tests');
       var coming = d.tests.filter(function(t){ return !t.past; });
       if(!coming.length){ line(c, 'p-empty', 'No tests yet. Check Canvas below, or add one.'); }
       else{
@@ -124,7 +139,7 @@
         coming.forEach(function(t){ testRow(list, t, d); });
       }
 
-      c = P.card(body, 'Add a test');
+      c = P.card(cols[2], 'Add a test');
       var box = el('div', 'p-edit p-add-box');
       var cls = picker(box, 'Class', d.classes.map(function(x){ return [x, x]; }).concat([['', 'Another class']]), d.classes[0] || '');
       var other = field(box, 'Class name', 'text', '');
@@ -144,7 +159,7 @@
       box.appendChild(a);
       c.appendChild(box);
 
-      c = P.card(body, 'Your usual plan');
+      c = P.card(cols[2], 'Your usual plan');
       box = el('div', 'p-edit p-add-box');
       var start = picker(box, 'Start studying this many days before', range(d.limits.start_days[0], d.limits.start_days[1]).map(function(n){ return [n, n + (n === 1 ? ' day' : ' days')]; }), d.defaults.start_days);
       var mins = picker(box, 'One session is', range(1, 12).map(function(n){ return [n * 15, n * 15 + ' minutes']; }), d.defaults.minutes);
@@ -160,7 +175,7 @@
       toggle(q, !!d.defaults.quiz, 'Plan for quizzes', function(on, b){ setUsual({ quiz: on }, b); });
       list.appendChild(q);
 
-      c = P.card(body, 'Canvas');
+      c = P.card(cols[0], 'Canvas');
       list = P.rows(c);
       var f = d.feed || {};
       P.row(list, 'Calendar', f.at ? P.when(f.at) : 'not read yet',
@@ -179,8 +194,40 @@
       });
       c.appendChild(a);
 
-      asksCard(d);
+      asksCard(d, cols[1]);
     });
+  }
+  /* what the library has for one test, or failing that for its class */
+  function material(t){
+    var mine = data.items.filter(function(i){ return i['class'] === t['class']; }), own = mine.filter(function(i){ return i.test && i.test === t.title; });
+    return own.length ? own : mine;
+  }
+  function openFor(t){
+    var all = material(t);
+    if(all.length === 1){ if(all[0].kind === 'cards'){ review(all[0].id); } else { openBook(all[0].id); } return; }
+    search = '';
+    shelf = t['class'];
+    part = all.length && all[0].test === t.title ? t.title : null;
+    P.go('study/library');
+  }
+  /* The study days ahead side by side, so a crowded one shows before it comes */
+  function weekCard(root, d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d.today || '');
+    if(!m){ return; }
+    var tests = d.tests.filter(function(t){ return !t.past; });
+    if(!tests.length){ return; }
+    var c = P.card(root, 'Next 7 days'), ul = el('ul', 'p-week');
+    for(var i = 0; i < 7; i++){
+      var at = new Date(+m[1], +m[2] - 1, +m[3] + i), iso = at.getFullYear() + '-' + ('0' + (at.getMonth() + 1)).slice(-2) + '-' + ('0' + at.getDate()).slice(-2);
+      var on = tests.filter(function(t){ return t.on && (t.sessions.indexOf(iso) >= 0 || (!i && t.today)); });
+      var mins = on.reduce(function(a, t){ return a + t.minutes; }, 0), li = el('li', mins > 120 ? 'full' : mins ? '' : 'none');
+      li.appendChild(el('span', '', i ? DAYS[at.getDay()] : 'Today'));
+      li.appendChild(el('b', '', mins ? (mins < 60 ? mins + 'm' : Math.floor(mins / 60) + 'h' + (mins % 60 ? ' ' + mins % 60 : '')) : '0'));
+      tests.forEach(function(t){ if(t.date === iso){ li.appendChild(el('em', '', t['class'] + ' ' + (t.kind || 'test'))); } });
+      li.title = on.map(function(t){ return t['class'] + ': ' + t.title + ', ' + t.minutes + ' min'; }).join('\n');
+      ul.appendChild(li);
+    }
+    c.appendChild(ul);
   }
   function testRow(list, t, d){
     var plan = !t.on ? 'No study days (switched off)'
@@ -190,6 +237,8 @@
                    (t.date_edited ? ' · date changed by you' : '') + (t.kind === 'quiz' ? ' · quiz' : ''));
     var a = el('div', 'p-actions');
     P.button(a, editing === t.id ? 'Close' : 'Change', 'quiet p-link', function(){ editing = editing === t.id ? null : t.id; showPlan(); });
+    var n = material(t).length;
+    if(n){ P.button(a, 'Study material (' + n + ')', 'quiet p-link', function(){ openFor(t); }); }
     li.appendChild(a);
     if(editing !== t.id){ return; }
     var box = el('div', 'p-edit');
@@ -220,9 +269,9 @@
     }
     li.appendChild(box);
   }
-  function asksCard(d){
+  function asksCard(d, root){
     if(!d.offload.ready){ return; }
-    var c = P.card(body, 'Workbooks from the Claude app');
+    var c = P.card(root, 'Workbooks from the Claude app');
     line(c, 'p-note', 'Made in the Claude app, up to ' + d.offload.most + ' a day. Open a test above to ask.');
     if(!d.offload.asks.length){ line(c, 'p-empty', 'Nothing asked yet.'); return; }
     var list = P.rows(c);
@@ -239,9 +288,12 @@
     if(moved('library')){ return; }
     fetchAll(function(d){
       clear();
-      var c = P.card(body, 'Library');
-      var find = field(c, 'Search', 'search', search);
-      find.placeholder = 'Notebook, test or title';
+      var find = el('input', 'p-input p-find'), c;
+      find.type = 'search';
+      find.value = search;
+      find.placeholder = 'Search every notebook: a class, a test or a title';
+      find.setAttribute('aria-label', 'Search the library');
+      body.appendChild(find);
       var book = el('div', 'p-book'), rail = el('nav', 'p-book-rail'), side = el('div', 'p-book-side');
       rail.setAttribute('aria-label', 'Notebooks');
       book.appendChild(rail);
@@ -273,6 +325,7 @@
           var rc = P.card(side, hits.length ? 'Found ' + hits.length : 'Nothing matches');
           if(!hits.length){ line(rc, 'p-empty', 'Try fewer words.'); return; }
           var rl = P.rows(rc);
+          rl.classList.add('p-lib');
           hits.forEach(function(i){ itemRow(rl, i, true); });
           return;
         }
@@ -284,7 +337,7 @@
         });
         var mine = d.items.filter(function(i){ return shelf === null || i['class'] === shelf; }).sort(byDate);
         if(shelf === null){
-          /* everything, in the same sections as a notebook: Open, Complete, New, then Cards; each card is one section */
+          /* everything, in the same sections as a notebook: Open, New, Finished, then Cards; each card is one section */
           if(!mine.length){ line(P.card(side, 'Nothing here yet'), 'p-empty', 'Workbooks and card sets land here from the drop folder, or add a file below.'); return; }
           sections(P.card(side, 'Everything'), mine, true);
           return;
@@ -322,6 +375,7 @@
         var groups = STAGES.map(function(k){
           return { key: k[0], label: k[1], note: k[2], items: books.filter(function(i){ return stageOf(i) === k[0]; }).sort(newest) };
         });
+        groups.push({ key: 'cards', label: 'Cards', items: list.filter(function(i){ return i.kind === 'cards'; }).sort(newest) });
         var bar = el('div', 'p-stage-filter');
         bar.setAttribute('role', 'group');
         bar.setAttribute('aria-label', 'Show sections');
@@ -341,28 +395,21 @@
         var shownAny = false;
         groups.forEach(function(g){
           if(!showing[g.key]){ return; }
+          if(!g.items.length){ return; }   /* its check above says 0 */
           shownAny = true;
-          block(parent, g.key, g.label, g.note, g.items, wide,
-                g.key === 'open' ? 'Nothing in progress.' : g.key === 'new' ? 'Nothing new.' : 'None finished yet.');
+          block(parent, g.key, g.label, g.items, wide);
         });
-        if(!shownAny && books.length){ line(parent, 'p-empty p-stage-off', 'Every section is hidden. Tick one above to see its workbooks.'); }
-        var cards = list.filter(function(i){ return i.kind === 'cards'; }).sort(newest);
-        if(cards.length || !wide){ block(parent, 'cards', 'Cards', 'Flashcard sets', cards, wide, 'No card sets yet.'); }
+        if(!shownAny && list.length){ line(parent, 'p-empty p-stage-off', 'What is here is hidden. Tick a check above to see it.'); }
       }
-      function block(parent, key, label, note, items, wide, none){
+      function block(parent, key, label, items, wide){
         var box = el('section', 'p-stage p-stage-' + key);
         var head = el('div', 'p-stage-head');
-        var names = el('div', 'p-stage-names');
-        names.appendChild(el('h3', 'p-stage-title', label));
-        names.appendChild(el('span', 'p-stage-note', note));
-        head.appendChild(names);
+        head.appendChild(el('h3', 'p-stage-title', label));
         head.appendChild(el('span', 'p-stage-count', String(items.length)));
         box.appendChild(head);
-        if(!items.length){ line(box, 'p-empty p-stage-empty', none); }
-        else{
-          var l = P.rows(box);
-          items.forEach(function(i){ itemRow(l, i, wide); });
-        }
+        var l = P.rows(box);
+        l.classList.add('p-lib');
+        items.forEach(function(i){ itemRow(l, i, wide, true); });
         parent.appendChild(box);
       }
       /* rename or remove the open notebook (a class or a project): its tests and pages move with a new name, and
@@ -405,7 +452,8 @@
       find.addEventListener('input', function(){ search = find.value; draw(); });
       draw();
 
-      c = P.card(body, 'Add a notebook');
+      var adds = P.columns(body, 2);
+      c = P.card(adds[0], 'Add a notebook');
       line(c, 'p-note', 'A class or a project, like the DC motor project. Open a notebook on the left to rename or remove it.');
       var cbox = el('div', 'p-edit p-add-box');
       var cname = field(cbox, 'Name', 'text', '');
@@ -420,7 +468,7 @@
       cbox.appendChild(ca);
       c.appendChild(cbox);
 
-      c = P.card(body, 'Add a file');
+      c = P.card(adds[1], 'Add a file');
       line(c, 'p-note', 'A workbook (.html) or a card set (.json). It is filed the same way as the drop folder.');
       var box = el('div', 'p-edit p-add-box');
       box.appendChild(el('label', 'p-label', 'File'));
@@ -455,7 +503,8 @@
       line(c, 'p-row-meta', 'The drop folder is checked every ' + d.inbox.every_minutes + ' minutes.' + (d.inbox.problem ? ' Last check failed.' : ''));
     });
   }
-  function itemRow(list, i, wide){
+  /* staged: the row is under a heading that already says open, new or finished */
+  function itemRow(list, i, wide, staged){
     var cards = i.kind === 'cards';
     var side = cards ? i.count + ' cards' : (i.total ? i.done + ' of ' + i.total + ' done' : i.mock ? 'mock test' : 'workbook');
     var sub = (wide ? i['class'] + ' · ' : '') + (i.test || 'No test') + (i.test_date ? ' · ' + dayText(i.test_date, true) : '');
@@ -464,7 +513,7 @@
     var li = P.row(list, i.title, side, sub, meta);
     /* every workbook row says when it is a mock test, and whether it is open, complete or new */
     if(!cards && i.mock && i.total){ P.pill(li.querySelector('.p-row-top'), 'mock test', ''); }
-    if(!cards && !i.archived){ P.pill(li.querySelector('.p-row-top'), stageOf(i) === 'complete' ? 'finished' : stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
+    if(!cards && !i.archived && !staged){ P.pill(li.querySelector('.p-row-top'), stageOf(i) === 'complete' ? 'finished' : stageOf(i), stageOf(i) === 'complete' ? 'ok' : ''); }
     if(i.archived){ P.pill(li.querySelector('.p-row-top'), 'archived', ''); }
     var a = el('div', 'p-actions');
     if(i.archived){ P.button(a, 'Restore', 'main', function(b){ archive(i, false, b); }); }

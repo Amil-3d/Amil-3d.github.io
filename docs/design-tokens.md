@@ -31,6 +31,7 @@ Supporting colors:
 | Token | Role | Dark | Light |
 |---|---|---|---|
 | `--line` | Rules: the sheet frame, section dividers, button borders | `#3a403c` | `#c9cdd4` |
+| `--control` | Outlines of buttons, filters and slideshow bars on the public pages | `#666b67` | `#868c95` |
 | `--hair` | Faint rules between rows | `#1f2321` | `#e1e4e9` |
 | `--accent-soft` | Tinted background behind accent content | `#0d2617` | `#e3f1e6` |
 | `--on-accent` | Text on a solid green fill | `#03140a` | `#ffffff` |
@@ -52,7 +53,7 @@ Contrast against `--bg`:
 Every pair passes WCAG AA for small text.
 
 Main button: solid `--accent` with `--on-accent` text; on hover it brightens a little. Other buttons: transparent
-with a `--line` border; on hover the fill becomes `--surface-2`. Colour change only: no wipe, no lift, no arrow.
+with a `--control` border; on hover the fill becomes `--surface-2`. Colour change only: no wipe, no lift, no arrow.
 
 ## Light and dark
 

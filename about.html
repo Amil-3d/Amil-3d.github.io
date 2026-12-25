@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About · Amil Dhookie</title>
-<meta name="description" content="About Amil Dhookie, mechanical engineering student at Virginia Tech.">
+<meta name="description" content="Amil Dhookie, first-year mechanical engineering student at Virginia Tech: rocket structures, UAV airframes, drones and 3D printing.">
+<meta property="og:title" content="About Amil Dhookie">
+<meta property="og:description" content="Amil Dhookie, first-year mechanical engineering student at Virginia Tech: rocket structures, UAV airframes, drones and 3D printing.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amil-3d.github.io/about.html">
+<meta property="og:image" content="https://amil-3d.github.io/img/about/amil-portrait.jpg">
+<meta property="og:image:alt" content="Amil Dhookie, smiling, in a light green shirt">
+<meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://amil-3d.github.io/about.html">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
+<script src="look.js" data-fonts></script>
 <style>@view-transition{navigation:auto}</style>
 </head>
 <body class="pf" data-page="about">
@@ -33,42 +38,74 @@
 <section class="about">
   <div>
     <h1>From Lego to a two-stage rocket</h1>
-    <p>I'm a first-year mechanical engineering student at Virginia Tech, class of 2030. I got here the long way: Lego, then RC cars, then drones, then printers. Somewhere in there, taking things apart turned into designing them.</p>
-    <p>Most of what I build flies or moves, and my approach is the same every time: test, tune, measure, repeat.</p>
-    <h2>Skills, and where to see them</h2>
-    <dl class="skills">
-      <div><dt class="m">CAD &amp; Design</dt><dd>Fusion 360 · Onshape · SOLIDWORKS (learning)
-        <span class="ev">Seen in <a href="project.html?p=competition-fixed-wing-uav">Competition UAV</a>, <a href="project.html?p=custom-pc-case-and-build">PC case</a>, <a href="project.html?p=ducted-prop-guard-drone">Ducted drone</a></span></dd></div>
-      <div><dt class="m">Fabrication</dt><dd>FDM 3D printing, rapid prototyping, laser cutting, composites
-        <span class="ev">Seen in <a href="project.html?p=orbital-launch-vehicle-team">OLVT</a>, <a href="project.html?p=3d-printed-rc-plane">Printed RC plane</a>, <a href="project.html?p=fdm-printer-modding">Printer modding</a></span></dd></div>
-      <div><dt class="m">Electronics</dt><dd>Soldering, RC/UAV electronics, Arduino, ESP32, Raspberry Pi, PC assembly
-        <span class="ev">Seen in <a href="project.html?p=fpv-quadcopter-builds">FPV quads</a>, <a href="project.html?p=hand-wired-macropad">Macropad</a></span></dd></div>
-      <div><dt class="m">Programming</dt><dd>Python, Java, MATLAB
-        <span class="ev">Seen in <a href="project.html?p=text-message-ai-assistant">Text-message assistant</a></span></dd></div>
-      <div><dt class="m">Languages</dt><dd>English, Spanish, Afrikaans</dd></div>
-    </dl>
-    <div class="cta"><a class="btn p" href="index.html#work">See the work</a><a class="btn" href="Amil-Dhookie-Resume.pdf">Résumé (PDF)</a><a class="btn" href="contact.html">Get in touch</a></div>
+    <p>I'm a first-year mechanical engineering student at Virginia Tech, class of 2030. I started with Lego, then RC cars, then drones, then printers. Somewhere in there, taking things apart turned into designing them. Now I design parts for the two-stage rocket my team is building.</p>
+    <p>Most of what I build flies or moves, and I get there by testing, tuning and measuring. That took <a href="project.html?p=fdm-printer-modding">my printer</a> from 80 to over 300 mm/s² of print acceleration.</p>
+    <h2>Experience</h2>
+    <ol class="path">
+      <li><span>2026–now</span><div><b>Structures, Orbital Launch Vehicle Team, Virginia Tech.</b> <a href="project.html?p=orbital-launch-vehicle-team">Designed and 3D printed wiring channels</a> for the team's two-stage rocket, shaped so nothing snags the parachutes.</div></li>
+      <li><span>2024–26</span><div><b>Team Manager / Airframe and Mechanical Systems Lead, Student Unmanned Aerial Systems (SUAS) team, high school.</b> Led 12 people across airframe, electronics, software and mechanical, and designed the <a href="project.html?p=competition-fixed-wing-uav">fixed-wing UAV</a>'s airframe.</div></li>
+      <li><span>2024–26</span><div><b>Co-leader and mentor, robotics club, high school.</b> Taught motor and CAD basics and mentored students one on one. Regular attendance went from about 5 to 20.</div></li>
+      <li><span>2025–26</span><div><b>Co-leader, Senior Tech Help.</b> Taught senior citizens digital basics, such as setting up email, step by step and hands-on.</div></li>
+      <li><span>2023–now</span><div><b>Building and modding on my own time.</b> <a href="project.html?p=fdm-printer-modding">The printers</a> that make parts for everything else, then <a href="project.html?p=fpv-quadcopter-builds">FPV quads</a>.</div></li>
+    </ol>
   </div>
   <div>
     <figure class="me">
-      <div class="ph"><img src="img/about/amil-portrait.jpg" alt="Amil Dhookie, smiling, in a light green shirt" width="1086" height="1159"></div>
+      <div class="ph"><img src="img/about/amil-portrait-860.webp" alt="Amil Dhookie, smiling, in a light green shirt" width="860" height="918"></div>
     </figure>
-    <h2>Lately</h2>
-    <ol class="path">
-      <li><span>2026</span><div><b>Structures, VT Orbital Launch Vehicle Team.</b> <a href="project.html?p=orbital-launch-vehicle-team">Designed the wiring channel</a> in the forward closure of a two-stage rocket.</div></li>
-      <li><span>2024</span><div><b>Team manager, high school SUAS team.</b> Led 12 people across airframe, electronics, software and mechanical, and designed the <a href="project.html?p=competition-fixed-wing-uav">fixed-wing UAV</a>'s airframe, through 2026.</div></li>
-      <li><span>2024</span><div><b>Co-leader, high school robotics club.</b> Taught motor and CAD basics and mentored students one on one. Regular attendance went from about 5 to 20.</div></li>
-      <li><span>2024</span><div><b>Building and modding on my own time.</b> <a href="project.html?p=fpv-quadcopter-builds">FPV quads</a>, and <a href="project.html?p=fdm-printer-modding">the printers</a> that make parts for everything else.</div></li>
-    </ol>
+    <div class="lang"><h2>Languages</h2><p>English, Spanish, Afrikaans</p></div>
+    <div class="cta"><a class="btn p" href="index.html#work">See the work</a><a class="btn" href="Amil-Dhookie-Resume.pdf">Résumé (PDF)</a><a class="btn" href="contact.html">Get in touch</a><a class="btn" href="https://www.linkedin.com/in/amildhookie">LinkedIn</a></div>
+  </div>
+</section>
+<section class="off">
+  <h2 class="sh">Skills, and where to see them</h2>
+  <div class="sk">
+    <div>
+      <h3 class="m">CAD and design</h3>
+      <ul>
+        <li><b>Fusion 360</b><span class="ev"><a href="project.html?p=competition-fixed-wing-uav">Competition UAV</a></span></li>
+        <li><b>Onshape</b><span class="ev"><a href="project.html?p=ducted-prop-guard-drone">Ducted drone</a></span></li>
+        <li><b>Design for 3D printing</b><span class="ev"><a href="project.html?p=3d-printed-rc-plane">Printed RC plane</a> <a href="project.html?p=orbital-launch-vehicle-team">Rocket team</a></span></li>
+        <li><b>Tolerancing</b><span class="ev"><a href="project.html?p=orbital-launch-vehicle-team">Rocket team</a></span></li>
+      </ul>
+      <p class="also">Also SOLIDWORKS (learning)</p>
+    </div>
+    <div>
+      <h3 class="m">Fabrication</h3>
+      <ul>
+        <li><b>FDM 3D printing</b><span class="ev"><a href="project.html?p=fdm-printer-modding">Printer modding</a> <a href="project.html?p=3d-printed-rc-plane">Printed RC plane</a></span></li>
+        <li><b>Laser cutting, composites</b><span class="ev"><a href="project.html?p=orbital-launch-vehicle-team">Rocket team</a></span></li>
+        <li><b>PC assembly</b><span class="ev"><a href="project.html?p=custom-pc-case-and-build">PC case</a></span></li>
+      </ul>
+      <p class="also">Also rapid prototyping</p>
+    </div>
+    <div>
+      <h3 class="m">Electronics</h3>
+      <ul>
+        <li><b>Soldering</b><span class="ev"><a href="project.html?p=fpv-quadcopter-builds">FPV quads</a> <a href="project.html?p=hand-wired-macropad">Macropad</a></span></li>
+        <li><b>RC and UAV electronics</b><span class="ev"><a href="project.html?p=fpv-quadcopter-builds">FPV quads</a></span></li>
+        <li><b>Raspberry Pi</b><span class="ev"><a href="project.html?p=fdm-printer-modding">Printer modding</a></span></li>
+      </ul>
+      <p class="also">Also Arduino, ESP32, circuit design</p>
+    </div>
+    <div>
+      <h3 class="m">Programming</h3>
+      <ul>
+        <li><b>Python</b><span class="ev"><a href="project.html?p=text-message-ai-assistant">Texting bot</a></span></li>
+        <li><b>JavaScript</b><span class="ev"><a href="project.html?p=motor-design-lab">Motor design lab</a></span></li>
+        <li><b>Klipper firmware</b><span class="ev"><a href="project.html?p=fdm-printer-modding">Printer modding</a></span></li>
+      </ul>
+      <p class="also">Also Java, MATLAB, Linux</p>
+    </div>
   </div>
 </section>
 <section class="off">
   <h2 class="sh">Off the clock</h2>
   <div class="offgrid">
-    <figure><div class="ph"><img src="img/about/amil-gameday.jpg" alt="Amil and two friends in Virginia Tech orange and maroon at a game day" loading="lazy" class="op62"></div><figcaption class="m muted">Game day, Virginia Tech</figcaption></figure>
-    <figure><div class="ph"><img src="img/about/amil-graduation.jpg" alt="Amil in a blue cap and gown holding his diploma" loading="lazy" class="op55"></div><figcaption class="m muted">Graduation day</figcaption></figure>
-    <figure><div class="ph"><img src="img/about/amil-cafe.jpg" alt="Amil at a capybara-themed cafe, holding a plush capybara and a drink" loading="lazy" class="op40"></div><figcaption class="m muted">Capybara cafe</figcaption></figure>
-    <figure><div class="ph"><img src="img/about/amil-friends.jpg" alt="Amil taking a selfie with three friends at a pizza place" loading="lazy" class="op60x"></div><figcaption class="m muted">Pizza run with friends</figcaption></figure>
+    <figure><a class="ph" href="img/about/amil-gameday.jpg"><img src="img/about/amil-gameday-tile.webp" alt="Amil in the middle, arms around two friends in Virginia Tech orange and maroon, on a sports field" width="700" height="875" loading="lazy"></a><figcaption class="m muted">Game day, Virginia Tech</figcaption></figure>
+    <figure><a class="ph" href="img/about/amil-graduation.jpg"><img src="img/about/amil-graduation-tile.webp" alt="Amil in a blue cap and gown holding his diploma" width="640" height="800" loading="lazy"></a><figcaption class="m muted">Graduation day</figcaption></figure>
+    <figure><a class="ph" href="img/about/amil-cafe.jpg"><img src="img/about/amil-cafe-tile.webp" alt="Amil at a capybara-themed cafe, holding a plush capybara and a drink" width="720" height="900" loading="lazy"></a><figcaption class="m muted">Capybara cafe</figcaption></figure>
+    <figure class="wide"><a class="ph" href="img/about/amil-friends.jpg"><img src="img/about/amil-friends-tile.webp" alt="Amil taking a selfie with three friends in front of stacked pizza boxes" width="960" height="720" loading="lazy"></a><figcaption class="m muted">Pizza with friends</figcaption></figure>
   </div>
 </section>
 </main>
@@ -79,5 +116,6 @@
 </div>
 <script src="portfolio.js"></script>
 <script src="motion.js"></script>
+<script src="pages.js"></script>
 </body>
 </html>

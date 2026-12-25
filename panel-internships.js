@@ -96,15 +96,45 @@
       var r = both[0];
       if(!alive(s)){ return; }
       s.apply = both[1].status === 200 ? both[1].body : null;
-      if(r.status !== 200){ P.say('Internships could not be read just now.', true); return; }
+      if(r.status !== 200){ failed('Your internships could not be read just now.'); return; }
       s.data = r.body;
+      if(s.want){ var id = s.want; s.want = null; draw(s); show(s, id); return; }
       draw(s);
-    }).catch(function(e){ if(e.message !== 'signed out' && alive(s)){ P.say('The bot did not answer. Try again in a minute.', true); } });
+    }).catch(function(e){ if(e.message !== 'signed out' && alive(s)){ failed('The bot did not answer.'); } });
+    function failed(text){
+      if(s.data){ P.say(text + ' This is what was read before.', true); return; }
+      P.failed(s.root, 'Internships', text, function(){ load(s); });
+    }
+  }
+  /* A new status in one press, with the way back: the follow-up and the interview mark as they were */
+  function setStatus(s, r, to, btn, good){
+    P.press('internships_edit', { id: r.id, status: to }, btn).then(function(x){
+      if(!told(x)){ return; }
+      s.at = r.id;
+      load(s);
+      P.say(good, false, function(){
+        P.press('internships_edit', { id: r.id, status: r.status, follow_up: r.follow_up || '', interviewed: !!r.interviewed }).then(function(u){
+          if(told(u, r.company + ' is back to ' + r.status + '.')){ load(s); }
+        }).catch(function(){});
+      });
+    }).catch(function(){});
+  }
+  /* what usually comes next for one, as one or two buttons */
+  function quick(s, r, parent, kind){
+    if(r.status === 'Applied'){ P.button(parent, 'Interview', kind, function(b){ setStatus(s, r, 'Interviewing', b, r.company + ': interviewing.'); }).setAttribute('aria-label', r.company + ' gave you an interview'); }
+    if(r.status === 'Interviewing'){ P.button(parent, 'Offer', kind, function(b){ setStatus(s, r, 'Offer', b, 'An offer from ' + r.company + '.'); }).setAttribute('aria-label', r.company + ' made an offer'); }
+    if(r.status === 'Applied' || r.status === 'Interviewing'){
+      P.button(parent, 'Said no', kind, function(b){ setStatus(s, r, 'Not moving forward', b, r.company + ' is closed.'); }).setAttribute('aria-label', r.company + ' said no');
+    }
+  }
+  function late(s, r){
+    var n = Math.round((new Date((s.data.today || later(0)) + 'T12:00:00') - new Date(r.follow_up + 'T12:00:00')) / 86400000);
+    return n > 0 ? n + (n === 1 ? ' day late' : ' days late') : 'due today';
   }
   function change(s, name, args, btn, good){
     return P.press(name, args, btn).then(function(r){
       if(told(r, good)){
-        if(name === 'internships_add'){ s.at = r.body.id; s.filter = 'All'; s.tier = 'All'; s.find = ''; s.view = 'cards'; }
+        if(name === 'internships_add'){ s.at = s.openRow = r.body.id; s.filter = 'All'; s.tier = 'All'; s.find = ''; }
         else if(args.id){ s.at = args.id; }
         s.open = null;
         return load(s);
@@ -113,8 +143,8 @@
   }
 
   /* ---------- the count ---------- */
-  function countCard(s){
-    var d = s.data, c = P.card(s.root, 'Applications');
+  function countCard(s, root){
+    var d = s.data, c = P.card(root, 'Applications');
     c.appendChild(el('p', 'p-big', d.count + ' of ' + d.goal));
     var m = el('progress', 'p-meter');
     m.max = d.goal; m.value = Math.min(d.count, d.goal);
@@ -125,9 +155,17 @@
       c.appendChild(el('p', 'p-sum', due.length === 1 ? 'A follow-up is due' : due.length + ' follow-ups are due'));
       var list = P.rows(c);
       due.forEach(function(r){
-        var li = P.row(list, r.company, 'follow up ' + day(r.follow_up), r.role || '', 'Applied ' + day(r.applied) + (r.contact ? ' · ' + r.contact : ''));
+        var li = P.row(list, r.company, late(s, r), r.role || '', 'Applied ' + day(r.applied) + (r.contact ? ' · ' + r.contact : ''));
         var a = el('div', 'p-actions');
-        P.button(a, 'Open card', 'quiet', function(){ show(s, r.id); });
+        li.querySelector('.p-row-side').classList.add('p-over');
+        P.button(a, 'In 1 week', 'quiet p-link', function(b){ change(s, 'internships_edit', { id: r.id, follow_up: later(7) }, b, r.company + ': follow up in a week.'); });
+        P.button(a, '2 weeks', 'quiet p-link', function(b){ change(s, 'internships_edit', { id: r.id, follow_up: later(14) }, b, r.company + ': follow up in two weeks.'); });
+        quick(s, r, a, 'quiet p-link');
+        var b = el('button', 'p-study-open');   /* the row itself opens it */
+        b.type = 'button';
+        while(li.firstChild){ b.appendChild(li.firstChild); }
+        b.addEventListener('click', function(){ show(s, r.id); });
+        li.appendChild(b);
         li.appendChild(a);
       });
     } else if(d.next_follow_up){
@@ -136,10 +174,10 @@
   }
 
   /* ---------- the one on his to-do list ---------- */
-  function todoCard(s){
+  function todoCard(s, root){
     var d = s.data, t = d.todo || {};
     if(!d.sorts){ return; }
-    var c = P.card(s.root, 'On your to-do list');
+    var c = P.card(root, 'On your to-do list');
     var top = d.rows.filter(function(r){ return r.id === d.top; })[0];
     if(!t.on){ c.appendChild(el('p', 'p-note', 'Off. No internship is put on your to-do list.')); }
     else if(!top){ c.appendChild(el('p', 'p-empty', 'Nothing left to apply to, so nothing is on your list.')); }
@@ -171,19 +209,26 @@
   }
 
   /* ---------- the workspaces ---------- */
+  function over(status){ return status === 'Not moving forward' || status === 'Withdrawn'; }
   function shownRows(s){
     var q = s.find.trim().toLowerCase();
     return s.data.rows.filter(function(r){
       if(s.tier !== 'All' && (r.tier || 'Reach') !== s.tier){ return false; }
-      if(s.filter !== 'All' && r.status !== s.filter){ return false; }
+      if(s.filter === 'Closed' ? !over(r.status) : s.filter !== 'All' && r.status !== s.filter){ return false; }
       return !q || [r.company, r.role, r.field, r.place, r.notes, r.needs].join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
   function show(s, id){
-    s.tier = 'All'; s.filter = 'All'; s.find = ''; s.view = 'cards'; s.at = id;
+    /* his filters stay unless they hide the one asked for */
+    if(!shownRows(s).some(function(r){ return r.id === id; })){ s.tier = 'All'; s.filter = 'All'; s.find = ''; }
+    if(!roomy(s)){ s.view = 'cards'; }
+    s.at = s.openRow = id;
     draw(s);
-    var card = s.root.querySelector('[data-job="' + id + '"]');
-    if(card){ card.scrollIntoView({ block: 'nearest' }); }
+    var at = s.root.querySelector(s.view === 'list' ? '[data-row="' + id + '"]' : '[data-job="' + id + '"]');
+    if(!at){ return; }
+    at.scrollIntoView({ block: 'start' });
+    var b = at.querySelector('.p-ti-head');
+    if(b){ b.focus({ preventScroll: true }); }
   }
   function fact(box, label, value){
     if(!value){ return; }
@@ -265,10 +310,10 @@
   function jobCard(s, deck, r, at, total){
     var card = el('article', 'p-job');
     card.setAttribute('data-job', r.id);
-    card.setAttribute('aria-label', r.company + ', ' + (at + 1) + ' of ' + total);
+    card.setAttribute('aria-label', r.company + (total ? ', ' + (at + 1) + ' of ' + total : ''));
     var top = el('div', 'p-job-top');
     top.appendChild(el('span', 'p-job-tier ' + (r.tier || 'reach').toLowerCase(), r.tier || 'No tier'));
-    top.appendChild(el('span', 'p-row-meta', (at + 1) + ' of ' + total));
+    if(total){ top.appendChild(el('span', 'p-row-meta', (at + 1) + ' of ' + total)); }
     card.appendChild(top);
     card.appendChild(el('h3', 'p-job-name', r.company));
     var sub = [r.role, r.place].filter(Boolean).join(' · ');
@@ -277,7 +322,7 @@
     P.pill(pills, r.status, kind(r.status));
     if(r.open === 'open'){ P.pill(pills, 'Open now', 'ok'); }
     if(r.open === 'closed'){ P.pill(pills, 'Closed', 'bad'); }
-    if(r.due){ P.pill(pills, 'Follow-up due', 'bad'); }
+    if(r.due){ P.pill(pills, 'Follow-up ' + late(s, r), 'bad'); }
     if(r.summer_words){ P.pill(pills, r.summer_words, r.summer === 'yes' ? 'ok' : r.summer === 'no' || r.summer === 'ineligible' ? 'bad' : ''); }
     if(r.on_todo){ P.pill(pills, 'On your to-do list', 'ok'); }
     card.appendChild(pills);
@@ -298,7 +343,9 @@
 
     var a = el('div', 'p-actions p-job-actions');
     if(r.link){
-      P.button(a, 'Open portal beside ↗', 'main', function(){ openBeside(r.link); });
+      /* an application that waits for his look is the next thing to do, so its button is the green one */
+      var ready = s.apply && (s.apply.items || []).some(function(x){ return x.id === r.id && x.state === 'ready'; });
+      P.button(a, 'Open portal beside ↗', ready || r.status !== 'Not started' && r.status !== 'Started' ? '' : 'main', function(){ openBeside(r.link); });
       var tab = el('a', 'p-btn quiet', 'New tab ↗');
       tab.href = r.link; tab.target = '_blank'; tab.rel = 'noopener noreferrer';
       a.appendChild(tab);
@@ -307,6 +354,7 @@
     if(r.status === 'Not started' || r.status === 'Started'){
       P.button(a, 'I applied', '', function(b){ change(s, 'internships_edit', { id: r.id, status: 'Applied' }, b, 'Counted ' + r.company + '.'); });
     }
+    quick(s, r, a, '');
     if(r.status === 'Applied' || r.status === 'Interviewing'){
       P.button(a, 'Follow up in 1 week', '', function(b){ change(s, 'internships_edit', { id: r.id, follow_up: later(7) }, b, 'Follow-up set.'); });
       P.button(a, '2 weeks', 'quiet', function(b){ change(s, 'internships_edit', { id: r.id, follow_up: later(14) }, b, 'Follow-up set.'); });
@@ -394,7 +442,95 @@
     parent.appendChild(box);
   }
 
+  /* ---------- the list: a table on a desk, plain rows where there is no room for one ---------- */
+  function roomy(s){ return s.root.clientWidth >= 760; }
+  function num(v, none){ return typeof v === 'number' ? v : none; }
+  /* what a heading sorts by; the ones where more is better start with the most */
+  var HEADS = [['company', 'Company', function(r){ return r.company.toLowerCase(); }],
+    ['role', 'Role', function(r){ return (r.role || '~').toLowerCase(); }],
+    ['status', 'Status', function(r, d){ return d.statuses.indexOf(r.status); }],
+    ['score', 'Score', function(r){ return -num(r.score, -1); }],
+    ['like', 'Stars', function(r){ return -(r.interest || 0); }],
+    ['due', 'Due', function(r){ return r.deadline || '9999'; }],
+    ['follow', 'Follow up', function(r){ return r.follow_up || '9999'; }]];
+  function tableView(s, holder, shown){
+    var d = s.data, order = s.order && HEADS.filter(function(h){ return h[0] === s.order.key; })[0];
+    if(order){
+      shown = shown.slice().sort(function(a, b){
+        var x = order[2](a, d), y = order[2](b, d);
+        return (x < y ? -1 : x > y ? 1 : 0) * (s.order.back ? -1 : 1);
+      });
+    }
+    var table = el('table', 'p-ti'), head = el('tr'), bodyRows = el('tbody');
+    HEADS.forEach(function(h){
+      var th = el('th', 'p-ti-' + h[0]), on = order === h;
+      th.scope = 'col';
+      if(on){ th.setAttribute('aria-sort', s.order.back ? 'descending' : 'ascending'); }
+      P.button(th, h[1] + (on ? (s.order.back ? ' ↑' : ' ↓') : ''), 'quiet p-link', function(){
+        /* once, the other way round, then back to the order picked above */
+        s.order = !on ? { key: h[0] } : !s.order.back ? { key: h[0], back: true } : null;
+        s.refill();
+        var b = s.root.querySelector('.p-ti-' + h[0] + ' button');
+        if(b){ b.focus({ preventScroll: true }); }
+      });
+      head.appendChild(th);
+    });
+    var last = el('th', 'p-ti-do');
+    last.appendChild(el('span', 'p-sr', 'Actions'));
+    head.appendChild(last);
+    var thead = el('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    table.appendChild(bodyRows);
+    holder.appendChild(table);
+    shown.forEach(function(r){
+      var tr = el('tr', 'p-ti-row' + (s.openRow === r.id ? ' open' : '')), inside = null;
+      tr.setAttribute('data-row', r.id);
+      function cell(name, text, small, bad){
+        var td = el('td', 'p-ti-' + name + (bad ? ' bad' : ''), text || '');
+        if(small){ td.appendChild(el('small', '', small)); }
+        tr.appendChild(td);
+        return td;
+      }
+      var first = el('button', 'p-ti-head', r.company);
+      first.type = 'button';
+      first.setAttribute('aria-expanded', s.openRow === r.id ? 'true' : 'false');
+      cell('company').appendChild(first);
+      if(r.tier){ tr.firstChild.appendChild(el('small', '', r.tier + (r.on_todo ? ' · on your to-do list' : ''))); }
+      cell('role', r.role, r.place);
+      P.pill(cell('status'), r.status, kind(r.status));
+      cell('score', typeof r.score === 'number' ? String(r.score) : '').title = r.score_why || '';
+      cell('like', '★'.repeat(r.interest || 0)).setAttribute('aria-label', (r.interest || 0) + ' of 5 stars');
+      var missed = r.deadline && d.today && r.deadline < d.today && (r.status === 'Not started' || r.status === 'Started');
+      cell('due', r.deadline ? day(r.deadline) : '', missed ? 'passed' : !r.deadline && r.open === 'open' ? 'open, no date' : '', missed);
+      cell('follow', r.follow_up ? day(r.follow_up) : '', r.due ? late(s, r) : '', r.due);
+      var acts = cell('do');
+      quick(s, r, acts, 'quiet p-link');
+      bodyRows.appendChild(tr);
+      function open(on){
+        if(inside){ inside.remove(); inside = null; }
+        tr.classList.toggle('open', on);
+        first.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if(!on){ return; }
+        inside = el('tr', 'p-ti-in');
+        var td = el('td');
+        td.colSpan = HEADS.length + 1;
+        inside.appendChild(td);
+        jobCard(s, td, r, 0, 0);
+        tr.insertAdjacentElement('afterend', inside);
+      }
+      tr.addEventListener('click', function(e){
+        if(e.target.closest('.p-btn') || String(window.getSelection())){ return; }
+        var on = s.openRow !== r.id, was = on && s.openRow && s.root.querySelector('[data-row="' + s.openRow + '"] .p-ti-head');
+        if(was){ was.click(); }   /* one at a time */
+        s.openRow = on ? r.id : null; s.at = r.id;
+        open(on);
+      });
+      if(s.openRow === r.id){ open(true); }
+    });
+  }
   function listView(s, holder, shown){
+    if(roomy(s)){ tableView(s, holder, shown); return; }
     var list = P.rows(holder);
     shown.forEach(function(r){
       var sub = [r.role, r.place].filter(Boolean).join(' · ');
@@ -402,17 +538,20 @@
       var li = P.row(list, r.company, '', sub, meta);
       var top = li.querySelector('.p-row-top');
       P.pill(top, r.status, kind(r.status));
-      if(r.due){ P.pill(top, 'Follow-up due', 'bad'); }
+      if(r.due){ P.pill(top, late(s, r), 'bad'); }
       if(r.on_todo){ P.pill(top, 'To-do', 'ok'); }
       var a = el('div', 'p-actions');
       P.button(a, 'Open card', 'quiet', function(){ show(s, r.id); });
+      quick(s, r, a, 'quiet');
       li.appendChild(a);
     });
   }
 
   function trackerCard(s){
     var d = s.data, c = P.card(s.root, 'Internships');
-    c.appendChild(el('p', 'p-note', 'Swipe or use the arrows. Career sites can\'t be shown inside the panel, so a portal opens in its own window beside it or in a new tab.'));
+    c.classList.add('p-full');
+    c.appendChild(el('p', 'p-note', s.view === 'list' && roomy(s) ? 'Click a row to open it, or a heading to sort by it.' :
+      s.view === 'list' ? 'Every one, in the order below.' : 'Swipe or use the arrows. A portal opens in its own window beside the panel, or in a new tab.'));
     var sorts = el('div', 'p-chips p-job-sorts');
     sorts.setAttribute('aria-label', 'Sort');
     sorts.appendChild(el('span', 'p-label', 'Sort'));
@@ -428,36 +567,36 @@
       d.sort === 'like' ? 'The ones you\'d like most first, then the soonest due.' :
       d.sort === 'tier' ? 'Target first, then Reach, then Safety.' :
       'Soonest due first, then the ones open with no date, then the rest. Applied and finished ones go last.'));
-    /* The tier and status chips wait behind one button that names what is on (fewer choices on screen at once) */
-    var on = [s.tier, s.filter].filter(function(v){ return v !== 'All'; }), fold = el('div');
-    var foldBtn = P.button(c, 'Filter: ' + (on.join(' · ') || 'all ' + d.rows.length), '', function(){
-      s.filters = !s.filters; fold.hidden = !s.filters; foldBtn.setAttribute('aria-expanded', s.filters ? 'true' : 'false');
-    });
-    fold.hidden = !s.filters; foldBtn.setAttribute('aria-expanded', s.filters ? 'true' : 'false');
-    c.appendChild(fold);
-    var tiers = el('div', 'p-chips p-job-status');
-    ['All'].concat(d.tiers).forEach(function(name){
-      var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return (r.tier || 'Reach') === name; }).length;
-      var b = P.button(tiers, name + ' ' + n, 'p-chip', function(){ s.tier = name; s.at = null; draw(s); });
-      b.setAttribute('aria-pressed', s.tier === name ? 'true' : 'false');
-    });
-    fold.appendChild(tiers);
+    /* where they all stand, each a filter; the two ways one ends count as one */
     var chips = el('div', 'p-chips p-job-status');
-    ['All'].concat(d.statuses).forEach(function(name){
-      var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return r.status === name; }).length;
-      if(!n && name !== 'All'){ return; }
-      var b = P.button(chips, (name === 'All' ? 'Any status' : name) + ' ' + n, 'p-chip', function(){ s.filter = name; s.at = null; draw(s); });
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Status');
+    ['All'].concat(d.statuses.filter(function(x){ return !over(x); }), 'Closed').forEach(function(name){
+      var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return name === 'Closed' ? over(r.status) : r.status === name; }).length;
+      var b = P.button(chips, name + ' ' + n, 'p-chip', function(){ s.filter = name; s.at = null; draw(s); });
       b.setAttribute('aria-pressed', s.filter === name ? 'true' : 'false');
+      b.disabled = !n && s.filter !== name;
     });
-    fold.appendChild(chips);
+    c.appendChild(chips);
     var bar = el('div', 'p-job-bar');
     var search = el('input', 'p-input');
     search.type = 'search'; search.placeholder = 'Find a company, field or place'; search.value = s.find;
     search.setAttribute('aria-label', 'Find in the tracker');
     bar.appendChild(search);
+    var tiers = el('select', 'p-input p-job-tiers');
+    tiers.setAttribute('aria-label', 'Tier');
+    ['All'].concat(d.tiers).forEach(function(name){
+      var n = name === 'All' ? d.rows.length : d.rows.filter(function(r){ return (r.tier || 'Reach') === name; }).length;
+      var o = el('option', '', name === 'All' ? 'Every tier' : name + ' (' + n + ')');
+      o.value = name;
+      tiers.appendChild(o);
+    });
+    tiers.value = s.tier;
+    tiers.addEventListener('change', function(){ s.tier = tiers.value; s.at = null; fill(); });
+    bar.appendChild(tiers);
     var views = el('div', 'p-job-views');
     [['cards', 'Cards'], ['list', 'List']].forEach(function(v){
-      var b = P.button(views, v[1], 'p-chip', function(){ s.view = v[0]; draw(s); });
+      var b = P.button(views, v[1], 'p-chip', function(){ s.view = v[0]; try{ localStorage.setItem('internships-view', v[0]); }catch(e){} draw(s); });
       b.setAttribute('aria-pressed', s.view === v[0] ? 'true' : 'false');
     });
     bar.appendChild(views);
@@ -467,7 +606,7 @@
     function fill(){
       holder.textContent = '';
       var shown = shownRows(s);
-      if(!shown.length){ holder.appendChild(el('p', 'p-empty', 'Nothing here.')); return; }
+      if(!shown.length){ holder.appendChild(el('p', 'p-empty', s.find.trim() ? 'No internship matches that.' : 'None with this status and tier.')); return; }
       if(s.view === 'list'){ listView(s, holder, shown); return; }
       var nav = el('div', 'p-deck-nav');
       var deck = el('div', 'p-deck');
@@ -498,6 +637,7 @@
       where.textContent = shown[start].company + ' · ' + (start + 1) + ' of ' + shown.length;
       if(start > 0){ setTimeout(function(){ deck.scrollLeft = deck.children[start].offsetLeft - deck.firstChild.offsetLeft; }, 0); }
     }
+    s.refill = fill;
     search.addEventListener('input', function(){ s.find = search.value; s.at = null; fill(); });
     fill();
   }
@@ -519,21 +659,25 @@
     box.appendChild(a);
     li.appendChild(box);
   }
-  function answersCard(s){
-    var c = P.card(s.root, 'Ready answers');
+  function answersCard(s, root){
+    var c = P.card(root, 'Ready answers');
     c.appendChild(el('p', 'p-note', 'Answers to the questions most applications ask, drafted in your voice from your resume. Copy one into a form and change what fits. Every card also has its own "why this company" draft.'));
     var list = P.rows(c);
     (s.data.answers || []).forEach(function(x){
       var li = el('li', 'p-row');
       if(s.editAnswer === x.id){ answerForm(s, li, x); }
       else {
-        textBlock(li, x.q, x.a, 'The answer');
-        var a = el('div', 'p-actions');
+        /* folded: the question is enough to find it by */
+        var fold = el('details', 'p-answer'), a = el('div', 'p-actions');
+        fold.appendChild(el('summary', '', x.q));
+        fold.appendChild(el('p', 'p-copy-text', x.a));
+        P.button(a, 'Copy', '', function(){ copy(x.a, 'The answer'); });
         P.button(a, 'Edit', 'quiet', function(){ s.editAnswer = x.id; draw(s); });
         P.twice(a, 'Remove', 'Tap again to remove', 'quiet p-link p-danger-link', function(b){
           P.press('internships_answer', { id: x.id, remove: true }, b).then(function(r){ if(told(r, 'Removed.')){ load(s); } }).catch(function(){});
         });
-        li.appendChild(a);
+        fold.appendChild(a);
+        li.appendChild(fold);
       }
       list.appendChild(li);
     });
@@ -546,8 +690,8 @@
   }
 
   /* ---------- materials ---------- */
-  function materialsCard(s){
-    var m = s.data.materials || {}, c = P.card(s.root, 'Your materials');
+  function materialsCard(s, root){
+    var m = s.data.materials || {}, c = P.card(root, 'Your materials');
     if(!m.on){ c.appendChild(el('p', 'p-empty', 'Misc is not on, so files can\'t be kept yet.')); return; }
     c.appendChild(el('p', 'p-note', m.picked ? 'The files you picked from Misc. They show on every internship card.' :
       'Files in Misc named like a resume, CV, cover letter or transcript show on every card. You can pick others. Add a file in Misc first.'));
@@ -585,8 +729,8 @@
   }
 
   /* ---------- the daily picks ---------- */
-  function picksCard(s){
-    var d = s.data, c = P.card(s.root, 'Daily picks');
+  function picksCard(s, root){
+    var d = s.data, c = P.card(root, 'Daily picks');
     var hours = d.pick_hours, t = function(h, m){ return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM'); };
     c.appendChild(el('p', 'p-note', d.break_on ?
       'On break weekdays, one internship is texted to you between ' + t(hours[0], hours[1]) + ' and ' + t(hours[2], hours[3]) +
@@ -607,8 +751,8 @@
     });
   }
 
-  function addCard(s){
-    var c = P.card(s.root, 'Add an internship'), box = el('div', 'p-add-box'), inputs = {};
+  function addCard(s, root){
+    var c = P.card(root, 'Add an internship'), box = el('div', 'p-add-box'), inputs = {};
     [['company', 'Company', 60], ['role', 'Role or program', 90], ['link', 'Portal link (https)', 300], ['notes', 'Notes', 600]].forEach(function(f){
       box.appendChild(el('label', 'p-label', f[1]));
       var i = el('input', 'p-input');
@@ -646,20 +790,36 @@
     if(!s.data.on){ s.root.appendChild(el('p', 'p-empty', 'Internships are switched off on the bot.')); return; }
     if(!s.data.tiers){ s.root.appendChild(el('p', 'p-empty', 'The bot hasn\'t been updated for tiers yet.')); return; }
     if(s.review){ reviewPage(s); return; }
-    window.Apply.queue(s.root, machine(s), s.apply);
-    countCard(s);
-    todoCard(s);
+    var y = window.pageYOffset, top = P.columns(s.root, 3);
+    window.Apply.queue(top[0], machine(s), s.apply);
+    countCard(s, top[1]);
+    todoCard(s, top[2]);
     trackerCard(s);
-    answersCard(s);
-    materialsCard(s);
-    picksCard(s);
-    addCard(s);
+    var rest = P.columns(s.root, 3);
+    answersCard(s, rest[0]);
+    materialsCard(s, rest[1]);
+    picksCard(s, rest[1]);
+    addCard(s, rest[2]);
+    if(y){ window.scrollTo(0, y); }   /* emptying the page moved it to the top */
   }
 
+  /* Cards or List: what he picked last on this device; before that the table where it fits */
+  function savedView(root){
+    var v = '';
+    try{ v = localStorage.getItem('internships-view') || ''; }catch(e){}
+    return v === 'cards' || v === 'list' ? v : root.clientWidth >= 760 ? 'list' : 'cards';
+  }
+  var wanted = null;
+  /* one internship from anywhere else in the panel (the search box) */
+  window.PanelInternships = { open: function(id){
+    if(st && alive(st) && st.data && !st.review){ show(st, id); return; }
+    wanted = id;
+    P.go('internships');
+  } };
   P.section({ id: 'internships', render: function(root){
-    var s = { root: root, data: null, filter: 'All', tier: 'All', find: '', open: null, view: 'cards', at: null,
+    var s = { root: root, data: null, filter: 'All', tier: 'All', find: '', open: null, view: savedView(root), at: null, openRow: null, order: null, want: wanted,
               editAnswer: null, pickFiles: false, apply: null, review: null };
-    st = s;
+    st = s; wanted = null;
     root.appendChild(el('p', 'p-empty', 'Loading…'));
     load(s);
   }});

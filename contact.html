@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contact · Amil Dhookie</title>
-<meta name="description" content="Contact Amil Dhookie by email, phone, or LinkedIn.">
+<meta name="description" content="Reach Amil Dhookie, first-year mechanical engineering student at Virginia Tech, by email, phone or LinkedIn.">
+<meta property="og:title" content="Contact Amil Dhookie">
+<meta property="og:description" content="Reach Amil Dhookie, first-year mechanical engineering student at Virginia Tech, by email, phone or LinkedIn.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amil-3d.github.io/contact.html">
+<meta property="og:image" content="https://amil-3d.github.io/img/about/amil-portrait.jpg">
+<meta property="og:image:alt" content="Amil Dhookie, smiling, in a light green shirt">
+<meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://amil-3d.github.io/contact.html">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
+<script src="look.js" data-fonts></script>
 <style>@view-transition{navigation:auto}</style>
 </head>
 <body class="pf" data-page="contact">
@@ -31,15 +36,17 @@
 
 <main id="main">
 <section class="ph-head">
-  <div class="t"><h1>Email is the fastest way to reach me</h1></div>
+  <div class="t"><h1>Email is the fastest way to reach me</h1>
+  <p class="brief">I'm Amil Dhookie, a first-year mechanical engineering student at Virginia Tech, class of 2030.</p></div>
 </section>
 <ul class="clist">
-  <li><a href="mailto:amild@vt.edu"><span class="k m muted">Email</span><span class="v">amild@vt.edu</span></a></li>
-  <li><a href="tel:+16098448468"><span class="k m muted">Phone</span><span class="v">(609) 844-8468</span></a></li>
-  <li><a href="https://www.linkedin.com/in/amildhookie"><span class="k m muted">LinkedIn</span><span class="v">linkedin.com/in/amildhookie</span></a></li>
+  <li><a href="mailto:amild@vt.edu"><span class="k m muted">Email</span><span class="v">amild@vt.edu</span></a><button type="button" class="copy" data-copy="amild@vt.edu" aria-label="Copy the email" hidden>Copy</button></li>
+  <li><a href="tel:+16098448468"><span class="k m muted">Phone</span><span class="v">(609) 844-8468</span></a><button type="button" class="copy" data-copy="(609) 844-8468" aria-label="Copy the phone number" hidden>Copy</button></li>
+  <li><a href="https://www.linkedin.com/in/amildhookie"><span class="k m muted">LinkedIn</span><span class="v">in/amildhookie</span></a></li>
   <li><a href="Amil-Dhookie-Resume.pdf"><span class="k m muted">Résumé</span><span class="v">One page, PDF</span></a></li>
-  <li><a href="https://github.com/Amil-3d"><span class="k m muted">GitHub</span><span class="v">github.com/Amil-3d</span></a></li>
+  <li><a href="https://github.com/Amil-3d"><span class="k m muted">GitHub</span><span class="v">Amil-3d</span></a></li>
 </ul>
+<p class="vh" id="copied" role="status"></p>
 </main>
 <footer class="foot m">
   <span>© <span id="yr">2026</span> Amil Dhookie</span>
@@ -48,5 +55,6 @@
 </div>
 <script src="portfolio.js"></script>
 <script src="motion.js"></script>
+<script src="pages.js"></script>
 </body>
 </html>

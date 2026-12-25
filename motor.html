@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor lab · Amil Dhookie</title>
 <meta name="description" content="Design a brushless motor in the browser: change the magnets, windings and size, and watch torque, speed and heat change on a 3D model.">
+<meta property="og:title" content="Motor lab · Amil Dhookie">
+<meta property="og:description" content="Design a brushless motor in the browser: change the magnets, windings and size, and watch torque, speed and heat change on a 3D model.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amil-3d.github.io/motor.html">
+<meta property="og:image" content="https://amil-3d.github.io/img/motor-lab/motor-lab-01-design-page.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://amil-3d.github.io/motor.html">
 <meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,7 +20,7 @@
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motor.css">
 <link rel="stylesheet" href="motion.css">
-<script src="look.js"></script>
+<script src="look.js" data-fonts></script>
 <style>@view-transition{navigation:auto}</style>
 </head>
 <body class="pf" data-page="motor">
@@ -34,37 +38,41 @@
   <div class="t">
     <a class="crumb m" href="index.html#work">&larr; All projects</a>
     <h1>Motor lab</h1>
-    <p class="brief">Design a brushless motor. Change the magnets, the winding or the size, and see what it does to torque, speed and heat.</p>
+    <p class="brief">Design a brushless motor. Change the magnets, the winding or the size, and see what it does to torque, speed and heat. <a href="project.html?p=motor-design-lab">Why I built it</a></p>
   </div>
 </section>
 
 <div class="mo-lab">
   <section class="mo-card mo-stage" aria-label="The motor">
-    <div class="mo-view" id="stage"><p class="mo-nogl m" id="nogl" hidden>This browser cannot draw 3D (WebGL is off). Everything else still works.</p><span class="mo-slow m" id="slow"></span></div>
+    <div class="mo-view" id="stage"><p class="mo-nogl m" id="nogl" hidden>This browser cannot draw 3D (WebGL is off). Everything else still works.</p><span class="mo-slow m" id="slow"></span><span class="mo-did" id="did" aria-hidden="true"></span><div role="status"><button type="button" class="mo-wont" id="wont" hidden><span></span><span class="mo-why">See why</span></button></div></div>
   </section>
   <div class="mo-tiles" id="tiles" role="group" aria-label="What it does at your load"></div>
   <div class="mo-tools"><button type="button" id="spin">Pause</button><button type="button" id="apart">Take apart</button><button type="button" id="printed">Show printed parts</button></div>
+  <div class="mo-about">
+    <p class="mo-colors" id="keyline"><span>Magnets <i class="c-n"></i>north <i class="c-s"></i>south</span> <span>Coils <i class="c-a"></i>phase A <i class="c-b"></i>B <i class="c-c"></i>C</span></p>
+    <p id="plain"></p>
+  </div>
   <section class="mo-card mo-ctl" aria-label="Design">
     <div class="mo-tabs" id="groups" role="group" aria-label="What to change"></div>
-    <p class="mo-said" id="said" aria-live="polite">Move a slider to see what it does and why.</p>
+    <p class="mo-said" id="said" aria-live="polite">Move a slider, or tap a number to type one, and see what it does and why.</p>
     <div id="controls"></div>
     <div class="mo-foot"><button type="button" class="btn" id="undo" disabled>Undo</button><button type="button" class="btn" id="reset">Start over</button></div>
   </section>
-  <section class="mo-card mo-checks"><h2 id="checkhead">Looks buildable</h2><ul id="checks"></ul></section>
+  <section class="mo-card mo-checks"><h2 id="checkhead" tabindex="-1">Looks buildable</h2><ul id="checks"></ul></section>
 </div>
 
 <section class="mo-card">
   <h2>What it can do</h2>
   <div class="mo-charts">
-    <figure><figcaption><b>Torque against speed</b>, <span id="c1unit">mN·m</span> over rpm<span class="mo-key"><i class="k-main"></i>steady, all day <i class="k-quiet"></i>in a burst</span></figcaption><div class="mo-chart" id="c1"></div></figure>
-    <figure><figcaption><b>Heating up at your load</b>, °C over minutes<span class="mo-key"><i class="k-main"></i>winding <i class="k-quiet"></i>steel and magnets</span></figcaption><div class="mo-chart" id="c2"></div></figure>
+    <figure><figcaption><b>Torque against speed</b>, <span id="c1unit">mN·m</span> over rpm<span class="mo-key"><i class="k-main"></i>steady, all day <i class="k-quiet"></i>in a burst <span class="k-was" id="k1" hidden><i></i>before the last change</span></span></figcaption><div class="mo-chart" id="c1"></div></figure>
+    <figure><figcaption><b>Heating up at your load</b>, °C over minutes<span class="mo-key"><i class="k-main"></i>winding <i class="k-quiet"></i>steel and magnets <span class="k-was" id="k2" hidden><i></i>winding before</span></span></figcaption><div class="mo-chart" id="c2"></div></figure>
   </div>
-  <details><summary>The same as a table</summary><div class="mo-scroll"><table id="ctable"></table></div></details>
+  <details><summary>The same as a table</summary><div class="mo-scroll"><table id="ctable"></table></div><p class="mo-csv"><button type="button" class="btn" id="csv">Save as CSV</button> <span id="csvnote" role="status"></span></p></details>
 </section>
 
 <section class="mo-card">
   <h2>How it works</h2>
-  <p class="mo-lead">Each button changes the motor above by one thing. Undo takes you back.</p>
+  <p class="mo-lead">Each button changes one thing on the motor above, and shows before and after right under it.</p>
   <ol class="mo-lessons" id="lessons"></ol>
 </section>
 
@@ -73,12 +81,13 @@
   <div class="mo-build"><dl id="sheet"></dl><div class="mo-wind"><div id="wmap"></div><p id="wtext"></p></div></div>
   <h3>Take it to Fusion and the printer</h3>
   <div class="mo-dl">
-    <div><button type="button" class="btn p" id="dl-step">Whole motor, STEP</button><p>Every part as a solid body with true round faces, ready to edit in Fusion.</p></div>
-    <div><button type="button" class="btn" id="dl-3mf">Printed parts, 3MF</button><p>Rotor cup, stator mount and a jig that spaces the magnets while the glue sets.</p></div>
-    <div><button type="button" class="btn" id="dl-dxf">Stator sheet, DXF</button><p>One steel sheet for laser cutting, in millimeters.</p></div>
+    <div><button type="button" class="btn p" id="dl-step">Whole motor, STEP</button><p>Stator, ring, magnets and the printed parts as solids with true round faces. No windings, shaft or bearings.</p></div>
+    <div><button type="button" class="btn" id="dl-3mf">Printed parts, 3MF</button><p id="cap-3mf"></p></div>
+    <div><button type="button" class="btn" id="dl-dxf">Stator sheet, DXF</button><p id="cap-dxf"></p></div>
     <div><button type="button" class="btn" id="share">Copy a link</button><p>Opens this exact motor again.</p></div>
   </div>
-  <p class="m muted" id="dlnote" role="status">Print one part to check the fit before you print them all. The clearances are 0.05 to 0.15 mm and every printer is different.</p>
+  <p class="mo-saved" id="dlnote" role="status"></p>
+  <p class="m muted">The jig spaces the magnets while the glue sets. Print one part to check the fit before you print them all. The clearances are 0.05 to 0.15 mm and every printer is different.</p>
 </section>
 
 <section class="mo-card" id="proof">
@@ -87,6 +96,7 @@
   <div class="mo-scroll"><table id="real" class="mo-real"></table></div>
   <div class="mo-notes">
     <p><b>What to expect.</b> <span id="howoff"></span></p>
+    <p><b>Two ways to count Kv.</b> The lab above assumes a smooth controller, the kind robots use (sine or FOC). A hobby speed controller switches in six steps, which gets about 5% more speed from the same battery. Hobby motors are sold by that number, so this table uses it for every motor but Speiser's. Open one and the lab shows the smooth number, about 5% lower.</p>
     <p><b>Three numbers were tuned.</b> The field is cut by 12% for leaks, the resistance is raised 18% for loose turns and leads, and datasheet steel losses are multiplied by 2.8. Each was set once for all ten motors, so this table shows how well the math fits, not a blind test.</p>
     <p><b>Drag is the weakest part.</b> <span id="dragoff"></span></p>
     <p><b>Heat depends on your mount.</b> In a stall test, Henry Speiser's motor went from room temperature to 75 °C in five minutes. The math here says 69 to 77 °C, depending on what it is bolted to. In a harder one-minute test it rose 56 °C, and the math says about 40.</p>

@@ -7,7 +7,8 @@ import { parts } from './motor-parts.js';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const NORTH = new T.Color(0xe0674f), SOUTH = new T.Color(0x5a8be0), STEEL = new T.Color(0xb3bab5), PLASTIC = new T.Color(0x6d746f), COPPER = new T.Color(0xb87545);
-export const PHASES = ['#1fa855', '#e0559c', '#4c8df0'];
+/* never red or blue: those are the magnets. motor.css has the same three for the key under the view */
+export const PHASES = ['#1fb85a', '#e8a21c', '#a865e8'];
 const PH = PHASES.map(c => new T.Color(c));
 
 function geometry(solids, tol){
@@ -52,7 +53,7 @@ export function mount(stage){
   const fixed = new T.Group(), rotor = new T.Group(), cup = new T.Group(), base = new T.Group();
   scene.add(fixed, rotor, base); rotor.add(cup);
   const mat = (c, more) => new T.MeshStandardMaterial({ color: c, roughness: .55, metalness: .1, side: T.DoubleSide, ...more });
-  const mats = { stator: mat(0xffffff, { vertexColors: true }), ring: mat(0x59605c), north: mat(NORTH), south: mat(SOUTH), print: mat(0x9aa39e, { transparent: true, opacity: .38, depthWrite: false }), coil: PH.map(c => mat(c)) };
+  const mats = { stator: mat(0xffffff, { vertexColors: true }), ring: mat(0x59605c), north: mat(NORTH), south: mat(SOUTH), print: mat(0x9aa39e, { transparent: true, opacity: .38, depthWrite: false }), coil: PH.map(c => mat(c, { emissive: c, emissiveIntensity: .22, metalness: 0 })) };   /* a little of its own color, or the light washes the green to olive */
   let d = null, a = null, teeth = null, size = 0, angle = 0, last = 0, raf = 0, seen = true, spinning = !CALM.matches, open = 0, openTo = 0, showPrint = false, moved = false, slow = 1, geoKey = '';
 
   const wipe = g => { [...g.children].forEach(c => { if(c === cup){ return; } g.remove(c); c.geometry?.dispose(); }); };
@@ -95,7 +96,7 @@ export function mount(stage){
     for(let i = 0; i < near.length; i++){ const f = tints[near[i]]; c.copy(plain).lerp(f > 0 ? NORTH : SOUTH, Math.abs(f) * share[i] * .85); attr.array[i * 3] = c.r; attr.array[i * 3 + 1] = c.g; attr.array[i * 3 + 2] = c.b; }
     attr.needsUpdate = true;
     const top = d.slots / 3 * a.w.kd;
-    sums.forEach((v, k) => mats.coil[k].color.copy(COPPER).lerp(PH[k], .55 + .45 * Math.min(1, Math.abs(v) / top)));
+    sums.forEach((v, k) => mats.coil[k].color.copy(COPPER).lerp(PH[k], .72 + .28 * Math.min(1, Math.abs(v) / top)));
   }
   const live = () => spinning && a && a.run && !a.run.stalled;
   function draw(){ if(!raf && seen && d){ raf = requestAnimationFrame(frame); } }
@@ -132,7 +133,9 @@ export function mount(stage){
 
   const GEO = ['slots', 'poles', 'stator', 'stack', 'gap', 'magnet', 'cover', 'flat', 'ring', 'iron', 'tooth', 'yoke', 'tip', 'opening', 'depth', 'wire', 'strands', 'turns', 'steel'];
   return {
+    /* teeth that have run into each other have no shape to draw, so the last motor that had one stays up */
     set(design, analysis){
+      if(!analysis.room){ return 0; }
       const k = GEO.map(n => design[n]).join() + showPrint, grew = analysis.g.Ro + design.stack;
       d = design; a = analysis;
       const n = a.run.stalled ? 0 : a.run.rpm / 60 / .22;                       /* about a turn every five seconds */
@@ -142,8 +145,8 @@ export function mount(stage){
       draw(); return slow;
     },
     spin(on){ spinning = on; last = performance.now(); draw(); },
-    apart(on){ openTo = on ? 1 : 0; last = performance.now(); frameUp(); draw(); },
-    printed(on){ showPrint = on; geoKey = ''; this.set(d, a); frameUp(); },
+    apart(on){ openTo = on ? 1 : 0; last = performance.now(); if(d){ frameUp(); draw(); } },
+    printed(on){ showPrint = on; geoKey = ''; if(d){ this.set(d, a); frameUp(); } },
     label(text){ canvas.setAttribute('aria-label', text); },
     get spinning(){ return spinning; }
   };

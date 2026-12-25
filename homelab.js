@@ -48,7 +48,15 @@ window.Homelab = (function(){
     return ask('/panel/homelab').then(function(r){ return r.status === 404 ? plain(ask) : r; });
   }
 
-  /* opts: ask(path), card(parent, title) giving the card's inside, alive(), openAi() and openDevices() when the page has them */
+  /* opts: ask(path), card(parent, title) giving the card's inside, alive(), and when the page has them:
+       openAi(), openDevices()
+       openMachine(id)    a function that opens the page of that machine ('server', 'desktop', 'mac'), or null when it has none
+       aiMore(parent)     adds the page's own rows about the local AI, so there is one Local AI card and not two */
+  var FIRST = { down: 0, part: 1, wait: 2 };
+  function worst(rows){   /* what needs a look comes first; the rest stays in the bot's order */
+    function rank(m){ return m.level in FIRST ? FIRST[m.level] : 3; }
+    return rows.slice().sort(function(x, y){ return rank(x) - rank(y); });
+  }
   function mount(root, opts){
     var box = add(add(root, el('div', 'hl-box')).lastChild, el('div', 'hl')).lastChild, timer = null, drawn = '', problem = '', busy = false;
     var slots = {};
@@ -77,16 +85,21 @@ window.Homelab = (function(){
     function machines(b){
       if(!b.machines.length){ return; }
       var c = opts.card(slots.machines, 'Machines'), ul = add(c, el('ul', 'hl-rows')).lastChild;
-      /* what needs a look comes first; the rest stays in the bot's order */
-      var first = { down: 0, part: 1, wait: 2 }, rank = function(m){ return m.level in first ? first[m.level] : 3; };
-      b.machines.slice().sort(function(x, y){ return rank(x) - rank(y); }).forEach(function(m){
-        var up = m.state === 'online', li = el('li', 'hl-row is-' + m.level), main = el('div', 'hl-main');
+      worst(b.machines).forEach(function(m){
+        var open = m.id && opts.openMachine ? opts.openMachine(m.id) : null, tag = open ? 'span' : 'div';
+        var up = m.state === 'online', li = el('li', 'hl-row is-' + m.level), main = el(tag, 'hl-main');
         var word = b.stale ? (m.state === 'no Tailscale' ? 'was offline' : 'was ' + m.state) : m.state;
-        add(main, add(el('div', 'hl-name'), el('b', '', m.name), el('span', 'hl-state', word)));
-        add(main, el('div', 'hl-sub', [m.what, m.detail, up && m.since && !b.stale ? 'back ' + length(serverNow() - m.since) + ' ago' : ''].filter(Boolean).join(' · ')));
-        if(!up && m.since){ add(main, el('div', 'hl-sub', (m.state === 'gaming mode' ? 'Since ' : 'Last seen ') + since(m.since))); }
-        if(m.why && !b.stale){ add(main, el('div', 'hl-why', m.why)); }
-        add(ul, add(li, dot(m.level), main));
+        add(main, add(el(tag, 'hl-name'), el('b', '', m.name), el('span', 'hl-state', word)));
+        add(main, el(tag, 'hl-sub', [m.what, m.detail, up && m.since && !b.stale ? 'online again for ' + length(serverNow() - m.since) : ''].filter(Boolean).join(' · ')));
+        if(!up && m.since){ add(main, el(tag, 'hl-sub', (m.state === 'gaming mode' ? 'Since ' : 'Last seen ') + since(m.since))); }
+        if(m.why && !b.stale){ add(main, el(tag, 'hl-why', m.why)); }
+        if(open){
+          var go = el('button', 'hl-open');
+          go.type = 'button'; go.dataset.key = 'machine-' + m.id;
+          go.addEventListener('click', open);
+          li.classList.add('opens');
+          add(ul, add(li, add(go, dot(m.level), main, el('i', 'hl-chev'))));
+        } else { add(ul, add(li, dot(m.level), main)); }
       });
       if(opts.openDevices){
         var more = el('button', 'hl-more', 'All Tailscale devices');
@@ -97,8 +110,10 @@ window.Homelab = (function(){
     }
     function apps(b){
       if(!b.apps.length){ return; }
-      var c = opts.card(slots.apps, 'Apps'), grid = add(c, el('div', 'hl-apps')).lastChild;
-      b.apps.forEach(function(a){
+      var c = opts.card(slots.apps, 'Apps');
+      add(c, el('p', 'hl-need', 'They open only with Tailscale on.'));
+      var grid = add(c, el('div', 'hl-apps')).lastChild;
+      worst(b.apps).forEach(function(a){
         var ok = /^https:\/\//.test(a.url || ''), t = el(ok ? 'a' : 'div', 'hl-app is-' + a.level);
         if(ok){ t.href = a.url; t.target = '_blank'; t.rel = 'noopener'; t.dataset.key = 'app-' + a.id; }
         add(t, add(el('div', 'hl-name'), dot(a.level), el('b', '', a.name)), el('div', 'hl-sub', a.what));
@@ -107,10 +122,10 @@ window.Homelab = (function(){
         add(grid, t);
       });
       var off = b.off || [];
-      add(c, el('p', 'hl-foot', (off.length ? list(off) + (off.length === 1 ? ' is' : ' are') + ' switched off on purpose. ' : '') + 'Apps open only with Tailscale on.'));
+      if(off.length){ add(c, el('p', 'hl-foot', list(off) + (off.length === 1 ? ' is' : ' are') + ' switched off on purpose.')); }
     }
     function ai(b){
-      if(!b.ai){ return; }
+      if(!b.ai){ only(); return; }
       var c = opts.card(slots.ai, 'Local AI'), a = b.ai;
       add(c, el('p', 'hl-say', a.lab_off ? 'The lab is switched off, so small jobs go to Claude.' : 'Small jobs go to ' + (a.route === 'Mac' ? 'the Mac' : a.route) + (a.why && a.route !== 'Mac' ? ' (' + a.why + ')' : '') + '.'));
       if(!a.lab_off && a.run != null){ add(c, el('p', 'hl-foot', a.run ? 'A test run is going.' : 'No test run going.')); }
@@ -125,7 +140,15 @@ window.Homelab = (function(){
         more.addEventListener('click', opts.openAi);
         add(c, more);
       }
+      rows(c);
     }
+    function rows(c){
+      if(!opts.aiMore){ return; }
+      opts.aiMore(c);
+      Array.prototype.forEach.call(c.querySelectorAll('a,button'), function(n, i){ if(!n.dataset.key){ n.dataset.key = 'ai-' + i; } });   /* keeps the focus over a redraw */
+    }
+    /* the page's own rows stay reachable when there is no word from home */
+    function only(){ if(opts.aiMore && !slots.ai.firstChild){ rows(opts.card(slots.ai, 'Local AI')); } }
     function empty(line, words){
       drawn = '';
       Object.keys(slots).forEach(function(k){ slots[k].textContent = ''; });
@@ -135,6 +158,7 @@ window.Homelab = (function(){
       again.type = 'button';
       again.addEventListener('click', function(){ again.disabled = true; poll(); });
       add(c, again);
+      only();
     }
     function draw(){
       var b = last.body;
@@ -171,7 +195,7 @@ window.Homelab = (function(){
     function stop(){ clearTimeout(timer); document.removeEventListener('visibilitychange', seen); }
     document.addEventListener('visibilitychange', seen);
     if(last){ draw(); }
-    else { add(opts.card(slots.top, ''), add(el('div', 'hl-line'), dot('old'), el('h2', '', 'Checking on home…'))); }
+    else { add(opts.card(slots.top, ''), add(el('div', 'hl-line'), dot('old'), el('h2', '', 'Checking on home…'))); only(); }
     poll();
   }
   /* read before he opens it, so the first opening is not a wait */

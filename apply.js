@@ -4,6 +4,7 @@
    - Apply.queue(root, opts, data)   what is ready, being prepared or set aside, and the resume it all comes from
    - Apply.review(root, opts, id)    one application: who can apply, what changed in the resume, answers, letter
    - Apply.line(root, opts, data, id)  the one line and button an internship card shows about it
+   - Apply.last()                      the application he left open in the last 12 hours, or ''
    - Reads GET /panel/apply, /panel/apply/one and /panel/apply/file. A bot without them (404) shows nothing here.
    - It never fills in a form or submits: he opens the posting, adds the PDF, and says when it is in.
    - Every value from the bot goes on the page as text, never as HTML. A posting link has to be https.
@@ -23,6 +24,20 @@ window.Apply = (function(){
   function add(parent){ for(var i = 1; i < arguments.length; i++){ if(arguments[i]){ parent.appendChild(arguments[i]); } } return parent; }
   function put(parent, node){ parent.appendChild(node); return node; }
   function day(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) : ''; }
+  /* "Due Jan 4, 3 days left"; late or within a week is in the warning color */
+  function due(parent, iso, cls){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    if(!m){ return; }
+    var now = new Date(), n = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    put(parent, el('p', cls + (n <= 7 ? ' is-soon' : ''), n < 0 ? 'Was due ' + day(iso) + '. Check that it\'s still open.' :
+      'Due ' + day(iso) + ', ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days left')));
+  }
+  /* The application he has open, so the app comes back to it when the phone dropped it while he was on their form */
+  var OPEN = 'apply-open';
+  function opened(id){ try{ if(id){ localStorage.setItem(OPEN, JSON.stringify({ id: id, at: Date.now() })); } else { localStorage.removeItem(OPEN); } }catch(e){} }
+  function lastOpen(){
+    try{ var x = JSON.parse(localStorage.getItem(OPEN) || 'null'); return x && Date.now() - x.at < 12 * 3600000 ? x.id : ''; }catch(e){ return ''; }
+  }
   function count(n, one, many){ return n + ' ' + (n === 1 ? one : many || one + 's'); }
   function https(url){ return /^https:\/\//.test(url || ''); }
   function some(d, state){ return (d.items || []).filter(function(x){ return x.state === state; }); }
@@ -114,7 +129,7 @@ window.Apply = (function(){
       var list = put(box, el('ul', 'ap-rows'));
       ready.forEach(function(x){
         var li = item(list, opts, x, [x.role, x.place].filter(Boolean).join(' · '), 'ready');
-        if(x.deadline){ put(li.firstChild, el('div', 'ap-why', 'Due ' + day(x.deadline))); }
+        due(li.firstChild, x.deadline, 'ap-why');
         opts.button(li, 'Review', 'main', function(){ opts.open(x.id); }).setAttribute('aria-label', 'Review ' + x.company);
       });
     }
@@ -151,9 +166,9 @@ window.Apply = (function(){
     }
     resumePart(box, opts, d);
     var a = put(box, el('div', 'ap-acts'));
-    opts.button(a, d.auto ? 'Turn the machine off' : 'Turn the machine on', d.auto ? 'quiet' : 'main', function(b){
-      act(opts, 'apply_auto', { on: !d.auto }, b, d.auto ? 'Off. Nothing new is prepared by itself.' : 'On.');
-    });
+    function auto(b){ act(opts, 'apply_auto', { on: !d.auto }, b, d.auto ? 'Off. Nothing new is prepared by itself.' : 'On.'); }
+    if(d.auto){ opts.twice(a, 'Turn the machine off', 'Tap again to turn it off', 'quiet', auto); }
+    else { opts.button(a, 'Turn the machine on', 'main', auto); }
     put(box, el('p', 'ap-foot', 'At most ' + d.jobs_a_day * d.roles_a_job + ' a day. It never submits, and nothing about you goes to a company until you send it.'));
   }
 
@@ -180,8 +195,13 @@ window.Apply = (function(){
 
   /* ---------- what an internship card says about it ---------- */
   function line(root, opts, d, id, status){
-    if(!d || !d.on || (status !== 'Not started' && status !== 'Started')){ return false; }
-    var x = (d.items || []).filter(function(i){ return i.id === id; })[0], box = put(root, el('div', 'ap ap-line'));
+    var x = d && d.on ? (d.items || []).filter(function(i){ return i.id === id; })[0] : null;
+    if(!d || !d.on || (status !== 'Not started' && status !== 'Started')){
+      /* already in: what he sent, to read again before a call. The card goes on with the rest of its own. */
+      if(x && x.state === 'sent'){ opts.button(put(root, el('div', 'ap ap-line')), 'See what you sent', '', function(){ opts.open(id); }); }
+      return false;
+    }
+    var box = put(root, el('div', 'ap ap-line'));
     var state = x ? x.state : '';
     if(state === 'ready'){ opts.button(box, 'Review your application', 'main', function(){ opts.open(id); }); return true; }
     if(state === 'out' || state === 'queued'){ put(box, el('p', 'ap-say', 'Your application is being prepared. ' + (state === 'queued' ? x.why : 'It shows up here when it\'s done.'))); return true; }
@@ -199,7 +219,8 @@ window.Apply = (function(){
     opts.ask('/panel/apply/one?id=' + encodeURIComponent(id)).then(function(r){
       if(!opts.alive()){ return; }
       wait.remove();
-      if(r.status !== 200){ put(root, el('p', 'ap-say', r.status === 404 ? 'That application isn\'t there any more.' : 'That could not be read just now.')); return; }
+      if(r.status !== 200){ if(r.status === 404){ opened(''); } put(root, el('p', 'ap-say', r.status === 404 ? 'There is no prepared application for this one.' : 'That could not be read just now.')); return; }
+      opened(id);
       page(put(root, el('div', 'ap ap-page')), opts, id, r.body);
     }).catch(function(e){ if(opts.alive() && e.message !== 'signed out'){ wait.textContent = 'The bot did not answer. Try again in a minute.'; } });
   }
@@ -230,22 +251,36 @@ window.Apply = (function(){
     var c = opts.card(top, '');
     var name = put(c, el('p', 'ap-title', d.company)); name.setAttribute('role', 'heading'); name.setAttribute('aria-level', '2');
     put(c, el('p', 'ap-say', [d.title || d.role, d.place].filter(Boolean).join(' · ')));
-    if(d.deadline){ put(c, el('p', 'ap-say', 'Due ' + day(d.deadline))); }
+    if(d.state === 'sent'){ if(d.deadline){ put(c, el('p', 'ap-say', 'Due ' + day(d.deadline))); } } else { due(c, d.deadline, 'ap-say'); }
     if(d.summary){ put(c, el('p', 'ap-body', d.summary)); }
     if(d.state !== 'ready'){ put(c, el('p', 'ap-why', d.state === 'sent' ? 'You submitted this one' + (d.applied ? ' on ' + day(d.applied) : '') + '.' : d.why || 'This one is set aside.')); }
-    var a = put(c, el('div', 'ap-acts'));
-    if(https(d.url)){
-      var go = put(a, el('a', opts.linkClass, 'Open the posting'));
-      go.href = d.url; go.target = '_blank'; go.rel = 'noopener noreferrer';
-    }
-    fileButton(a, opts, opts.share ? 'Save the resume' : 'Download the resume', '', id, 'resume');
-    if(d.state !== 'sent'){
+    /* on top, and once more under the letter: by then he has read it all and the first row is far away */
+    function actions(into){
+      var a = put(into, el('div', 'ap-acts'));
+      if(https(d.url)){
+        var go = put(a, el('a', opts.linkClass, 'Open the posting'));
+        go.href = d.url; go.target = '_blank'; go.rel = 'noopener noreferrer';
+      }
+      fileButton(a, opts, opts.share ? 'Save the resume' : 'Download the resume', '', id, 'resume');
+      if(d.state === 'sent'){ return; }
       opts.twice(a, 'I submitted it', 'Tap again to count it', '', function(b){
-        act(opts, 'apply_sent', { id: id }, b, 'Counted ' + d.company + '.', function(){ opts.close(true); });
+        act(opts, 'apply_sent', { id: id }, b, 'Counted ' + d.company + '.', function(){ opened(''); onward(); });
       });
-      if(d.state === 'ready'){ opts.button(a, 'Set aside', 'quiet', function(b){ act(opts, 'apply_skip', { id: id }, b, d.company + ' is set aside.', function(){ opts.close(true); }); }); }
+      if(d.state === 'ready'){ opts.button(a, 'Set aside', 'quiet', function(b){ act(opts, 'apply_skip', { id: id }, b, d.company + ' is set aside.', function(){ opened(''); opts.close(true); }); }); }
       else { opts.button(a, 'Put back', 'quiet', function(b){ act(opts, 'apply_restore', { id: id }, b, d.company + ' is back.'); }); }
     }
+    /* sent one: the next that is ready opens, the soonest due first; with none left, back to the list */
+    function onward(){
+      opts.ask('/panel/apply').then(function(r){
+        if(!opts.alive()){ return; }
+        var next = r.status === 200 && r.body.on ? some(r.body, 'ready').filter(function(x){ return x.id !== id; }).sort(soonest)[0] : null;
+        if(!next){ opts.close(true); return; }
+        window.scrollTo(0, 0);   /* it starts at its top, not where he left this one */
+        opts.open(next.id);
+        setTimeout(function(){ opts.say('Counted ' + d.company + '. Next: ' + next.company + '.'); }, 300);
+      }, function(){ if(opts.alive()){ opts.close(true); } });
+    }
+    actions(c);
 
     /* can he apply */
     var e = opts.card(side, 'Can you apply?');
@@ -254,7 +289,7 @@ window.Apply = (function(){
     check(cl, 'Freshmen', d.year, d.read);
     check(cl, 'Permanent residents', d.status, d.read);
     if(d.other.length){
-      put(e, el('p', 'ap-label', 'They also want'));
+      put(e, el('p', 'ap-label', 'They also want (check these yourself)'));
       var ol = put(e, el('ul', 'ap-dots'));
       d.other.forEach(function(x){ put(ol, el('li', '', x)); });
     }
@@ -265,6 +300,24 @@ window.Apply = (function(){
       put(o, el('p', 'ap-why', 'The form asks for these. I left them for you.'));
       var fl = put(o, el('ul', 'ap-dots'));
       d.fill.forEach(function(x){ put(fl, el('li', '', x)); });
+      /* the answers he keeps for every form, read when he opens them */
+      var kept = fold(o, 'Your ready answers'), got = false;
+      kept.addEventListener('toggle', function(){
+        if(!kept.open || got){ return; }
+        got = true;
+        var note = put(kept, el('p', 'ap-why', 'Loading\u2026'));
+        opts.ask('/panel/internships').then(function(r){
+          if(r.status !== 200){ throw new Error('unread'); }
+          var all = r.body.answers || [];
+          if(!all.length){ note.textContent = 'None saved yet.'; return; }
+          note.remove();
+          all.forEach(function(x){
+            var one = put(kept, el('div', 'ap-draft'));
+            put(one, el('p', 'ap-q', x.q)); put(one, el('p', 'ap-text-out', x.a));
+            opts.button(put(one, el('div', 'ap-acts')), 'Copy', '', function(){ copy(opts, x.a, 'The answer'); });
+          });
+        }).catch(function(e){ got = false; if(e.message !== 'signed out'){ note.textContent = 'They could not be read just now. Close this and open it again.'; } });
+      });
     }
 
     /* the resume: only what changed, next to his own words */
@@ -317,6 +370,11 @@ window.Apply = (function(){
       var la = draft(lc, '', d.letter, 'letter', 0, 2600);
       fileButton(la, opts, 'PDF', 'quiet', id, 'letter');
     }
+    if(d.state === 'ready'){
+      var last = opts.card(main, 'Read it all?');
+      put(last, el('p', 'ap-say', 'Save the resume, fill in their form, submit it there, then count it here.'));
+      actions(last);
+    }
     function draft(parent, title, x, what, n, most){
       var one = put(parent, el('div', 'ap-draft')), inside = put(one, el('div')), acts;
       function show(){
@@ -338,5 +396,5 @@ window.Apply = (function(){
   }
 
   function ready(d){ return d && d.on ? some(d, 'ready').length : 0; }
-  return { queue: queue, review: review, line: line, ready: ready };
+  return { queue: queue, review: review, line: line, ready: ready, last: lastOpen };
 })();

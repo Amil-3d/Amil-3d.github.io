@@ -180,7 +180,7 @@ export function parts(d, a, what){
     out.cup = [Solid.turned('Rotor cup (print)', PRINT, [[inner + wall, floor], [inner + wall, L], [inner, L], [inner, 0], [lip, 0], [lip, z], [boss, z], [boss, z + over], [sh, z + over], [sh, floor]], holes)];
   }
   if(b && want('mount')){                           /* goes through the stator's bore, carries both bearings, bolts down */
-    const tube = g.Ri - .05, sh = Math.min(g.Ry - .4, g.Ri + 2.5), top = L + over + 2, fl = Math.max(sh + 9, g.Rs * .8), seat = b.od / 2 + .05, thru = b.od / 2 - 1.2, zt = top + 5;
+    const tube = g.Ri - .05, sh = Math.min(g.Ry - .4, g.Ri + 2.5), top = L + over + 2, fl = Math.max(sh + 9, g.Rs * .8), seat = b.od / 2 + .05, thru = b.od / 2 - 1.2, zt = Math.max(top + 5, 2 * b.w + 1);   /* a very flat motor still needs room for two bearings */
     const holes = [], rb = (sh + fl) / 2;
     for(let i = 0; i < 4; i++){ const q = polar(rb, PI / 4 + i * PI / 2); holes.push({ r: 1.7, x: q.x, y: q.y, z0: top, z1: zt }); }
     out.mount = [Solid.turned('Stator mount (print)', PRINT, [[tube, 0], [tube, L], [sh, L], [sh, top], [fl, top], [fl, zt], [seat, zt], [seat, zt - b.w], [thru, zt - b.w], [thru, b.w], [seat, b.w], [seat, 0]], holes)];
@@ -274,19 +274,21 @@ function zip(files){
   let p = 0; all.forEach(c => { out.set(c, p); p += c.length; });
   return out;
 }
-export function threeMF(solids){                    /* each part flat on the plate, side by side. flip: print it upside down */
-  let id = 0, x = 0;
+export const BED = 250;                             /* mm, what fits a common 256 mm printer */
+export function threeMF(solids){                    /* each part flat on the plate, in rows. flip: print it upside down */
+  let id = 0, x = 0, y = 0, deep = 0;
   const objs = [], items = [], esc = s => s.replace(/[&<>"]/g, '');
   solids.forEach(({ solid, flip }) => {
     const m = solid.mesh(.01), s = flip ? -1 : 1, p = m.pos.map(([a, b, c]) => [a, b * s, c * s]);
-    const lo = [0, 1, 2].map(k => p.reduce((v, q) => Math.min(v, q[k]), Infinity)), hi = p.reduce((v, q) => Math.max(v, q[0]), -Infinity);
+    const lo = [0, 1, 2].map(k => p.reduce((v, q) => Math.min(v, q[k]), Infinity)), hi = [0, 1].map(k => p.reduce((v, q) => Math.max(v, q[k]), -Infinity)), w = hi[0] - lo[0];
+    if(x && x + w > BED){ x = 0; y += deep + 6; deep = 0; }
     let v = '', t = '';
     p.forEach(q => { v += '<vertex x="' + (q[0] - lo[0]).toFixed(4) + '" y="' + (q[1] - lo[1]).toFixed(4) + '" z="' + (q[2] - lo[2]).toFixed(4) + '"/>'; });
     for(let i = 0; i < m.tri.length; i += 3){ t += '<triangle v1="' + m.tri[i] + '" v2="' + m.tri[i + 1] + '" v3="' + m.tri[i + 2] + '"/>'; }
     id++;
     objs.push('<object id="' + id + '" type="model" name="' + esc(solid.name) + '"><mesh><vertices>' + v + '</vertices><triangles>' + t + '</triangles></mesh></object>');
-    items.push('<item objectid="' + id + '" transform="1 0 0 0 1 0 0 0 1 ' + x.toFixed(3) + ' 0 0"/>');
-    x += hi - lo[0] + 6;
+    items.push('<item objectid="' + id + '" transform="1 0 0 0 1 0 0 0 1 ' + x.toFixed(3) + ' ' + y.toFixed(3) + ' 0"/>');
+    x += w + 6; deep = Math.max(deep, hi[1] - lo[1]);
   });
   const head = '<?xml version="1.0" encoding="UTF-8"?>\n';
   return zip([

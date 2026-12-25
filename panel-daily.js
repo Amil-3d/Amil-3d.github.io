@@ -127,20 +127,23 @@
   }
 
   /* ---------- Today ---------- */
-  var day = '', picked = {}, pickedFor = '', undo = null;
+  var day = '', picked = {}, pickedFor = '', undo = null, lastPick = -1;
+  function dateWords(iso){ return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(/^(\w+), /, '$1 '); }
   function showToday(){
     if(view !== 'today'){ return; }
     load('/panel/today' + (day ? '?day=' + day : ''), function(t){
       /* today stays "today", so a panel left open overnight moves on to the new day; slots picked for one day are not kept for another */
       day = t.now_slot >= 0 ? '' : t.day;
-      if(t.day !== pickedFor){ picked = {}; pickedFor = t.day; }
+      if(t.day !== pickedFor){ picked = {}; pickedFor = t.day; lastPick = -1; }
       body.textContent = '';
       body.classList.add('p-day');
       var days = el('div', 'p-chips');
       t.days.forEach(function(d){
         var b = P.button(days, d.name, 'p-chip', function(){ day = d.day; picked = {}; undo = null; showToday(); });
+        b.title = dateWords(d.day);
         if(d.day === t.day){ b.setAttribute('aria-pressed', 'true'); }
       });
+      days.appendChild(el('span', 'p-day-date', dateWords(t.day)));
       body.appendChild(days);
       if(t.can_fill){ tracker(t); }
       todos(t);
@@ -148,26 +151,62 @@
     });
   }
   function tracker(t){
-    var c = P.card(body, 'Tracker, ' + t.name.toLowerCase());
+    var c = P.card(body, 'Tracker, ' + dateWords(t.day));
     if(!Array.isArray(t.slots)){ c.appendChild(el('p', 'p-empty', 'The tracker row could not be read just now.')); return; }
     var grid = el('div', 'p-slots'), bar = el('div', 'p-slot-bar'), noteLine = el('p', 'p-note p-slot-note');
+    var key = Array.isArray(t.key) ? t.key : [], cells = [], names = {};
+    key.forEach(function(k, i){ names[k.code] = [k.name, i % 5]; });
+    /* slots that went by with nothing in them: everything before now today, the whole day before today */
+    var todayIs = (t.days.filter(function(d){ return d.name === 'Today'; })[0] || {}).day || '';
+    var upTo = t.now_slot >= 0 ? t.now_slot : todayIs && t.day < todayIs ? t.slots.length : 0;
+    var gaps = [];
+    t.slots.forEach(function(s, n){ if(n < upTo && !s.value && !s.unsent){ gaps.push(n); } });
+    function mark(){ cells.forEach(function(x, i){ x.setAttribute('aria-pressed', picked[i] ? 'true' : 'false'); }); drawBar(); }
+    function range(a, z, base){
+      picked = Object.assign({}, base);
+      for(var i = Math.min(a, z); i <= Math.max(a, z); i++){ picked[i] = true; }
+      mark();
+    }
+    /* a mouse can drag across a stretch; a finger still scrolls the page, and taps */
+    var from = -1, base = null, dragged = false;
+    function letGo(){ from = -1; document.removeEventListener('pointerup', letGo); setTimeout(function(){ dragged = false; }, 0); }
     t.slots.forEach(function(s, n){
-      var b = el('button', 'p-slot' + (s.value ? ' filled' : '') + (n === t.now_slot ? ' now' : '') + (s.note ? ' noted' : '') + (s.unsent ? ' unsent' : ''));
+      var tint = names[s.value];
+      var b = el('button', 'p-slot' + (s.value ? ' filled' : '') + (tint ? ' p-tone-' + tint[1] : '') + (gaps.indexOf(n) >= 0 ? ' missed' : '') + (n === t.now_slot ? ' now' : '') + (s.note ? ' noted' : '') + (s.unsent ? ' unsent' : ''));
       b.type = 'button';
       b.appendChild(el('span', 'p-slot-time', s.time.replace(':00', '').replace(' ', '').toLowerCase()));
       b.appendChild(el('span', 'p-slot-value', s.value || '·'));
       b.setAttribute('aria-pressed', picked[n] ? 'true' : 'false');
       b.setAttribute('aria-label', s.time + ', ' + (s.value || 'empty') + (s.note ? ', note: ' + s.note : '') + (s.unsent ? ', waiting to send' : ''));
-      b.addEventListener('click', function(){
-        if(picked[n]){ delete picked[n]; } else { picked[n] = true; }
-        b.setAttribute('aria-pressed', picked[n] ? 'true' : 'false');
-        drawBar();
+      b.title = s.time + ', ' + (tint ? tint[0] : s.value || (gaps.indexOf(n) >= 0 ? 'nothing logged' : 'empty')) + (s.note ? '\n' + s.note : '');
+      b.addEventListener('pointerdown', function(e){
+        if(e.pointerType !== 'mouse' || e.button || e.shiftKey){ return; }
+        from = n; base = Object.assign({}, picked); dragged = false;
+        document.addEventListener('pointerup', letGo);
       });
+      b.addEventListener('pointerenter', function(){
+        if(from < 0 || (from === n && !dragged)){ return; }
+        dragged = true; lastPick = n;
+        range(from, n, base);
+      });
+      b.addEventListener('click', function(e){
+        if(dragged){ return; }   /* the end of a drag, already picked */
+        if(e.shiftKey && lastPick >= 0){ range(lastPick, n, picked); lastPick = n; return; }
+        if(picked[n]){ delete picked[n]; } else { picked[n] = true; }
+        lastPick = n;
+        mark();
+      });
+      cells.push(b);
       grid.appendChild(b);
     });
     c.appendChild(grid);
     c.appendChild(noteLine);
     c.appendChild(bar);
+    /* "7:00 AM to 9:00 AM", with the end of the last slot; a pick with holes in it says so */
+    function span(s){
+      var last = s[s.length - 1], end = t.slots[last + 1] ? t.slots[last + 1].time : 'midnight';
+      return t.slots[s[0]].time + ' to ' + end + (last - s[0] + 1 > s.length ? ', with gaps' : '');
+    }
     function chosen(){ return Object.keys(picked).map(Number).sort(function(a, b){ return a - b; }); }
     function set(code, btn){
       P.press('slot_set', { day: t.day, slots: chosen(), code: code }, btn).then(function(r){
@@ -201,13 +240,25 @@
           });
           bar.appendChild(line);
         } else {
-          bar.appendChild(el('p', 'p-empty', 'Pick slots, then what they were. It writes over what is there; you can undo.'));
+          bar.appendChild(el('p', 'p-empty', 'Pick slots, then what they were. ' + (window.matchMedia('(hover:hover)').matches ? 'Drag, or hold Shift and click, for a stretch. ' : '') + 'You can undo.'));
+        }
+        /* what the letters mean, in view before anything is picked too */
+        if(key.length){
+          var legend = el('ul', 'p-legend');
+          key.forEach(function(k, i){ var li = el('li'); li.appendChild(el('b', 'p-tone-' + i % 5, k.code)); li.appendChild(document.createTextNode(' ' + k.name)); legend.appendChild(li); });
+          bar.appendChild(legend);
+        }
+        if(gaps.length){
+          var g = el('div', 'p-undo');
+          g.appendChild(el('span', '', gaps.length + (gaps.length === 1 ? ' past slot has' : ' past slots have') + ' nothing logged.'));
+          P.button(g, gaps.length === 1 ? 'Pick it' : 'Pick them', '', function(){ picked = {}; gaps.forEach(function(n){ picked[n] = true; }); mark(); });
+          bar.appendChild(g);
         }
         return;
       }
-      bar.appendChild(el('p', 'p-note', slots.length + (slots.length === 1 ? ' slot' : ' slots') + ' picked, from ' + t.slots[slots[0]].time + '. Set to:'));
+      bar.appendChild(el('p', 'p-note', slots.length + (slots.length === 1 ? ' slot, ' : ' slots, ') + span(slots) + '. Set to:'));
       var keys = el('div', 'p-chips');
-      (Array.isArray(t.key) ? t.key : []).forEach(function(k){
+      key.forEach(function(k){
         P.button(keys, k.code + ' ' + k.name, 'p-chip', function(b){ set(k.code, b); });
       });
       bar.appendChild(keys);
@@ -223,7 +274,7 @@
     drawBar();
   }
   function todos(t){
-    var c = P.card(body, 'To-dos, ' + t.name.toLowerCase());
+    var c = P.card(body, 'To-dos, ' + dateWords(t.day));
     if(!Array.isArray(t.todos)){ c.appendChild(el('p', 'p-empty', 'The to-do list could not be read just now.')); return; }
     if(!t.todos.length){ c.appendChild(el('p', 'p-empty', 'Nothing on the list.')); }
     var list = el('ul', 'p-todos');
@@ -248,7 +299,7 @@
     var add = el('form', 'p-add');
     var input = el('input', 'p-input');
     input.type = 'text'; input.placeholder = 'Add a to-do'; input.maxLength = 120; input.setAttribute('aria-label', 'Add a to-do');
-    var go = el('button', 'p-btn', 'Add');
+    var go = el('button', 'p-btn main', 'Add');
     go.type = 'submit';
     window.Steady.draft(input, 'todo');
     add.appendChild(input); add.appendChild(go);
@@ -275,8 +326,14 @@
     list.appendChild(li);
     return li;
   }
-  function setSwitch(name, value, btn, good){
-    P.press('switch_set', { name: name, value: value }, btn).then(function(r){ told(r, good); showSwitches(); }).catch(function(){});
+  /* was: the value before, for the Undo beside "At most 3 a day." */
+  function setSwitch(name, value, btn, good, was){
+    P.press('switch_set', { name: name, value: value }, btn).then(function(r){
+      if(told(r, good) && r.body.saved !== false && was != null && was !== value){
+        P.say(good, false, function(){ setSwitch(name, was, null, 'Put back.'); });
+      }
+      showSwitches();
+    }).catch(function(){ if(!btn){ showSwitches(); } });
   }
   function times(from, to){
     var out = [];
@@ -305,8 +362,8 @@
       body.textContent = '';
       P.paused(w.paused);
 
-      var c;
-      c = P.card(body, 'Pause everything');
+      var c, cols = P.columns(body, 3);
+      c = P.card(cols[0], 'Pause everything');
       c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
         ' Texts, to-dos, the tracker and reminders keep working.'));
       var a = el('div', 'p-actions');
@@ -328,7 +385,7 @@
 
       if(w.gaming && w.gaming.available){
         var gm = w.gaming, gway = gm.state !== 'off';
-        c = P.card(body, 'Gaming mode');
+        c = P.card(cols[0], 'Gaming mode');
         c.appendChild(el('p', 'p-note', ({off: 'Moves the bot to the Mac, then reboots the desktop into Windows. Use Back to Linux there and the bot moves back by itself after a test job.',
           going: 'Moving the bot to the Mac. The desktop reboots once the Mac has it.', reboot: 'The Mac has the bot. The desktop is rebooting into Windows.',
           windows: 'In Windows. The Mac has the bot, with no alarms. Back to Linux brings it back.'})[gm.state] || gm.state));
@@ -345,47 +402,50 @@
         c.appendChild(ga);
       }
 
-      c = P.card(body, 'Heartbeat');
+      c = P.card(cols[1], 'Check-ins');
+      if(w.paused){ c.classList.add('p-resting'); c.appendChild(el('p', 'p-note', 'Resting while everything is paused. What you set here counts once it is back on.')); }
       var list = P.rows(c);
       /* On or Off; any other mode the bot reports shows as not on, says so, and a tap turns it on */
-      switchRow(list, 'Check-ins', w.heartbeat === 'live' ? 'Texts you when it has something.'
+      switchRow(list, 'Check-ins', w.paused ? 'Paused with everything else.' : w.heartbeat === 'live' ? 'Texts you when it has something.'
                 : (w.heartbeat === 'off' ? 'Off. It does not run and costs nothing.' : 'Not on or off right now. Tap to turn it on.'),
-                w.heartbeat === 'live', 'Heartbeat', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'The heartbeat is on.' : 'The heartbeat is off.'); });
+                w.heartbeat === 'live', 'Check-ins', function(on, b){ setSwitch('heartbeat', on ? 'live' : 'off', b, on ? 'Check-ins are on.' : 'Check-ins are off.', w.heartbeat); });
       var k = w.checkin;
       picker(c, 'Texts per day, at most', [1, 2, 3, 4, 5].map(function(n){ return [n, n === 5 ? 'No limit' : String(n)]; }),
-             k.texts, function(v, s){ setSwitch('checkin_texts', +v, s, 'At most ' + v + ' a day.'); });
+             k.texts, function(v, s){ setSwitch('checkin_texts', +v, s, +v === 5 ? 'No limit on check-in texts.' : 'At most ' + v + ' a day.', k.texts); });
       var firsts = times(k.earliest, k.latest).filter(function(x){ return x < k.last; });
       var lasts = times(k.earliest, k.latest).filter(function(x){ return x > k.first; });
       picker(c, 'Quiet hours end, first check-in from', firsts.map(function(x){ return [x, clock(x)]; }), k.first,
-             function(v, s){ setSwitch('checkin_first', v, s, 'No check-ins before ' + clock(v) + '.'); });
+             function(v, s){ setSwitch('checkin_first', v, s, 'No check-ins before ' + clock(v) + '.', k.first); });
       picker(c, 'Quiet hours start, last check-in by', lasts.map(function(x){ return [x, clock(x)]; }), k.last,
-             function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.'); });
+             function(v, s){ setSwitch('checkin_last', v, s, 'No check-ins after ' + clock(v) + '.', k.last); });
       c.appendChild(el('p', 'p-row-meta', 'Quiet from ' + clock(k.last) + ' to ' + clock(k.first) + ', and always while you are asleep.'));
 
       /* how the site looks on this device: kept by look.js, the same choice as the phone app and the portfolio
          (the third color, magenta, was taken out for good on Dec 17, Amil: "just remove the magenta feature") */
       if(window.Look){
-        c = P.card(body, 'Look');
+        c = P.card(cols[0], 'Look');
         var looks = P.rows(c);
-        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look.', window.Look.get() === 'clean', 'Clean look',
+        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look. On this device only.', window.Look.get() === 'clean', 'Clean look',
                   function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
       }
 
       if(w.zone){
         var z = w.zone, zones = (z.choices || []).map(function(o){ return [o.zone, o.label]; });
         if(!zones.some(function(o){ return o[0] === z.zone; })){ zones.unshift([z.zone, z.label]); }
-        c = P.card(body, 'Time zone');
+        c = P.card(cols[2], 'Time zone');
         picker(c, 'Your time zone', zones, z.zone, function(v, s){
-          setSwitch('time_zone', v === 'America/New_York' ? '' : v, s, 'Times now follow ' + s.options[s.selectedIndex].text + '.');
+          setSwitch('time_zone', v === 'America/New_York' ? '' : v, s, 'Times now follow ' + s.options[s.selectedIndex].text + '.', z.zone === 'America/New_York' ? '' : z.zone);
         });
         c.appendChild(el('p', 'p-row-meta', 'It is ' + clock(z.now.slice(11)) + ' there (UTC' + z.offset + ').' +
           (z.away ? ' Canvas and class times stay Eastern underneath and show in this zone. It is ' + clock(z.school_now.slice(11)) + ' at school.' : '')));
         c.appendChild(el('p', 'p-row-meta', 'Texting the bot "switch to Tokyo time" does the same. Repeating reminders keep their clock time in the new zone.'));
       }
 
-      c = P.card(body, 'Inbox watch');
-      var watch = picker(c, 'The bot\'s inbox watch', [['on', 'On'], ['off', 'Off']], w.inbox_watch,
-             function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + v + '.'); });
+      c = P.card(cols[2], 'Inbox watch');
+      if(w.paused){ c.classList.add('p-resting'); c.appendChild(el('p', 'p-note', 'Resting while everything is paused.')); }
+      var watch = picker(c, 'Look for new mail', [['on', 'On'], ['off', 'Off']], w.inbox_watch,
+             function(v, s){ setSwitch('inbox_watch', v, s, 'The inbox watch is ' + v + '.', w.inbox_watch); });
+      c.appendChild(el('p', 'p-row-meta', 'Sorts new mail, drafts replies and texts you about them. It never sends one without your yes.'));
       if(w.inbox_watch !== 'on' && w.inbox_watch !== 'off'){   /* any other mode: neither is picked */
         var none = el('option', '', 'Pick one');
         none.value = ''; none.disabled = true; none.selected = true;
@@ -393,17 +453,17 @@
       }
 
       if(w.precheck){   /* only where the bot has a local model (the MateBook) */
-        c = P.card(body, 'Pre-check');
+        c = P.card(cols[1], 'Pre-check');
         var preOpts = [['on', 'On'], ['off', 'Off']];
         if(w.precheck === 'shadow'){ preOpts.splice(1, 0, ['shadow', 'Watch only']); }   /* gone once it is on or off */
         picker(c, 'Local model before each check-in run', preOpts, w.precheck,
-               function(v, s){ setSwitch('heartbeat_precheck', v, s, v === 'on' ? 'The pre-check now skips quiet check-in runs.' : v === 'off' ? 'The pre-check is off.' : 'The pre-check only watches.'); });
-        c.appendChild(el('p', 'p-row-meta', 'A small model on the MateBook looks at what changed before each half-hour check-in run and skips the Sonnet run when nothing is new. Watch only logs what it would skip.'));
+               function(v, s){ setSwitch('heartbeat_precheck', v, s, v === 'on' ? 'The pre-check now skips quiet check-in runs.' : v === 'off' ? 'The pre-check is off.' : 'The pre-check only watches.', w.precheck); });
+        c.appendChild(el('p', 'p-row-meta', 'A small local model looks at what changed before each check-in and skips the paid run when nothing is new. Watch only writes down what it would skip.'));
       }
       if(w.art){   /* only where the bot knows the Mac's art service (Dec 17) */
-        c = P.card(body, 'Themed backgrounds');
+        c = P.card(cols[2], 'Themed backgrounds');
         picker(c, 'Art behind the morning card and health chart', [['on', 'On'], ['off', 'Off']], w.art,
-               function(v, s){ setSwitch('art', v, s, v === 'on' ? 'Themed backgrounds are on from tomorrow morning.' : 'Themed backgrounds are off.'); });
+               function(v, s){ setSwitch('art', v, s, v === 'on' ? 'Themed backgrounds are on from tomorrow morning.' : 'Themed backgrounds are off.', w.art); });
         c.appendChild(el('p', 'p-row-meta', 'The Mac makes a background early each morning while the bot is idle (holidays, Japan, finals, a locked-in streak, break, a rough night). Every word and number is still drawn by code. If the Mac is busy or down, the normal card goes out.' +
           (w.art_last ? ' Last: ' + w.art_last + '.' : '')));
       }
