@@ -74,10 +74,28 @@
     P.say('The portal opened in its own window. If nothing opened, allow pop-ups for this page or use New tab.');
   }
 
+  /* ---------- the internship machine (apply.js) ---------- */
+  function machine(s){
+    return { ask: P.ask, press: P.press, told: told, say: P.say, button: P.button, twice: P.twice, input: 'p-input', linkClass: 'p-btn main',
+      card: function(parent, title){ var c = P.card(parent, title); if(!title){ c.firstChild.remove(); } return c; },
+      alive: function(){ return alive(s); }, again: function(){ load(s); },
+      open: function(id){ s.review = id; draw(s); window.scrollTo(0, 0); },
+      close: function(fresh){ s.at = s.review || s.at; s.review = null; if(fresh){ load(s); } else { draw(s); } window.scrollTo(0, 0); } };
+  }
+  function reviewPage(s){
+    var o = machine(s), a = el('div', 'p-actions');
+    a.style.marginTop = '0';
+    P.button(a, 'Back to internships', 'quiet', function(){ o.close(); });
+    s.root.appendChild(a);
+    window.Apply.review(s.root, o, s.review);
+  }
+
   /* ---------- reading ---------- */
   function load(s){
-    return P.ask('/panel/internships').then(function(r){
+    return Promise.all([P.ask('/panel/internships'), P.ask('/panel/apply').catch(function(){ return { status: 0 }; })]).then(function(both){
+      var r = both[0];
       if(!alive(s)){ return; }
+      s.apply = both[1].status === 200 ? both[1].body : null;
       if(r.status !== 200){ P.say('Internships could not be read just now.', true); return; }
       s.data = r.body;
       draw(s);
@@ -299,7 +317,7 @@
 
     materialsLine(s, card);
     if(r.why){ textBlock(card, 'Why this company (draft)', r.why, 'The answer'); }
-    helpPart(s, r, card);
+    if(!window.Apply.line(card, machine(s), s.apply, r.id, r.status)){ helpPart(s, r, card); }
     var answers = s.data.answers || [];
     if(answers.length){
       var more = el('details', 'p-job-more');
@@ -627,6 +645,8 @@
     s.root.textContent = '';
     if(!s.data.on){ s.root.appendChild(el('p', 'p-empty', 'Internships are switched off on the bot.')); return; }
     if(!s.data.tiers){ s.root.appendChild(el('p', 'p-empty', 'The bot hasn\'t been updated for tiers yet.')); return; }
+    if(s.review){ reviewPage(s); return; }
+    window.Apply.queue(s.root, machine(s), s.apply);
     countCard(s);
     todoCard(s);
     trackerCard(s);
@@ -638,7 +658,7 @@
 
   P.section({ id: 'internships', render: function(root){
     var s = { root: root, data: null, filter: 'All', tier: 'All', find: '', open: null, view: 'cards', at: null,
-              editAnswer: null, pickFiles: false };
+              editAnswer: null, pickFiles: false, apply: null, review: null };
     st = s;
     root.appendChild(el('p', 'p-empty', 'Loading…'));
     load(s);
