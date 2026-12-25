@@ -1,0 +1,73 @@
+/* The internship machine (apply.js), shared by the phone app and the full panel. It reads each page's own colors: the
+   panel's --p-* names, which phone.css also sets. */
+.ap,.ap-page .ap-slot{min-width:0;font-size:var(--p-fs-3,var(--fs-sm))}
+.ap p,.ap ul,.ap blockquote{margin:0}
+.ap ul{list-style:none;padding:0}
+.ap{--ap-warn:var(--warn,var(--p-ink-2));--ap-small:var(--p-fs-2,var(--fs-xs));overflow-wrap:anywhere}
+.ap .ap-big{font-size:var(--p-fs-5,var(--fs-lg));font-weight:600;letter-spacing:-.02em;color:var(--p-ink)}
+.ap-top .card-body{padding-top:16px}
+.ap .ap-title{margin:0 0 2px;font-size:var(--p-fs-5,var(--fs-lg));font-weight:600;letter-spacing:-.02em;color:var(--p-ink);line-height:1.2}
+.ap .ap-say{color:var(--p-ink-2);margin-top:4px}
+.ap .ap-doing{margin-top:16px}
+.ap .ap-body{color:var(--p-ink);margin-top:8px;line-height:1.5}
+.ap .ap-why{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:4px;line-height:1.45}
+.ap .ap-why.is-bad{color:var(--ap-warn)}
+.ap .ap-foot{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:12px}
+.ap .ap-label{color:var(--p-ink-3);font-size:var(--ap-small);margin-top:16px}
+.ap-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.ap-rows{margin-top:12px !important}
+.ap-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--p-line)}
+.ap-main{flex:1;min-width:0}
+.ap-row > button{flex:none}
+.ap-name{font-weight:600;color:var(--p-ink)}
+.ap-sub{color:var(--p-ink-2)}
+
+.ap-fold{border-top:1px solid var(--p-line);margin-top:12px}
+.ap-fold + .ap-fold{margin-top:0}
+.ap-fold summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--p-ink);font-weight:500;list-style:none}
+.ap-fold summary::-webkit-details-marker{display:none}
+.ap-fold summary::after{content:'';width:7px;height:7px;margin-left:auto;margin-right:4px;border:solid var(--p-ink-3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.ap-fold[open] summary::after{transform:rotate(225deg)}
+.ap-fold summary:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px;border-radius:var(--p-radius-small)}
+.ap-fold[open]{padding-bottom:12px}
+.ap-fold .ap-rows{margin-top:0 !important}
+.ap-paper{white-space:pre-wrap;max-height:320px;overflow:auto;padding:12px;margin-top:8px !important;border:1px solid var(--p-line);border-radius:var(--p-radius-small);color:var(--p-ink-2);font-size:var(--ap-small);line-height:1.5}
+
+.ap-line{margin-top:12px}
+.ap-page{container-type:inline-size;display:flow-root}
+.ap-slot{display:grid;gap:var(--p-gap,14px);min-width:0;align-content:start}
+.ap-slot + .ap-slot{margin-top:var(--p-gap,14px)}
+.ap-check{padding:12px 0;border-top:1px solid var(--p-line)}
+.ap-check:first-child{border-top:0;padding-top:0}
+.ap-check-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ap-check-top b{font-weight:600;color:var(--p-ink)}
+.ap-tag{flex:none;padding:2px 8px;border:1px solid var(--p-line-strong);border-radius:999px;font-size:var(--ap-small);color:var(--p-ink-2)}
+.ap-tag.is-ok{border-color:var(--p-accent);color:var(--p-accent-ink)}
+.ap-tag.is-bad{border-color:var(--p-bad);color:var(--p-bad)}
+.ap-tag.is-warn{border-color:var(--ap-warn);color:var(--ap-warn)}
+.ap blockquote{margin-top:8px;color:var(--p-ink);line-height:1.5}
+.ap blockquote::before{content:'\201C'}
+.ap blockquote::after{content:'\201D'}
+.ap .ap-dots li{position:relative;padding:4px 0 4px 16px;color:var(--p-ink);line-height:1.45}
+.ap .ap-dots li::before{content:'';position:absolute;left:2px;top:calc(4px + .6em);width:5px;height:5px;border-radius:50%;background:var(--p-ink-3)}
+.ap-bullets > li,.ap-draft{padding:16px 0;border-top:1px solid var(--p-line)}
+.ap-say + .ap-bullets,.ap-why + .ap-bullets{margin-top:12px !important}
+.ap-fold .ap-bullets > li:first-child{border-top:0;padding-top:0}
+.ap .ap-bullets .ap-label{margin-top:0}
+.ap .ap-now{color:var(--p-ink);line-height:1.5;margin-top:4px}
+.ap mark{background:var(--p-accent-soft);color:var(--p-accent-ink);border-radius:3px;padding:0 2px}
+.ap .ap-was{color:var(--p-ink-3);font-size:var(--ap-small);line-height:1.5;margin-top:8px}
+.ap-draft:first-of-type{border-top:0;padding-top:0}
+.ap-draft:last-child,.ap-bullets > li:last-child{padding-bottom:0}
+.ap .ap-q{font-weight:600;color:var(--p-ink);margin-bottom:8px}
+.ap .ap-text-out{white-space:pre-wrap;color:var(--p-ink);line-height:1.55;max-width:70ch;-webkit-user-select:text;user-select:text}
+.ap .ap-text{display:block;width:100%;min-height:96px;line-height:1.5;overflow:auto}
+.ap-rule{padding:12px;margin-bottom:16px;border:1px solid var(--ap-warn);border-radius:var(--p-radius-small)}
+.ap-rule b{color:var(--ap-warn)}
+
+/* two columns when there is room: the checks beside the resume and the answers */
+@container (min-width:760px){
+  .ap-page > .ap-side{float:left;width:calc(38% - var(--p-gap,14px))}
+  .ap-page > .ap-wide{margin-left:38%}
+}

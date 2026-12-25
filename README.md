@@ -67,6 +67,9 @@ The three `sample-` files are made up and can be deleted.
 - `favicon.svg`, `favicon.png`, `apple-touch-icon.png` — the cube and quadcopter tab icon
 - `models.html`, `models.js` — the 3D models page: every STEP, STL and 3MF in `models/`, read from GitHub's folder listing
   (`models/models.json` is the fallback, and holds titles and order). `?m=<file name>` opens one
+- `motor.html`, `motor.js`, `motor.css` — the motor lab: design a brushless motor and watch torque, speed and heat. The design is
+  kept in the address after `#`. `motor-model.js` is the math and the real motors it is compared with, `motor-parts.js` makes the
+  solids and writes STEP, 3MF and DXF, `motor-view.js` is the 3D. After changing the math or the shapes run `node motor-check.mjs`
 - `cad-viewer.js`, `cad-viewer.css` — the 3D viewer, also used by `project.html`: turn, zoom, set views, edges, a cut through
   the part, full screen. `cad-worker.js` reads STEP and 3MF off the main thread
 - `vendor/three` (three.js 0.188.0, MIT) is a bundle of only the parts the viewer imports, made with esbuild (`--bundle --minify
@@ -204,10 +207,18 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
 - `scroll-keep.js` keeps your place when the app changes size (two apps side by side, the Duo folded or turned): it
   notes the line you are reading as you scroll and puts it back after the page reflows, in the phone app and the panel.
   The bot puts a copy (assets/study-keep.js) into every workbook, so scratch paper opening beside one keeps your place too.
+- `apply.js` and `apply.css` are the internship machine (Dec 25), shared by the phone app's Internships page and the panel's
+  Productivity, Internships: the applications the bot has prepared, and one page to review each (who can apply, with the
+  posting's own words; the resume next to his; answers and a cover letter to copy; the PDF). He submits, it never does.
+  Read from `GET /panel/apply`, `/panel/apply/one` and `/panel/apply/file`; a bot without them shows the tracker as before.
 - `homelab.js` and `homelab.css` are the Homelab overview (Dec 24), shared by the phone app's Homelab tab and the panel's
   Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
   what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
   says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
+- `coach.js` and `coach.css` are the class coach (Dec 25), shared by the phone app (Productivity, Coach) and the panel
+  (Productivity, Coach): today's practice, exams ahead, weak spots and why, and each class topic by topic. Read from
+  `GET /panel/coach`; the bot reads Canvas (read only), decides what is weak and picks the practice. The mixed cards run in
+  the page and go back through `coach_cards`. No class, grade or card is in this repo.
 - `panel-apps.js` puts that view in the panel (its address is still `#apps`).
 - `panel-lab.js` is the Local AI lab area (Dec 18): Now (every project thread's current step, downloads and copies with
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one

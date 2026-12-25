@@ -178,7 +178,7 @@
   /* ---------- search: go anywhere, or do something ---------- */
   /* other words he might type for a view */
   var WORDS = { now: 'home overview dashboard deadlines', 'assistant/today': 'today tracker todo to-dos slots', 'assistant/chat': 'ask claude message',
-    texts: 'imessage thread', 'assistant/waiting': 'drafts email approve', 'assistant/jobs': 'claude app research', 'study/plan': 'tests exams study canvas',
+    texts: 'imessage thread', 'assistant/waiting': 'drafts email approve', 'assistant/jobs': 'claude app research', 'study/plan': 'tests exams study canvas', coach: 'practice weak topics exams classes canvas grades',
     internships: 'jobs applications', 'study/library': 'workbooks flashcards cards', 'study/pinned': 'cards workbooks', notes: 'notebook pen write',
     budget: 'spending balance categories', 'inside/spend': 'credits cost caps', ideas: 'board sticky', misc: 'upload documents',
     apps: 'immich paperless kuma homepage', 'lab/now': 'local ai models', 'lab/live': 'benchmark', 'lab/history': 'runs benchmark', qchat: 'qwen local model',

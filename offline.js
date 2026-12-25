@@ -4,7 +4,7 @@
    1. The last answers. The reads in KEEP are saved on this device as the bot answers them, and given again, with a bar
       that says how old they are, when the bot can't be reached (panel-cache.js asks for them).
         - Only what is in KEEP, cut down by its own function: to-dos, tracker, deadlines, tests, the newsletter, the study
-          list and the card sets he opened. On his phone also ON_PHONE: money, internships, drafts, texts and the open
+          list and the card sets he opened. On his phone also ON_PHONE: money, internships, the coach, drafts, texts and the open
           chat (Amil, Dec 25: "you can leave money and stuff on my phone"). He said that about the phone only, so a
           computer never keeps those.
         - At most a week old. Wiped when he signs out and when the login runs out (AssistantLogin does it).
@@ -38,11 +38,13 @@ window.Offline = (function(){
   var ON_PHONE = {
     '/panel/budget': same,
     '/panel/internships': same,
+    '/panel/apply': same,      /* what is ready to review; an application itself needs signal */
+    '/panel/coach': function(b){ return Object.assign({}, b, { read: Object.assign({}, b.read, { running: false }) }); },
     '/panel/waiting': same,
     '/panel/texts': same,
     '/panel/chat': function(b){ return Object.assign({}, b, { busy: false, live: null }); }   /* nothing is being written while there is no signal */
   };
-  var WHOLE = /^\/panel\/(waiting|texts|chat|internships)$/;   /* kept only as asked without a ?: the latest, not an older page or a half-written reply */
+  var WHOLE = /^\/panel\/(waiting|texts|chat|internships|apply|coach)$/;   /* kept only as asked without a ?: the latest, not an older page or a half-written reply */
   if(/iPhone|Android.+Mobile/.test(navigator.userAgent)){ Object.keys(ON_PHONE).forEach(function(k){ KEEP[k] = ON_PHONE[k]; }); }
   function cutter(path){ return path !== base(path) && WHOLE.test(base(path)) ? undefined : KEEP[base(path)]; }
   function base(path){ return path.split('?')[0]; }

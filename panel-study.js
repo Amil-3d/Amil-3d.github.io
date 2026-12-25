@@ -826,6 +826,7 @@
   var SHOW = { plan: showPlan, library: showLibrary, pinned: showPinned, archive: showArchive };
   /* Another view is a new address (the shell draws it); the same view is drawn again in place */
   function pick(v){
+    if(from){ var back = from; from = ''; P.go(back); return; }   /* opened from the coach: back to it */
     if(v !== view){ location.hash = 'study/' + v; return; }
     P.say('');
     inside = false;
@@ -833,11 +834,15 @@
     line(body, 'p-empty', 'Loading…');
     SHOW[view]();
   }
+  /* Opens one workbook or card set from another view (the coach), and Back goes there again */
+  var from = '', next = null;
+  window.PanelStudy = { open: function(kind, id, back){ next = { kind: kind, id: id, back: back }; P.go('study/library'); } };
   /* leave: a review or a workbook left open is saved and let go, also when Back goes to another area */
-  P.section({ id: 'study', busy: function(){ return inside; }, leave: function(){ if(body){ ++run; clear(); } inside = false; }, render: function(root){
+  P.section({ id: 'study', busy: function(){ return inside; }, leave: function(){ if(body){ ++run; clear(); } inside = false; from = ''; }, render: function(root){
     var asked = (/^#study\/(\w+)/.exec(location.hash) || [])[1];
     view = SHOW[asked] ? asked : 'plan';
     body = root;
+    if(next){ var n = next; next = null; from = n.back; if(n.kind === 'cards'){ review(n.id); } else { openBook(n.id); } return; }
     line(body, 'p-empty', 'Loading…');
     SHOW[view]();
   }});
