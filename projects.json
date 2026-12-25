@@ -333,11 +333,15 @@
     "title": "FDM Printer Modding",
     "role": "Personal project · 2023–2026",
     "category": "3D printing",
-    "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper. It prints at up to about 200 mm/s.",
+    "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper. It prints at up to about 200 mm/s, melting about 24 mm³ of plastic a second.",
     "facts": [
       {
         "value": "~200 mm/s",
         "label": "print speed after the rebuild"
+      },
+      {
+        "value": "~24 mm³/s",
+        "label": "plastic flow"
       },
       {
         "value": "2 axes",
