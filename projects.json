@@ -4,7 +4,7 @@
     "role": "Virginia Tech OLVT · Structures · 2026–present",
     "featured": true,
     "category": "Aerospace",
-    "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, shaped to keep the drogue chute from snagging on it.",
+    "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, shaped to keep the drogue chute from snagging on it. An early version, not flown yet.",
     "facts": [
       {
         "value": "3-part",
@@ -13,12 +13,12 @@
     ],
     "did": [
       "Designed the wiring channel from scratch: channel body with heat-set inserts, removable Molex insert, screw-down plate",
-      "Shaped the channel and connector seating so the parachute has nothing to catch on at deployment",
+      "Shaped the channel and connector seating to leave the parachute nothing to catch on at deployment",
       "Refined the sustainer and booster bulkheads for tolerancing and friction fits",
       "Laser cut bulkheads, wet sanded the carbon fiber body tubes and helped with general assembly",
       "Worked with the avionics, propulsion and recovery subteams so the channel fit their parts and the vehicle's spec"
     ],
-    "summary": "The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee. The main design challenge was making sure the parachute couldn't catch on the connectors or on the channel itself.",
+    "summary": "The connectors let the motor section and the flash bay separate so the drogue chute can deploy at apogee. The main design challenge was making sure the parachute couldn't catch on the connectors or on the channel itself. This is an early version: it still has to be fully integrated and properly tested, and it has not flown.",
     "images": [
       {
         "src": "img/olvt/olvt-03-wiring-channel-printed-closeup.jpg",
@@ -333,11 +333,11 @@
     "title": "FDM Printer Modding",
     "role": "Personal project · 2023–2026",
     "category": "3D printing",
-    "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper, taking print acceleration from 80 to over 300 mm/s².",
+    "brief": "An i3-style printer rebuilt with linear rails, a new toolhead and Klipper. It prints at up to about 200 mm/s.",
     "facts": [
       {
-        "value": "80 → 300+",
-        "label": "mm/s² print acceleration"
+        "value": "~200 mm/s",
+        "label": "print speed after the rebuild"
       },
       {
         "value": "2 axes",
