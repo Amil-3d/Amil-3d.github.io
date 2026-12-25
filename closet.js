@@ -15,10 +15,11 @@ window.Closet = (function(){
   var DRESS = [[1, 'Casual'], [2, 'Smart'], [3, 'Dressy']], WARM = [[1, 'Light'], [2, 'Medium'], [3, 'Warm']];
   var NEXT = ['Less formal', 'More dressed up', 'Warmer', 'Other shoes', 'More color'];
   var NEED = { top: 'a top', bottom: 'something for your legs' };
-  var EDGE = 1600, QUALITY = 0.86, LOOK_AGAIN = 4000;
+  var EDGE = 1600, QUALITY = 0.86, LOOK_AGAIN = 4000, FIND_AGAIN = 12000;
   /* where he is in the closet, for as long as the app is open; which closet is also kept on the device */
   var S = { book: null, closet: kept() || 'all', view: 'outfits', group: '', sort: 'new', feel: 'auto', dress: 1, turn: 0, picking: null, together: [],
-            talk: [], talks: {}, typed: '', asking: false };   /* talk: the vibes he typed and what came back, {text, say, outfits} */
+            talk: [], talks: {}, typed: '', asking: false,
+            later: {}, telling: '' };   /* later: questions about a piece he skipped for now. telling: the answer he is typing. talk: the vibes he typed and what came back, {text, say, outfits} */
   /* photos on their way: they go on while he looks at something else in the app */
   var Q = { files: [], sent: 0, total: 0, bad: [], busy: false, io: null };
   var redraw = null;   /* draws the open closet again when a photo has gone */
@@ -229,13 +230,22 @@ window.Closet = (function(){
         } else { again(); }
       });
     }
-    /* while photos are being read, look again every few seconds */
+    /* while photos are being read, look again every few seconds; while products are looked for, a bit less often.
+       Never while he is typing: drawing it again would take the keyboard away */
     function again(){
       clearTimeout(poll);
-      if(!S.book || !S.book.on || !S.book.photos.some(function(p){ return p.state === 'waiting'; })){ return; }
-      poll = setTimeout(function(){ if(!alive()){ return; } if(document.hidden || S.picking){ again(); } else { load(); } }, LOOK_AGAIN);
+      if(!S.book || !S.book.on){ return; }
+      var reading = S.book.photos.some(function(p){ return p.state === 'waiting'; }), f = S.book.finding;
+      if(!reading && !(f && f.left && !f.why)){ return; }
+      poll = setTimeout(function(){
+        if(!alive()){ return; }
+        var on = document.activeElement;
+        if(document.hidden || S.picking || S.asking || (on && root.contains(on) && /^(INPUT|SELECT)$/.test(on.tagName))){ again(); } else { load(); }
+      }, reading ? LOOK_AGAIN : FIND_AGAIN);
     }
     function draw(){
+      root.style.minHeight = root.offsetHeight + 'px';   /* the page keeps its place while it is drawn again */
+      setTimeout(function(){ root.style.minHeight = ''; }, 60);
       root.textContent = '';
       if(!S.book.on){ add(root, el('p', 'cl-note', 'The closet is on the home server\'s drive, which isn\'t there right now.')); return; }
       var all = S.book.items.length, vt = S.book.items.filter(function(i){ return i.vt; }).length;
@@ -251,6 +261,7 @@ window.Closet = (function(){
       add(root, el('div', 'cl-strip'));
       strip();
       if(!all && !S.book.photos.length && !Q.total){ empty(); return; }
+      question();
       check();
       var bar = add(root, el('div', 'cl-bar')).lastChild;
       choices(io, bar, [['outfits', 'Outfits'], ['clothes', 'Clothes'], ['saved', 'Saved']], S.view, function(v){ S.view = v; S.picking = null; draw(); }, 'What to show');
@@ -276,6 +287,11 @@ window.Closet = (function(){
         i.style.transform = 'scaleX(' + (Q.total - Q.files.length) / Q.total + ')';
         add(line, el('span', '', 'Sending ' + Math.min(Q.total, Q.total - Q.files.length + 1) + ' of ' + Q.total + '. Keep the app open.'), add(m, i));
       } else if(waiting){ add(s, add(el('div', 'cl-line'), el('span', '', 'Finding the clothes in ' + count(waiting, 'photo') + '. You can close the app.'))); }
+      var f = S.book.finding;
+      if(f && f.left && !waiting && !Q.total){
+        add(s, add(el('div', 'cl-line'), el('span', '', f.why === 'paused' ? count(f.left, 'piece') + ' still to find online. Everything is paused.' :
+          f.why ? count(f.left, 'piece') + ' still to find online. That goes on tomorrow.' : 'Finding ' + count(f.left, 'piece') + ' online. You can close the app.')));
+      }
       if(Q.bad.length){
         var bad = add(s, el('div', 'cl-line bad')).lastChild;
         add(bad, el('span', '', count(Q.bad.length, 'photo') + ' did not go through. ' + Q.bad[0].why));
@@ -289,9 +305,56 @@ window.Closet = (function(){
         btn(io, f, 'Drop it', 'quiet', function(b){ io.press('closet_photo', { id: p.id }, b).then(load, function(){}); });
       });
     }
-    /* what was just found, to look over once */
+    /* A piece the bot isn't sure about: is it one of these, or where is it from. One at a time, any of them can wait */
+    function question(){
+      var open = mine().filter(function(i){ return i.find && i.find.at === 'ask'; }), left = open.filter(function(i){ return !S.later[i.id + i.find.turn]; });
+      if(!left.length){ return; }
+      var it = left[0], f = it.find, some = f.choices.length;
+      var c = add(root, el('section', 'cl-check cl-quiz')).lastChild;
+      function told(args, b, text){
+        args.id = it.id;
+        io.press('closet_find', args, b).then(function(r){
+          if(r.status !== 200){ return; }
+          if(!r.body.ok){ io.say(r.body.why, true); } else { S.telling = ''; if(text){ io.say(text); } }
+          load();
+        }, function(){});
+      }
+      function say(text, b){ if(text){ told({ say: text }, b, 'Looking for it again.'); } }
+      add(c, add(el('div', 'cl-quiz-top'), el('h2', '', some ? 'Is it one of these?' : 'What is this one?'), left.length > 1 ? el('span', 'cl-where', left.length + ' to go') : null));
+      var about = f.turn > 1 && !some ? 'Still not found. A link to it works best.' : f.ask || 'Where is it from?';
+      add(c, add(el('div', 'cl-quiz-piece'), add(el('span', 'cl-frame'), picture(io, it)), add(el('div', 'cl-row-main'), el('strong', '', it.name), el('small', '', some ? 'Your photo' : about))));
+      if(some){
+        var row = add(c, el('div', 'cl-mini big')).lastChild;
+        f.choices.forEach(function(x){
+          var t = tile(io, { id: x.id, pic: f.turn, name: x.name || 'This one' }, true, function(b){ told({ pick: x.n }, b); });
+          add(t, el('span', 'cl-wears', x.shop));
+          row.appendChild(t);
+        });
+        add(c, el('p', 'cl-note', 'None of these? ' + about));
+      }
+      if(f.maybe.length){
+        var maybe = add(c, el('div', 'cl-chips')).lastChild;
+        maybe.setAttribute('role', 'group'); maybe.setAttribute('aria-label', 'Brands it could be');
+        f.maybe.forEach(function(m){ btn(io, maybe, m, io.chip, function(b){ say(m, b); }); });
+      }
+      var form = add(c, el('form', 'cl-ask')).lastChild, box = el('input', io.input), go = el('button', io.btn, 'Find it');
+      box.type = 'text'; box.maxLength = 300; box.autocomplete = 'off'; box.enterKeyHint = 'send'; go.type = 'submit';
+      box.placeholder = 'Brand, shop or a link'; box.setAttribute('aria-label', 'Where ' + it.name + ' is from: a brand, a shop or a link');
+      box.value = S.telling;
+      box.addEventListener('input', function(){ S.telling = box.value; });
+      add(form, box, go);
+      form.addEventListener('submit', function(e){ e.preventDefault(); box.blur(); say(box.value.trim(), go); });
+      var acts = add(c, el('div', 'cl-one-acts')).lastChild;
+      btn(io, acts, 'Keep my photo', '', function(b){ told({ own: true }, b); });
+      btn(io, acts, 'Skip', 'quiet', function(){ S.later[it.id + f.turn] = true; S.telling = ''; draw(); });
+    }
+    function notIt(io, parent, it, done){
+      btn(io, parent, 'Not it', 'quiet', function(b){ io.press('closet_find', { id: it.id, wrong: true }, b).then(done, function(){}); });
+    }
+    /* what was just found, to look over once; the ones still being looked for online come last */
     function check(){
-      var fresh = mine().filter(function(i){ return i.new; });
+      var fresh = mine().filter(function(i){ return i.new; }), busy = function(i){ return i.find && i.find.at === 'todo' ? 1 : 0; };
+      fresh.sort(function(a, b){ return busy(a) - busy(b); });
       if(!fresh.length){ return; }
       var c = add(root, el('section', 'cl-check')).lastChild;
       add(c, el('h2', '', count(fresh.length, 'new piece') + ' to check'), el('p', 'cl-note', 'Tap one to fix it.'));
@@ -303,6 +366,11 @@ window.Closet = (function(){
         b.addEventListener('click', function(){ edit(io, it, load); });
         add(li, b);
         btn(io, li, 'Remove', 'quiet', function(x){ io.press('closet_delete', { ids: [it.id] }, x).then(load, function(){}); });
+        if(it.find && it.find.at === 'found'){
+          var from = add(li, el('div', 'cl-from')).lastChild;
+          add(from, el('span', '', 'Picture from ' + shopOf(it)));
+          notIt(io, from, it, load);
+        } else if(busy(it)){ add(li, el('p', 'cl-from', 'Still looking for its picture online')); }
         if(twin){ add(li, el('p', 'cl-twin', 'Looks like your ' + twin.name.toLowerCase() + '. Remove it if it is the same one.')); }
         list.appendChild(li);
       });
@@ -463,6 +531,8 @@ window.Closet = (function(){
   function facts(it, where){
     return [it.brand, cap(it.type), it.color + (it.color2 ? ' and ' + it.color2 : ''), it.pattern === 'plain' ? '' : it.pattern, where && it.vt ? 'at VT' : ''].filter(Boolean).join(', ');
   }
+
+  function shopOf(it){ try{ return new URL(it.link).hostname.replace(/^www\./, ''); }catch(e){ return 'a shop'; } }
 
   /* ---------- outfits ---------- */
   function outfits(io, into, base, turn, then, changed){
@@ -645,6 +715,19 @@ window.Closet = (function(){
       wearButton(io, acts, [it.id], 'Wore it today', '', recount);
       btn(io, acts, it.vt ? 'Take out of VT' : 'Add to VT', '', function(b){ io.press('closet_edit', { ids: [it.id], vt: !it.vt }, b).then(reload, function(){}); });
       btn(io, acts, 'Edit', '', function(){ edit(io, it, reload); });
+      /* its picture: the shop's or his own */
+      var at = it.find && it.find.at;
+      if(at === 'found'){
+        if(/^https:\/\//.test(it.link || '')){
+          var link = el('a', '', 'See it at ' + shopOf(it));
+          link.href = it.link; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          side.insertBefore(add(el('p', 'cl-note'), link), acts);
+        }
+        btn(io, acts, 'Not this product', 'quiet', function(b){ io.press('closet_find', { id: it.id, wrong: true }, b).then(reload, function(){}); });
+      } else if(at === 'own' || at === 'ask'){
+        btn(io, acts, 'Find it online', 'quiet', function(b){ io.press('closet_find', { id: it.id, again: true }, b).then(function(r){
+          if(r.status === 200 && r.body.ok){ io.say('Looking for it. This takes a minute or so.'); } reload(); }, function(){}); });
+      }
       var both = add(page, el('div', 'cl-both')).lastChild, looks = add(page, el('div', 'cl-looks')).lastChild, goes = add(page, el('div', 'cl-goes')).lastChild;
       add(looks, el('h2', 'cl-h', 'Outfits with it'));
       var made = add(looks, el('div')).lastChild;
