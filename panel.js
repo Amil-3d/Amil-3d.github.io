@@ -750,25 +750,21 @@
   window.PanelEdges = edgesSoon;   /* the workbook calls it when it opens over the whole screen */
 
   /* Reload: a home screen app has no pull-down to reload, and the phone app's reload button is not on this page
-     (Amil, Dec 14). This asks the site again for every file the panel is made of, skipping the copies the phone kept
-     (GitHub Pages lets it keep them 10 minutes), then reloads. If a file cannot be fetched it reloads anyway.
-     The login stays, as it does on any reload. Hold the button to see the edges as measured instead. */
+     (Amil, Dec 14). The panel opens from the files kept on the device, so this first gets the newest of every file
+     (Offline.newest), then reloads. With no signal the page stays. The login stays, as it does on any reload. Hold the
+     button to see the edges as measured instead. */
   var RELOAD_PATH = 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5';
   function reloadPanel(b){
     if(b.dataset.held){ delete b.dataset.held; return; }
     b.disabled = true;
     b.classList.add('spinning');
     say('Getting the latest version…');
-    var files = [location.pathname.split('/').pop() || 'panel.html'];
-    [].forEach.call(document.querySelectorAll('script[src],link[rel="stylesheet"][href]'), function(n){
-      var u = n.getAttribute('src') || n.getAttribute('href');
-      if(u && !/^[a-z]+:|^\/\//i.test(u)){ files.push(u); }   /* this site's own files only */
+    window.Offline.newest(window.PanelCache.files()).then(function(ok){
+      if(ok){ location.reload(); return; }
+      b.disabled = false;
+      b.classList.remove('spinning');
+      say('Could not get the latest version. Try again when you have signal.', true);
     });
-    window.PanelCache.files().forEach(function(f){ if(files.indexOf(f) < 0){ files.push(f); } });
-    var done = false;
-    function go(){ if(done){ return; } done = true; location.reload(); }
-    setTimeout(go, 6000);   /* never stuck on a slow file */
-    Promise.all(window.fetch ? files.map(function(f){ return fetch(f, { cache: 'reload' }).catch(function(){}); }) : []).then(go, go);
   }
   function reloadButton(b){
     if(b.dataset.reload){ return b; }   /* set up once */
