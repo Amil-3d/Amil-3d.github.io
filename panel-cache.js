@@ -5,6 +5,8 @@
    view is being drawn (the draw() below) a remembered answer comes back at once, and the same question goes to the
    bot in the background. If the new answer differs, the view is drawn once more from it, never under his finger
    or while the page moves, and not at all once he has pressed or typed anything in that view.
+     - While the view stays open, and when he comes back to the app, keepLive() asks its questions again and draws it
+       once more only if something changed.
      - Kept in memory only, for ten minutes at most. Nothing is written to the device; closing the app forgets it.
      - Any button press, and signing out, forgets everything, so a view never shows what was true before a press.
      - Reads that must be exact are not in KEEP and always wait for the bot: drafts on the Mail page, switches, chat,
@@ -40,7 +42,7 @@ window.PanelCache = (function(){
       };
     }
     /* kept: the bot did not give this just now. at: when it did (Now says so instead of "just now"). */
-    function stale(path){ var body = Offline.last(path); return body && { status: 200, body: body, kept: true, at: Offline.from() || 0 }; }
+    function stale(path, coming){ var body = Offline.last(path, coming); return body && { status: 200, body: body, kept: true, at: Offline.from() || 0 }; }
     var ask = through(askBot);
     askAhead = through(askAhead);
     var kept = {}, flying = {}, era = 0, drawing = '', view = null;
@@ -90,10 +92,11 @@ window.PanelCache = (function(){
       p.then(function(){ answered = true; }, function(){ answered = true; });
       return Promise.race([p, new Promise(function(ok){
         setTimeout(function(){
-          var r = !answered && stale(path);
+          var r = !answered && stale(path, true);
           if(!r){ return; }
           ok(r);
-          p.then(function(x){ if(!x.kept && x.status === 200 && v && v === view){ again(v); } }, function(){});
+          if(v){ v.old = true; }   /* must be drawn again, also when he has tapped something in it */
+          p.then(function(x){ if(!x.kept && x.status === 200 && v && v === view){ again(v); } }, function(){ stale(path); });   /* no answer after all: now the bar says how old it is */
         }, navigator.onLine === false || window.Steady.why() ? 300 : 2500);
       })]);
     }
@@ -108,6 +111,7 @@ window.PanelCache = (function(){
     }
     function quick(path, options){
       if(options){ return pressing(ask(path, options)); }
+      if(view && KEEP[path.split('?')[0]] && view.asked.indexOf(path) < 0){ view.asked.push(path); }
       if(!KEEP[path.split('?')[0]]){ return /^\/panel\/study\/cards\?/.test(path) ? soon(path, ask(path)) : ask(path); }
       if(!drawing || !has(path)){ return mine(path, soon(path, fresh(path))); }
       if(drawing === 'first'){
@@ -122,7 +126,11 @@ window.PanelCache = (function(){
     function again(v){
       clearTimeout(v.timer);
       v.timer = setTimeout(function(){
-        if(v !== view || v.used || document.querySelector('[aria-modal="true"]')){ return; }
+        if(v !== view){ return; }
+        if(v.used || document.querySelector('[aria-modal="true"]')){
+          if(!v.old && !v.live){ return; }
+          if(document.querySelector('[aria-modal="true"]') || !free()){ v.timer = setTimeout(function(){ again(v); }, 2000); return; }   /* when he is done */
+        }
         if(down || Date.now() - moved < 400 || document.visibilityState !== 'visible'){ again(v); return; }
         redraw(v);
       }, 150);
@@ -137,11 +145,38 @@ window.PanelCache = (function(){
     function draw(root, how, mode){
       if(view){ clearTimeout(view.timer); }
       if(!mode && !window.Steady.why()){ Offline.seen(); }   /* how old the last view was says nothing about this one */
-      view = { root: root, how: how, timer: 0, used: false };
+      view = { root: root, how: how, timer: 0, used: false, old: false, live: false, asked: [] };
       var mine = view;
       drawing = mode || 'first';
       try{ how(drawing === 'again'); }
       finally{ setTimeout(function(){ if(view === mine){ drawing = ''; } }, 0); }   /* after the kept answers and what they ask for */
+    }
+    /* What the open view shows, asked again. News draws it once more. */
+    function refresh(){
+      var v = view;
+      if(!v){ return; }
+      flying = {};   /* a question from before the phone slept may never be answered */
+      v.asked.slice().forEach(function(path){
+        fetchIt(path, true).then(function(x){ if(v === view && (x.news || v.old) && x.r.status === 200 && !x.r.kept){ v.live = true; again(v); } }, function(){});
+      });
+    }
+    /* Keeps the open view live: when he comes back to the app, when the bot answers again, and every minute.
+       isFree(): he is not in the middle of something that drawing the view again would throw away.
+       first(): the page's own part, asked at the same moments. */
+    var free = function(){ return false; };
+    function keepLive(isFree, first){
+      var last = Date.now();
+      free = isFree;
+      function go(least){
+        if(document.visibilityState !== 'visible' || window.Steady.why() || !window.AssistantLogin.has() || Date.now() - last < least || !free()){ return; }
+        last = Date.now();
+        if(first){ first(); }
+        refresh();
+      }
+      document.addEventListener('visibilitychange', function(){ go(3000); });
+      window.addEventListener('pageshow', function(e){ if(e.persisted){ go(3000); } });
+      window.addEventListener('steady:back', function(){ go(0); });
+      setInterval(function(){ go(55000); }, 5000);
     }
     /* A view that must not use kept answers */
     function plain(){ if(!window.Steady.why()){ Offline.seen(); } if(view){ clearTimeout(view.timer); } view = null; drawing = ''; }
@@ -156,7 +191,7 @@ window.PanelCache = (function(){
     /* What is already here, or null: the search box looks through it and asks the bot nothing on each key */
     function peek(path){ return has(path) ? copy(path).body : null; }
 
-    quick.ahead = ahead; quick.peek = peek; quick.draw = draw; quick.pressing = pressing; quick.plain = plain; quick.forget = forget;
+    quick.ahead = ahead; quick.peek = peek; quick.draw = draw; quick.pressing = pressing; quick.plain = plain; quick.forget = forget; quick.keepLive = keepLive;
     return quick;
   }
 

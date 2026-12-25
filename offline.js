@@ -55,9 +55,9 @@ window.Offline = (function(){
     return READ + '/panel/today?day=' + day;
   }
   function save(path, body){
+    if(shown[path]){ delete shown[path]; window.Steady.show(); }
     var cut = cutter(path);
     if(!cut || !body || body.on === false || !Login.has()){ return; }
-    delete shown[path];
     if(base(path) === '/panel/today' && !Array.isArray(body.todos) && !Array.isArray(body.slots)){ return; }   /* unreadable just now: the older one is better */
     if(!put(keyOf(path, body), { at: Date.now(), body: cut(body) })){ drop(1); put(keyOf(path, body), { at: Date.now(), body: cut(body) }); }
     if(base(path) === '/panel/study/cards'){ drop(MOST_SETS); }
@@ -98,17 +98,20 @@ window.Offline = (function(){
     if(!x && path === '/panel/today'){ x = get(READ + '/panel/today?day=' + (days().filter(function(d){ return d < clock().day; }).pop() || days()[0])); }   /* today's was never read: the last one before it, under its own name */
     return x && Date.now() - x.at < MOST_AGE ? x : null;
   }
-  /* The kept answer to a read, or null. The bar says how old it is until the bot has answered that read. */
+  /* The kept answer to a read, or null. The bar says how old it is until the bot has answered that read.
+     coming: the bot is only slow and its answer is still on the way, so there is nothing to warn about yet. */
   var shown = {};
-  function last(path){
+  function last(path, coming){
     var x = find(path);
     if(!x){ return null; }
-    if(path !== '/panel/home'){ shown[path] = x.at; window.Steady.show(); }
+    if(path !== '/panel/home'){ shown[path] = { at: x.at, coming: !!coming }; window.Steady.show(); }
     if(path === '/panel/pulse'){ x.body.now = new Date().toISOString(); }
     return base(path) === '/panel/today' ? asOfNow(x.body) : x.body;
   }
   /* since when what is on the page is from, or 0 */
-  function from(){ return Object.keys(shown).reduce(function(a, k){ return a ? Math.min(a, shown[k]) : shown[k]; }, 0); }
+  function from(){ return Object.keys(shown).reduce(function(a, k){ return a ? Math.min(a, shown[k].at) : shown[k].at; }, 0); }
+  /* is any of it there because the bot did not give an answer? */
+  function failed(){ return Object.keys(shown).some(function(k){ return !shown[k].coming; }); }
   function seen(){ if(from()){ shown = {}; window.Steady.show(); } }
 
   /* ---------- the changes ---------- */
@@ -275,6 +278,6 @@ window.Offline = (function(){
   function forget(){ keys(READ).forEach(function(k){ put(k, null); }); put(LIST, null); put(TROUBLE, null); shown = {}; }
 
   old();
-  return { save: save, last: last, has: function(path){ return !!find(path); }, from: from, seen: seen, takes: takes, add: add, did: did, change: change,
+  return { save: save, last: last, has: function(path){ return !!find(path); }, from: from, failed: failed, seen: seen, takes: takes, add: add, did: did, change: change,
            count: count, send: send, trouble: trouble, files: files, forget: forget };
 })();

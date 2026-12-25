@@ -19,7 +19,7 @@ window.Steady = (function(){
   var PENDING = 'steady-pending', PENDING_MS = 45 * 60000;   /* the bot keeps ids for an hour */
   var DRAFT = 'draft:', DRAFT_MS = 7 * 86400000;
   var state = 'ok';                       /* ok, offline (no signal here), down (the bot), starting */
-  var lastOk = 0, repeats = false, probing = false, probeTimer = null, probes = 0, waiters = [], flying = {}, slow = 0, holding = 0, redraw = null;
+  var lastOk = 0, repeats = false, probing = false, probeTimer = null, probes = 0, waiters = [], flying = {}, slow = 0, holding = 0, redraw = null, woke = 0;
 
   function read(key, other){ try{ var v = localStorage.getItem(key); return v === null ? other : JSON.parse(v); }catch(e){ return other; } }
   function write(key, value){ try{ if(value === null){ localStorage.removeItem(key); } else{ localStorage.setItem(key, JSON.stringify(value)); } return true; }catch(e){ return false; } }
@@ -68,7 +68,7 @@ window.Steady = (function(){
     if(!bar){ return; }
     clearTimeout(hideTimer);
     var from = Offline.from(), left = Offline.count(), text;
-    kind = kind || (state !== 'ok' ? state : Offline.trouble() ? 'trouble' : slow ? 'slow' : from ? 'old' : redraw ? 'unread' : '');
+    kind = kind || (state !== 'ok' ? state : Offline.trouble() ? 'trouble' : slow && Date.now() - lastOk > 5000 ? 'slow' : Offline.failed() ? 'old' : redraw ? 'unread' : '');
     bar.hidden = !kind;
     if(!kind){ return; }
     text = kind === 'trouble' ? Offline.trouble() : TEXT[kind];
@@ -94,6 +94,7 @@ window.Steady = (function(){
         go.forEach(function(f){ f(); });
         window.dispatchEvent(new Event('steady:back'));
       }
+      else if(bar && bar.dataset.kind === 'slow' && !bar.hidden){ paint(); }   /* something got through, so the signal is fine */
       if(Offline.count()){ Offline.send(); }
     } else {
       if(was !== next){ paint(); window.dispatchEvent(new Event('steady:state')); }
@@ -125,7 +126,7 @@ window.Steady = (function(){
   }
   window.addEventListener('online', function(){ probes = 0; probe(true); });
   window.addEventListener('offline', function(){ if(Login.has()){ set('offline'); } });
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ probes = 0; probe(true); } });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ woke = Date.now(); probes = 0; probe(true); } });
 
   /* ---------- reads ---------- */
   function learn(path, r){ if(path === '/panel/home' && r.status === 200 && r.body){ repeats = r.body.once === true; } }
@@ -139,7 +140,7 @@ window.Steady = (function(){
     function go(){
       var o = {};
       Object.keys(options || {}).forEach(function(k){ o[k] = options[k]; });
-      if(!o.wait){ o.wait = tries ? 30000 : 10000; }   /* a stuck connection is dropped and made again */
+      if(!o.wait){ o.wait = tries ? 30000 : Date.now() - woke < 4000 ? 4000 : 10000; }   /* a stuck connection is dropped and made again; right after he comes back to the app it often is one */
       return call(path, o).then(function(r){
         got(r);
         if(starting(r) && ++tries < 3){ return waitOrBack(3000).then(go); }
