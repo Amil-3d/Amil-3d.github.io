@@ -443,6 +443,30 @@
     c.appendChild(el('p', 'p-row-meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '')));
   }
 
+  /* Every purchase of the month by date, the same list the phone has. Newest first; the button turns it round. */
+  function dateCard(s, root){
+    var all = [];
+    s.data.categories.forEach(function(c){ c.items.forEach(function(i){ all.push({ i: i, cat: c.name }); }); });
+    if(!all.length){ return; }
+    all.sort(function(a, b){ return a.i.day < b.i.day ? -1 : a.i.day > b.i.day ? 1 : (a.i.time || 0) - (b.i.time || 0); });
+    var c = P.card(root, 'Purchases by date'), a = el('div', 'p-actions p-budget-order');
+    var turn = P.button(a, '', 'quiet p-link', function(){ s.oldFirst = !s.oldFirst; fill(); });
+    c.appendChild(a);
+    var list = P.rows(c);
+    list.classList.add('p-budget-dates');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', 'Purchases by date');
+    function fill(){
+      turn.textContent = s.oldFirst ? 'Oldest first' : 'Newest first';
+      list.textContent = '';
+      (s.oldFirst ? all : all.slice().reverse()).forEach(function(x){
+        P.row(list, x.i.desc, money(x.i.cents), '', dayText(x.i.day) + ' · ' + x.cat + (x.i.guessed ? ' (guessed)' : '') + (x.i.pending ? ' · pending' : ''));
+      });
+      list.scrollTop = 0;
+    }
+    fill();
+  }
+
   function draw(s){
     s.root.textContent = '';
     if(!s.data.on){
@@ -455,6 +479,7 @@
     totalCard(s, cols[0]);
     topCard(s, cols[0]);
     chartCard(s, cols[0]);
+    dateCard(s, cols[0]);
     catsCard(s, cols[1]);
     wordsCard(s, cols[1]);
   }
