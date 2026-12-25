@@ -220,7 +220,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   Read from `GET /panel/apply`, `/panel/apply/one` and `/panel/apply/file`; a bot without them shows the tracker as before.
 - `homelab.js` and `homelab.css` are the Homelab overview (Dec 24), shared by the phone app's Homelab tab and the panel's
   Homelab, Overview: one line that says whether everything is up, then each machine and app with since when and why, and
-  what Amil has to do, if anything. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
+  what Amil has to do, if anything. What earlier lab work left for him has a Done button (`lab_need_done`), with Undo. Read from `GET /panel/homelab` every 30 seconds; the bot writes the words, and never
   says "asleep" or "off" when the data cannot tell them apart. No address is in this repo; the bot gives them.
 - `coach.js` and `coach.css` are the class coach (Dec 25), shared by the phone app (Productivity, Coach) and the panel
   (Productivity, Coach): today's practice, exams ahead, weak spots and why, and each class topic by topic. Read from
@@ -232,7 +232,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   progress, builds with their last log lines, services up or down, memory against each cap, the bot's own jobs, and one
   activity feed filterable by machine and thread), Live run (the Mac, MateBook and desktop, the
   big-model run going now and a "why it's slow right now" line) and History (every run, sortable, with its log and a
-  chart). Learn mode explains every number. Read only: it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
+  chart). Learn mode explains every number. The lab switch and Done on a "needs you" item are its only buttons that change anything; it asks `/panel/lab/now`, `/panel/lab`, `/panel/lab/history`
   and `/panel/lab/run`; the machines are reached only by the bot. Dec 20: the pooling leftovers (Mac to MateBook link,
   Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone. On the desk's Now (`pulse.js`, Dec 20) a Devices card lists every Tailscale device with memory and temperature for the three AI machines, the newsletter is a swipe card, and Recent texts scrolls; on the phone Home the newsletter headlines swipe.
 - `closet.js` and `closet.css` are the closet (Dec 25), shared by the phone app (More, Closet) and the panel (`panel-closet.js`:

@@ -1,5 +1,5 @@
 /* The Local AI lab (Amil, Dec 18): what the home machines are doing, on which machine, and why.
-   Three views, all read only, all from the bot after the login (the site never reaches a machine):
+   Three views, all from the bot after the login (the site never reaches a machine):
      Now      /panel/lab/now      every thread's current step, downloads and copies, builds, services, memory against
                                   each cap, the bot's own jobs, and one feed of every event (filter by machine and thread)
      Live run /panel/lab          the three machines, the Mac to MateBook link, the big-model run going now, and a
@@ -138,6 +138,15 @@
     var note = P.el('p', 'p-empty', 'Loading…');
     body.appendChild(note);
 
+    /* Done on a "needs you" item (Dec 25), with Undo; the list is read again after either */
+    function needDone(n, done, b){
+      P.press('lab_need_done', { key: n.key, done: done }, b).then(function(r){
+        if(r.status !== 200 || r.body.ok === false){ return; }
+        if(done){ P.say('Marked done.', false, function(){ needDone(n, false); }); }
+        return P.ask('/panel/lab/now').then(function(x){ if(x.status === 200 && root.isConnected){ draw(x.body); } });
+      }).catch(function(){});
+    }
+
     function draw(d){
       last = d;
       body.textContent = '';
@@ -153,8 +162,9 @@
         nc.classList.add('lab-needs');
         var nl = P.rows(nc);
         needs.forEach(function(n){
-          var li = P.row(nl, n.what, ago(n.since), n.title, n.texted ? 'Texted you' : 'The bot texts you once');
-          P.pill(li.querySelector('.p-row-top'), 'needs you', 'bad');
+          var li = P.row(nl, n.what, ago(n.since), n.title, '');
+          if(!n.key){ return; }
+          P.button(li, 'Done', '', function(b){ needDone(n, true, b); }).setAttribute('aria-label', 'Mark done: ' + n.what);
         });
       }
 
