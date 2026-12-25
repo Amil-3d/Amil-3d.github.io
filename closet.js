@@ -200,12 +200,43 @@ window.Closet = (function(){
       next();
     });
   }
-  function picker(io, parent, text, cls){
+  function picker(io, parent, text, cls, then){
     var input = el('input'), b = btn(io, parent, text, cls, function(){ input.click(); });
     input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
-    input.addEventListener('change', function(){ if(input.files.length){ send(io, input.files, S.closet === 'vt'); } input.value = ''; });
+    input.addEventListener('change', function(){ if(input.files.length){ send(io, input.files, S.closet === 'vt'); if(then){ then(); } } input.value = ''; });
     parent.appendChild(input);
     return b;
+  }
+
+  /* Adding: photos, or a piece in words with where it is from. It stays open, for the next one he thinks of */
+  function adder(io, done){
+    (io.sheet || dialog)(function(box, me){
+      box.classList.add('cl-form');
+      add(box, el('h2', 'cl-h', S.closet === 'vt' ? 'Add to the VT closet' : 'Add clothes'));
+      picker(io, box, 'Choose photos', 'main', function(){ me.close(); });
+      add(box, el('p', 'cl-note', 'Or say what it is. A picture of it is looked for online.'));
+      var form = add(box, el('form', 'cl-form')).lastChild, what = el('input', io.input), from = el('input', io.input);
+      [[what, 'What is it', 'Black zip hoodie', 300], [from, 'Where is it from, if you know', 'Nike', 100]].forEach(function(x){
+        var l = el('label', 'cl-field');
+        x[0].type = 'text'; x[0].placeholder = x[2]; x[0].maxLength = x[3]; x[0].autocomplete = 'off';
+        add(form, add(l, el('span', '', x[1]), x[0]));
+      });
+      var go = add(form, el('button', io.btn, 'Add it')).lastChild, said = add(form, el('p', 'cl-note')).lastChild;
+      go.type = 'submit'; said.setAttribute('role', 'status');
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        if(!what.value.trim() || go.disabled){ what.focus(); return; }
+        said.textContent = 'Adding it…';
+        io.press('closet_describe', { text: what.value.trim(), from: from.value.trim(), vt: S.closet === 'vt' }, go).then(function(r){
+          if(r.status !== 200){ said.textContent = 'It did not go through.'; return; }
+          if(!r.body.ok){ said.textContent = r.body.why + '.'; return; }
+          said.textContent = 'Added: ' + r.body.names.join(', ') + '. Add another?';
+          what.value = from.value = '';
+          done();
+        }, function(){ said.textContent = 'It did not go through.'; });
+      });
+      btn(io, box, 'Done', 'quiet', function(){ me.close(); });
+    });
   }
 
   /* ---------- the closet ---------- */
@@ -261,11 +292,14 @@ window.Closet = (function(){
       add(root, el('div', 'cl-strip'));
       strip();
       if(!all && !S.book.photos.length && !Q.total){ empty(); return; }
+      if(mine().some(function(i){ return i.new || (i.find && i.find.at === 'ask'); })){   /* the bar's Add is far down then */
+        btn(io, root, 'Add clothes', 'cl-first', function(){ adder(io, load); });
+      }
       question();
       check();
       var bar = add(root, el('div', 'cl-bar')).lastChild;
       choices(io, bar, [['outfits', 'Outfits'], ['clothes', 'Clothes'], ['saved', 'Saved']], S.view, function(v){ S.view = v; S.picking = null; draw(); }, 'What to show');
-      picker(io, bar, 'Add', 'main cl-add').setAttribute('aria-label', S.closet === 'vt' ? 'Add photos to the VT closet' : 'Add photos');
+      btn(io, bar, 'Add', 'main cl-add', function(){ adder(io, load); }).setAttribute('aria-label', S.closet === 'vt' ? 'Add clothes to the VT closet' : 'Add clothes');
       body = add(root, el('div', 'cl-body')).lastChild;
       ({ outfits: drawOutfits, clothes: drawClothes, saved: drawSaved })[S.view]();
     }
@@ -275,6 +309,7 @@ window.Closet = (function(){
         el('p', '', 'Pick as many photos as you like. Each piece is found, cut out and sorted for you.'),
         el('p', '', 'Lay a few things out in one photo, or use what is already on your phone: outfit pictures and screenshots of orders work too.'));
       picker(io, c, 'Choose photos', 'main');
+      btn(io, c, 'Describe a piece', '', function(){ adder(io, load); });
     }
     /* photos going out, being read, or that did not work */
     function strip(){
@@ -321,8 +356,8 @@ window.Closet = (function(){
       }
       function say(text, b){ if(text){ told({ say: text }, b, 'Looking for it again.'); } }
       add(c, add(el('div', 'cl-quiz-top'), el('h2', '', some ? 'Is it one of these?' : 'What is this one?'), left.length > 1 ? el('span', 'cl-where', left.length + ' to go') : null));
-      var about = f.turn > 1 && !some ? 'Still not found. A link to it works best.' : f.ask || 'Where is it from?';
-      add(c, add(el('div', 'cl-quiz-piece'), add(el('span', 'cl-frame'), picture(io, it)), add(el('div', 'cl-row-main'), el('strong', '', it.name), el('small', '', some ? 'Your photo' : about))));
+      var about = f.note || (f.turn > 1 && !some ? 'Still not found. A link to it works best.' : f.ask || 'Where is it from?');
+      add(c, add(el('div', 'cl-quiz-piece'), add(el('span', 'cl-frame'), picture(io, it)), add(el('div', 'cl-row-main'), el('strong', '', it.name), el('small', '', some ? (it.drawn ? 'What you added' : 'Your photo') : about))));
       if(some){
         var row = add(c, el('div', 'cl-mini big')).lastChild;
         f.choices.forEach(function(x){
@@ -344,9 +379,23 @@ window.Closet = (function(){
       box.addEventListener('input', function(){ S.telling = box.value; });
       add(form, box, go);
       form.addEventListener('submit', function(e){ e.preventDefault(); box.blur(); say(box.value.trim(), go); });
-      var acts = add(c, el('div', 'cl-one-acts')).lastChild;
-      btn(io, acts, 'Keep my photo', '', function(b){ told({ own: true }, b); });
+      var acts = add(c, el('div', 'cl-one-acts')).lastChild, shot = el('input');
+      shot.type = 'file'; shot.accept = 'image/*'; shot.hidden = true;
+      shot.addEventListener('change', function(){
+        var file = shot.files[0];
+        if(file){ shrink(file).then(base64).then(function(data){ told({ photo: data }, give, 'That is its picture now.'); }, function(){ io.say('That picture would not open.', true); }); }
+        shot.value = '';
+      });
+      add(c, shot);
+      var give = btn(io, acts, 'Add a picture', '', function(){ shot.click(); });
+      give.title = 'A picture of it saved from a shop, or a screenshot';
+      btn(io, acts, it.drawn ? 'Keep it like this' : 'Keep my photo', '', function(b){ told({ own: true }, b); });
       btn(io, acts, 'Skip', 'quiet', function(){ S.later[it.id + f.turn] = true; S.telling = ''; draw(); });
+      if(left.length > 3){
+        io.twice(acts, 'Keep all ' + left.length + ' as they are', 'Tap again to keep them all', 'quiet', function(b){
+          io.press('closet_find', { ids: left.map(function(i){ return i.id; }), own: true }, b).then(load, function(){});
+        });
+      }
     }
     function notIt(io, parent, it, done){
       btn(io, parent, 'Not it', 'quiet', function(b){ io.press('closet_find', { id: it.id, wrong: true }, b).then(done, function(){}); });
@@ -368,7 +417,7 @@ window.Closet = (function(){
         btn(io, li, 'Remove', 'quiet', function(x){ io.press('closet_delete', { ids: [it.id] }, x).then(load, function(){}); });
         if(it.find && it.find.at === 'found'){
           var from = add(li, el('div', 'cl-from')).lastChild;
-          add(from, el('span', '', 'Picture from ' + shopOf(it)));
+          add(from, el('span', '', it.link ? 'Picture from ' + shopOf(it) : 'The picture you added'));
           notIt(io, from, it, load);
         } else if(busy(it)){ add(li, el('p', 'cl-from', 'Still looking for its picture online')); }
         if(twin){ add(li, el('p', 'cl-twin', 'Looks like your ' + twin.name.toLowerCase() + '. Remove it if it is the same one.')); }

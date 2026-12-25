@@ -20,6 +20,7 @@
 .cl-bar .cl-chips{gap:6px}
 .cl-bar .cl-chips > button{padding-left:14px;padding-right:14px}
 .cl-add{flex:none}
+.cl-first{width:100%}
 /* how dressed up, and under it the weather: two questions, two rows */
 .cl-mood{display:flex;flex-direction:column;gap:var(--s2)}
 .cl-mood .cl-chips{gap:6px}
@@ -206,6 +207,7 @@ select.input:is(.cl-tools *,.cl-form *){padding-right:36px;background-repeat:no-
 }
 /* a desk: which closet, what to show and Add on one line */
 @media (min-width:1000px){
+  .cl-first{display:none}
   .cl-root:has(> .cl-bar){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
   .cl-root:has(> .cl-bar) > *{grid-column:1 / -1}
   .cl-root:has(> .cl-bar) > .cl-switch{grid-column:1;grid-row:1}
