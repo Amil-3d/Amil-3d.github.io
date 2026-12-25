@@ -6,7 +6,10 @@ a value there, change it here too.
 
 The look in one line: a board drawing on black. True black, faint perfboard dots, thin rules, small radii,
 sentence-case labels, mono only for numbers, and one green. The green is his and never changes:
-`#2fd968` on black, `#007a31` on white, `#00c24a` in the cube mark.
+`#2fd968` on black, `#007a31` on white, `#00c24a` in the logo's dot.
+
+The logo is the "a." with his name beside it, mainly on black: white letter, green dot. The curved cut in the "a" is
+a gap that shows the background, never a colour. Leave the cut out below about 24 px.
 
 What it avoids, because readers (and the review in `docs/ui-review.md`) call these out as template tells: all-caps
 mono labels, "— " in front of labels, arrows on buttons, a single coloured word in a headline, fade-ups on every

@@ -46,17 +46,17 @@ p{text-wrap:pretty}
 :root{--rail:0px;--tabs:60px;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
 .sheet{max-width:none;margin:0;border:0;background:none;padding-bottom:calc(var(--tabs) + var(--bottom))}
 
-/* top bar: the name, then what he studies and where, in grey */
+/* top bar: the logo, then what he studies and where, in grey */
 .tb{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;min-height:56px;
   padding:calc(var(--top) + 8px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--hair)}
 .tb>*{min-width:0}
 .tb a.cell{flex:1;text-decoration:none;min-width:0}
 .tb small{display:none}
-.tb a.cell b{display:block;font-size:24px;font-weight:600;letter-spacing:-.025em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb a.cell .mk{display:block;height:30px;width:auto;max-width:100%;color:var(--text)}   /* the logo: his mark and name */
 .tb .hide-s b{font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
 .tb .hide-s+.hide-s{padding-left:14px;border-left:1px solid var(--hair)}
 @media(max-width:899px){.tb .hide-s{display:none}}
-@media(min-width:450px){.tb a.cell b{font-size:20px}}
+@media(min-width:450px){.tb a.cell .mk{height:28px}}
 
 /* the tabs: an icon over a word, like the phone app's */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);
@@ -451,7 +451,7 @@ h1{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05}
   body{background:#fff;font-size:12.5px}
   .sheet{margin:0;max-width:none;padding:0}
   body{padding-left:0}
-  .tb a.cell b{font-size:16px}
+  .tb a.cell .mk{height:22px}
   .tb{position:static;grid-template-columns:1.4fr 1fr 1fr}
   .tb .hide-s{display:block}
   .nav,.fig .ctl,.flt,.strip,.gnav,.ask,.pn,.crumb,.skip,#lb,.cta,.foot nav,.closer,.off,.trace,.row .vb{display:none!important}
