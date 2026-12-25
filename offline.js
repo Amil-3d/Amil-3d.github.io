@@ -108,6 +108,8 @@ window.Offline = (function(){
     if(path === '/panel/pulse'){ x.body.now = new Date().toISOString(); }
     return base(path) === '/panel/today' ? asOfNow(x.body) : x.body;
   }
+  /* When the kept answer to exactly this read was saved, or 0. Not another day's row standing in for today's. */
+  function when(path){ var x = find(path); return x && (path !== '/panel/today' || x.body.day === clock().day) ? x.at : 0; }
   /* since when what is on the page is from, or 0 */
   function from(){ return Object.keys(shown).reduce(function(a, k){ return a ? Math.min(a, shown[k].at) : shown[k].at; }, 0); }
   /* is any of it there because the bot did not give an answer? */
@@ -278,6 +280,6 @@ window.Offline = (function(){
   function forget(){ keys(READ).forEach(function(k){ put(k, null); }); put(LIST, null); put(TROUBLE, null); shown = {}; }
 
   old();
-  return { save: save, last: last, has: function(path){ return !!find(path); }, from: from, failed: failed, seen: seen, takes: takes, add: add, did: did, change: change,
+  return { save: save, last: last, has: function(path){ return !!find(path); }, when: when, from: from, failed: failed, seen: seen, takes: takes, add: add, did: did, change: change,
            count: count, send: send, trouble: trouble, files: files, forget: forget };
 })();
