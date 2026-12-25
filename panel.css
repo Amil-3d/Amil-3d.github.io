@@ -527,6 +527,8 @@ html.p-book-open{overflow:hidden}
 .p-move .p-row-meta{flex:1 0 100%;margin:0}
 .p-budget-cat .p-meter{margin-top:6px}
 .p-budget-items{margin:8px 0 0;padding-left:12px;border-left:2px solid var(--p-line)}
+.p-budget-order{margin:0 0 6px}
+.p-budget-dates{max-height:520px;overflow-y:auto;padding-right:10px}
 .p-budget-dollars{max-width:120px}
 @media (max-width:420px){
   .p-budget-nums{gap:6px}

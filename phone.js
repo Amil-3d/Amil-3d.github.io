@@ -1601,6 +1601,42 @@
     }
     return li;
   }
+  /* Every purchase of the month by date (Amil, Dec 26), under its day. Newest first; the head's button turns it round. */
+  var oldFirst = false;
+  try{ oldFirst = localStorage.getItem('buys-old-first') === '1'; }catch(e){}
+  function weekday(iso){ return new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).toLocaleString('en-US', { weekday: 'short' }); }
+  function byDate(root, d){
+    var all = [];
+    d.categories.forEach(function(c){ c.items.forEach(function(i){ all.push({ i: i, cat: c.name }); }); });
+    if(!all.length){ return; }
+    all.sort(function(a, b){ return a.i.day < b.i.day ? -1 : a.i.day > b.i.day ? 1 : (a.i.time || 0) - (b.i.time || 0); });
+    function words(){ return oldFirst ? 'Oldest first' : 'Newest first'; }
+    var c = card(root, 'Purchases by date', words(), function(e){
+      oldFirst = !oldFirst;
+      try{ if(oldFirst){ localStorage.setItem('buys-old-first', '1'); } else { localStorage.removeItem('buys-old-first'); } }catch(x){}
+      e.currentTarget.textContent = words();
+      fill();
+    });
+    var box = add(c, el('div')).lastChild;
+    function fill(){
+      box.textContent = '';
+      var day = '', list = null;
+      (oldFirst ? all : all.slice().reverse()).forEach(function(x){
+        var i = x.i;
+        if(i.day !== day){
+          day = i.day;
+          var sum = all.reduce(function(n, y){ return n + (y.i.day === day ? y.i.cents : 0); }, 0);
+          add(box, add(el('h4', 'buy-day'), el('span', '', weekday(day) + ', ' + dayText(day)), el('span', '', money(sum))));
+          list = add(box, el('ul', 'list')).lastChild;
+        }
+        add(list, add(el('li', 'buy-one'),
+          add(el('div', 'item-main'), el('div', 'item-title', i.desc),
+            el('div', 'item-sub', x.cat + (i.guessed ? ' · guessed' : '') + (i.pending ? ' · pending' : ''))),
+          el('span', 'item-side', money(i.cents))));
+      });
+    }
+    fill();
+  }
   page('money', 'Money', 'money', function(root, alive){
     skeleton(root, 3);
     ask('/panel/budget' + (moneyMonth ? '?month=' + moneyMonth : '')).then(function(r){
@@ -1652,6 +1688,7 @@
         }
         add(li, b, c.items.length ? items : null);
       });
+      byDate(root, d);
       root.appendChild(el('p', 'meta', d.source + '.' + (d.history_through ? ' Up to ' + dayText(d.history_through) + ' it is your saved PNC history.' : '') + ' Budgets change in the full panel or by text; Move puts every charge from a shop under another category.'));
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'more');
