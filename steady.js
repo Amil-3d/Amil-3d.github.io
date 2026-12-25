@@ -164,7 +164,7 @@ window.Steady = (function(){
   /* Buttons that only set something to a value: doing one twice changes nothing, and what he set may have been changed
      since, here or on another device. So a new press is always a new press. With an old id, Pause Everything pressed
      again after a resume got the first answer back and paused nothing. The chat checks its own state in the bot. (Retries within one press still share its id.) */
-  var SETS = /^(pause_all|resume_all|push_on|push_off|push_set|switch_set|snooze_set|cap_set|recipe_switch|lab_switch|apply_(auto|skip|restore|edit|resume)|slot_set|todo_check|study_pin|cards_star|workbook_progress|q?chat_(stop|again|clear|open|delete|rename))$/;
+  var SETS = /^(pause_all|resume_all|push_on|push_off|push_set|switch_set|snooze_set|cap_set|recipe_switch|lab_switch|apply_(auto|skip|restore|edit|resume)|slot_set|todo_check|study_pin|cards_star|workbook_progress|coach_(set|done|rate|read)|q?chat_(stop|again|clear|open|delete|rename))$/;
   /* after one of these, an undo is about a new change */
   var UNDO_OF = { slot_undo: /^slot_set$/, board_undo: /^board_(add|edit|move|delete)$/, memory_undo: /^memory_(line|restore)$/ };
   /* Resolves with the bot's answer {status, body}. Rejects when it could not be known: e.message is what to tell him. */
