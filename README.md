@@ -166,7 +166,8 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   is sent, and one bar says what is wrong. Signing out wipes what was kept.
 - `panel-cache.js` makes the panel and the phone app quick on a slow line. It keeps the bot's last answers in memory
   (never on the device, ten minutes at most, forgotten after every button press), so a tab opens on them at once and
-  updates itself when the new answer lands. It also loads the big parts few visits open (scratch paper, notebooks,
+  updates itself when the new answer lands. Right after the app is opened it uses the answers `offline.js` kept on the
+  device the same way, when they are under 12 hours old. It also loads the big parts few visits open (scratch paper, notebooks,
   flashcards) after the first page is up: a page that uses one calls `PanelCache.need('scratch' | 'notes' | 'cards')`
   first. New reads are fetched every time unless they are added to `KEEP` there.
 - `assistant-login.js` is the one login for both pages: the password, then on a new device a code the bot texts.

@@ -12,14 +12,15 @@
      - Reads that must be exact are not in KEEP and always wait for the bot: drafts on the Mail page, switches, chat,
        jobs, live runs.
      - If the bot cannot be reached, the view keeps what it shows, or shows the last answer it has. The few reads that
-       offline.js keeps on the device are shown from there when nothing newer is in memory: at once with no signal,
-       after a moment when the bot is slow to answer.
+       offline.js keeps on the device are shown from there when nothing newer is in memory, so opening the app shows its
+       pages at once: right away when they are from the last half day and he has pressed nothing since, else after a
+       moment (soon() below). The new answer replaces them when it comes.
    PanelCache.need(name): loads one of the big parts only some views use (scratch paper, notebooks, flashcards, the closet),
    once, and resolves when it is ready. PanelCache.later() loads them all quietly after the first view is up, so
    they are normally there before he asks for one. */
 window.PanelCache = (function(){
   'use strict';
-  var MOST_AGE = 600000;
+  var MOST_AGE = 600000, RECENT = 12 * 3600000;
   /* path -> the parts of the answer that change on every ask and mean nothing on their own */
   var KEEP = { '/panel/pulse': ['now'], '/panel/newsletter': [], '/panel/today': [], '/panel/budget': [], '/panel/waiting': [],
                '/panel/internships': [], '/panel/apply': [], '/panel/study': [], '/panel/coach': [], '/panel/apps': ['at'], '/panel/tailnet': ['age_s'],
@@ -42,12 +43,12 @@ window.PanelCache = (function(){
       };
     }
     /* kept: the bot did not give this just now. at: when it did (Now says so instead of "just now"). */
-    function stale(path, coming){ var body = Offline.last(path, coming); return body && { status: 200, body: body, kept: true, at: Offline.from() || 0 }; }
+    function stale(path, coming){ var body = Offline.last(path, coming); return body && { status: 200, body: body, kept: true, coming: !!coming, at: Offline.when(path) || Offline.from() || 0 }; }
     var ask = through(askBot);
     askAhead = through(askAhead);
-    var kept = {}, flying = {}, era = 0, drawing = '', view = null;
+    var kept = {}, flying = {}, era = 0, pressed = 0, drawing = '', view = null;
 
-    function forget(){ kept = {}; flying = {}; era++; }
+    function forget(){ kept = {}; flying = {}; era++; pressed = Date.now(); }
     /* the answer as text without its changing parts, to tell whether it is news */
     function gist(path, body){
       var skip = KEEP[path.split('?')[0]];
@@ -80,15 +81,21 @@ window.PanelCache = (function(){
       return p;
     }
     function fresh(path){
-      return fetchIt(path).then(function(x){ return { status: x.r.status, kept: x.r.kept, at: x.r.at, body: JSON.parse(JSON.stringify(x.r.body)) }; },
+      return fetchIt(path).then(function(x){ return { status: x.r.status, kept: x.r.kept, coming: x.r.coming, at: x.r.at, body: JSON.parse(JSON.stringify(x.r.body)) }; },
         function(e){ if(kept[path]){ var c = copy(path); c.kept = true; return c; } throw e; });
     }
 
-    /* Nothing in memory, but something on the device: that, when the bot takes longer than a moment. The new answer
-       is drawn when it comes. */
+    /* Nothing in memory, but something on the device: that, at once if it is recent and from after his last press,
+       else when the bot takes longer than a moment. The new answer is drawn when it comes, if it says anything new. */
     function soon(path, p){
       if(!Offline.has(path)){ return p; }
-      var v = view, answered = false;
+      var v = view, answered = false, at = Offline.when(path);
+      if(v && KEEP[path.split('?')[0]] && Date.now() - at < RECENT && at > pressed){
+        var r = stale(path, true), was = gist(path, r.body);
+        v.old = true;
+        p.then(function(x){ if(!x.kept && x.status === 200 && v === view && gist(path, x.body) !== was){ again(v); } }, function(){ stale(path); });
+        return Promise.resolve(r);
+      }
       p.then(function(){ answered = true; }, function(){ answered = true; });
       return Promise.race([p, new Promise(function(ok){
         setTimeout(function(){

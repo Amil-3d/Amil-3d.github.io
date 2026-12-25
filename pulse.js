@@ -714,7 +714,7 @@ window.Pulse = (function(){
         var server = Date.parse(r.body.now);
         state.skew = isNaN(server) ? 0 : server - Date.now();
         state.got = r.at || (r.kept ? 0 : Date.now());   /* a kept answer is as old as it is, never "just now" */
-        state.bad = r.kept ? 'The bot did not answer.' : '';
+        state.bad = r.kept && !r.coming ? 'The bot did not answer.' : '';
         if(state.first){ draw(r.body); return; }
         /* later refreshes redraw without the rise-in, keeping the page where it is */
         var y = window.scrollY;
