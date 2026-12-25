@@ -10,7 +10,7 @@
      - Reads that must be exact are not in KEEP and always wait for the bot: drafts on the Mail page, switches, chat,
        jobs, live runs.
      - If the bot cannot be reached, the view keeps what it shows, or shows the last answer it has.
-   PanelCache.need(name): loads one of the big parts only some views use (scratch paper, notebooks, flashcards),
+   PanelCache.need(name): loads one of the big parts only some views use (scratch paper, notebooks, flashcards, the closet),
    once, and resolves when it is ready. PanelCache.later() loads them all quietly after the first view is up, so
    they are normally there before he asks for one. */
 window.PanelCache = (function(){
@@ -127,7 +127,7 @@ window.PanelCache = (function(){
 
   /* ---------- the big parts ---------- */
   var PARTS = { scratch: ['scratch-tools.js', 'panel-scratch.js'], notes: ['notes-store.js', 'notes-ink.js', 'notes-pdf.js', 'notes.js'],
-                cards: ['study-cards.js'] };
+                cards: ['study-cards.js'], closet: ['closet.js'] };
   /* the calculator and the periodic table are on the phone's scratch paper only */
   function files(name){ return PARTS[name].filter(function(f){ return f !== 'scratch-tools.js' || !window.Panel; }); }
   var loaded = {};

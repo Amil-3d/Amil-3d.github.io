@@ -53,6 +53,7 @@
     up: 'M12 19V6M6 11.5l6-6 6 6',   /* send, in the chat */
     down: 'M12 5v13M6 12.5l6 6 6-6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    closet: 'M12 9V7.6a2.1 2.1 0 1 0-2.1-2.1M12 9 3 15.5V18h18v-2.5z',   /* a hanger */
     bell: 'M6 17v-7a6 6 0 0 1 12 0v7l2 2H4zM10 22h4'
   };
   function icon(name, cls){
@@ -423,9 +424,9 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'closet.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
                    'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
-                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
+                   'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'closet.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
     if(b.dataset.held){ delete b.dataset.held; return; }   /* a hold showed the edges instead */
@@ -1147,6 +1148,7 @@
     });
 
     list();
+    item('closet', 'Closet', 'Outfits for today, and all your clothes', function(){ go('closet'); });
     item('power', 'Pause and switches', 'Check-ins, inbox watch, time zone, recipes', function(){ go('switches'); }, state.paused ? 'Paused' : '');
 
     list('In the full panel');
@@ -2133,6 +2135,22 @@
   }
   chatPage('chat', 'Chat', 'more', 'more', 'assistant');
   chatPage('hermes', 'Hermes', 'homelab', 'homelab', 'lab');
+
+  /* ---------- the closet (closet.js), and one piece with what goes with it ---------- */
+  function closet(view){
+    return function(root, alive){
+      root.classList.add('cl-root');
+      skeleton(root, 2);
+      need('closet').then(function(){
+        if(!alive()){ return; }
+        root.textContent = '';
+        window.Closet[view](root, { ask: ask, press: press, say: toast, alive: alive, sheet: sheet, twice: twice, btn: 'btn', chip: 'chip', input: 'input',
+          open: function(){ if(state.route === 'piece'){ render(); } else { go('piece'); } }, back: goBack });
+      }).catch(function(e){ if(alive()){ failed(root, e); } });
+    };
+  }
+  page('closet', 'Closet', 'more', closet('mount'), 'more');
+  page('piece', 'Closet', 'more', closet('piece'), 'closet');
 
   /* ---------- Notifications (phone-push.js) ---------- */
   page('alerts', 'Notifications', 'more', function(root, alive){
