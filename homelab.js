@@ -1,6 +1,7 @@
 /* The Homelab overview (Amil, Dec 24): what is up, what is down, since when, and whether he has to do anything.
    Shared by the phone app (its Homelab tab) and the full panel (Homelab, Overview), like pulse.js.
-   - Reads GET /panel/homelab every 30 seconds while it is on screen. Read only: no buttons that change anything.
+   - Reads GET /panel/homelab every 30 seconds while it is on screen. The one button that
+     changes anything is Done, on what earlier lab work left for him (Dec 25).
    - The bot decides what is a problem and writes the words, because it knows what the data can show. An offline machine
      may be asleep, off or off the Wi-Fi, and this page never picks one of them by itself.
    - Every value from the bot is put on the page as text, never as HTML. App links come from the bot.
@@ -8,6 +9,7 @@
 window.Homelab = (function(){
   'use strict';
   var EVERY = 30000;
+  var gone = {};     /* what he just marked done, so an answer already on its way cannot bring it back */
   var last = null;   /* { body, at }: shown at once when he comes back to the tab, then refreshed */
 
   function el(tag, cls, text){
@@ -48,7 +50,7 @@ window.Homelab = (function(){
     return ask('/panel/homelab').then(function(r){ return r.status === 404 ? plain(ask) : r; });
   }
 
-  /* opts: ask(path), card(parent, title) giving the card's inside, alive(), and when the page has them:
+  /* opts: ask(path), press(name, args, button), done(text, undo) to say it worked, card(parent, title) giving the card's inside, alive(), and when the page has them:
        openAi(), openDevices()
        openMachine(id)    a function that opens the page of that machine ('server', 'desktop', 'mac'), or null when it has none
        aiMore(parent)     adds the page's own rows about the local AI, so there is one Local AI card and not two */
@@ -126,13 +128,13 @@ window.Homelab = (function(){
     }
     function ai(b){
       if(!b.ai){ only(); return; }
-      var c = opts.card(slots.ai, 'Local AI'), a = b.ai;
+      var c = opts.card(slots.ai, 'Local AI'), a = b.ai, left = (a.needs || []).filter(function(n){ return !gone[n.key]; });
       add(c, el('p', 'hl-say', a.lab_off ? 'The lab is switched off, so small jobs go to Claude.' : 'Small jobs go to ' + (a.route === 'Mac' ? 'the Mac' : a.route) + (a.why && a.route !== 'Mac' ? ' (' + a.why + ')' : '') + '.'));
       if(!a.lab_off && a.run != null){ add(c, el('p', 'hl-foot', a.run ? 'A test run is going.' : 'No test run going.')); }
-      if(a.needs && a.needs.length){
+      if(left.length){
         add(c, el('p', 'hl-foot', 'Left for you by earlier lab work:'));
         var ul = add(c, el('ul', 'hl-do hl-notes')).lastChild;
-        a.needs.forEach(function(n){ add(ul, add(el('li', '', n.what), n.since ? el('span', 'hl-sub', ' ' + clock(n.since)) : null)); });
+        left.forEach(function(n){ add(ul, need(n)); });
       }
       if(opts.openAi){
         var more = el('button', 'hl-more', 'What the AI is doing now');
@@ -141,6 +143,24 @@ window.Homelab = (function(){
         add(c, more);
       }
       rows(c);
+    }
+    /* one thing left for him, with its Done button; a bot that gives no key cannot take a Done yet */
+    function need(n){
+      var li = add(el('li'), add(el('div', 'hl-main', n.what), n.since ? el('span', 'hl-sub', ' ' + clock(n.since)) : null));
+      if(!n.key || !opts.press){ return li; }
+      var b = add(li, el('button', 'hl-done', 'Done')).lastChild;
+      b.type = 'button'; b.dataset.key = 'need-' + n.key.replace(/[^\w-]/g, '-');
+      b.setAttribute('aria-label', 'Mark done: ' + n.what);
+      b.addEventListener('click', function(){ mark(n, true, b); });
+      return li;
+    }
+    function mark(n, done, b){
+      opts.press('lab_need_done', { key: n.key, done: done }, b).then(function(r){
+        if(r.status !== 200 || (r.body && r.body.ok === false)){ return; }
+        if(done){ gone[n.key] = true; } else { delete gone[n.key]; }
+        if(alive()){ draw(); if(!done){ poll(); } }
+        if(done && opts.done){ opts.done('Marked done.', function(){ mark(n, false); }); }
+      }).catch(function(){});   /* the page has said why */
     }
     function rows(c){
       if(!opts.aiMore){ return; }
@@ -164,7 +184,7 @@ window.Homelab = (function(){
       var b = last.body;
       if(!b.on){ empty('No report from home', 'Either this is the backup copy, which cannot see home, or the server has only just started.'); return; }
       /* nothing new and the same minute: leave the page alone, so nothing under his finger is swapped */
-      var key = JSON.stringify([b.level, b.line, b.do, b.stale, b.machines, b.apps, b.off, b.drop, b.ai, problem, clock(b.at), Math.floor(Date.now() / 60000)]);
+      var key = JSON.stringify([b.level, b.line, b.do, b.stale, b.machines, b.apps, b.off, b.drop, b.ai, Object.keys(gone), problem, clock(b.at), Math.floor(Date.now() / 60000)]);
       if(key === drawn){ return; }
       drawn = key;
       var held = box.contains(document.activeElement) ? document.activeElement.dataset.key : '';

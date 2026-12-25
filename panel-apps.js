@@ -4,7 +4,7 @@
 (function(){
   var P = window.Panel;
   P.section({ id: 'apps', render: function(root){
-    window.Homelab.mount(root, { ask: P.ask, openAi: function(){ P.go('lab/now'); }, openDevices: function(){ P.go('tailnet'); },
+    window.Homelab.mount(root, { ask: P.ask, press: P.press, done: function(text, undo){ P.say(text, false, undo); }, openAi: function(){ P.go('lab/now'); }, openDevices: function(){ P.go('tailnet'); },
       openMachine: function(id){ return id === 'mac' ? function(){ P.go('mac'); } : null; }, card: function(parent, title){
       var c = P.el('section', 'p-card');
       if(title){ c.appendChild(P.el('h2', '', title)); }

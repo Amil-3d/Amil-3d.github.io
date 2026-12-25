@@ -18,6 +18,12 @@
 .hl-do li{color:var(--p-ink);overflow-wrap:anywhere}
 .hl-do li + li{margin-top:8px}
 .hl p.hl-foot + .hl-notes{margin-top:4px}
+.hl-notes li{display:flex;align-items:center;gap:12px}
+.hl .hl-notes li + li{margin-top:4px}
+.hl-done{flex:none;min-width:64px;min-height:44px;padding:0 12px;border:1px solid var(--p-line);border-radius:var(--p-radius-small);background:none;color:var(--p-accent-ink,var(--p-accent));font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
+.hl-done:active{background:var(--p-accent-soft)}
+@media (hover:hover){.hl-done:hover:not([disabled]){background:var(--p-accent-soft)}}
+.hl-done[disabled]{opacity:.55}
 
 .hl-dot{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--p-ink-3);background:none}
 .hl-dot.is-ok,.hl-dot.is-plain{border-color:var(--p-accent);background:var(--p-accent)}
@@ -55,7 +61,7 @@ a.hl-app:active{background:var(--p-accent-soft)}
 .hl-app.is-down .hl-why{color:var(--p-bad)}
 .hl-more{display:inline-flex;align-items:center;min-height:44px;margin:8px 0 -8px;padding:0;border:0;background:none;color:var(--p-accent-ink,var(--p-accent));font:inherit;font-weight:600;cursor:pointer}
 .hl-more[disabled]{opacity:.55}
-.hl-app:focus-visible,.hl-open:focus-visible,.hl-more:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px;border-radius:var(--p-radius-small)}
+.hl-app:focus-visible,.hl-open:focus-visible,.hl-more:focus-visible,.hl-done:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px;border-radius:var(--p-radius-small)}
 .m-arrive .hl-settled :is(.card,.p-card){animation:none}
 
 /* two columns when there is room: the line on top, machines beside the apps and the local AI */

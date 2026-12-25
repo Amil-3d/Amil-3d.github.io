@@ -1469,7 +1469,7 @@
       add(into, add(el('li'), add(b, icon(iconName, 'icon'), add(el('div', 'item-main'), el('div', 'item-title', title), el('div', 'item-sub', sub)), s, icon('chev', 'chev'))));
       return s;
     }
-    window.Homelab.mount(root, { ask: ask, alive: alive, openDevices: function(){ go('tailnet'); }, card: function(parent, title){ return card(parent, title); },
+    window.Homelab.mount(root, { ask: ask, press: press, done: function(text, undo){ toast(text, false, { label: 'Undo', run: undo }); }, alive: alive, openDevices: function(){ go('tailnet'); }, card: function(parent, title){ return card(parent, title); },
       openMachine: function(id){ return id === 'mac' ? function(){ location.href = 'panel.html?app#mac'; } : null; },
       aiMore: function(parent){   /* one Local AI card: homelab.js says who does the small jobs, these open under it */
         var ai = add(parent, el('ul', 'list menu')).lastChild;
