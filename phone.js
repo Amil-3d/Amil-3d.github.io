@@ -423,8 +423,8 @@
   /* Reload: a home screen app has no pull-down to reload. This asks the site again for every file the app is made of,
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
-  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+  var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'apply.css', 'scratch.css', 'notes.css', 'study-cards.css', 'chat-view.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
+                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'apply.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -747,7 +747,10 @@
       var d = r.body, due = (d.due || []).length;
       need(3, due ? plural(due, 'follow-up') : '', function(){ go('internships'); }, 'warn');
       var targets = (d.rows || []).filter(function(x){ return x.tier === 'Target' && x.status === 'Not started' && x.open !== 'closed'; }).length;
-      tile(1, 'Internships', d.count + ' / ' + d.goal, targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+      function show(ready){
+        tile(1, 'Internships', d.count + ' / ' + d.goal, ready ? ready + ' to review' : targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
+      }
+      ask('/panel/apply').then(function(a){ if(alive()){ show(a.status === 200 ? window.Apply.ready(a.body) : 0); } }).catch(function(){ if(alive()){ show(0); } });
     }).catch(function(){ if(alive()){ tile(1); needDone(false); } });
     /* the workbook to go on with: his newest pin, or the last one he opened and has not finished */
     ask('/panel/study').then(function(r){
@@ -1824,7 +1827,8 @@
     (m.files || []).forEach(function(f){ button(files, f.name + ' ↓', 'quiet job-small', function(b){ jobFile(f, b); }); });
     if(r.why){ copyBlock(c, 'Why this company (draft)', r.why, 'The answer'); }
     var h = r.help || {}, help = add(c, el('div', 'job-help')).lastChild;
-    if(h.job){
+    if(window.Apply.line(help, machine(function(){ return c.isConnected; }), applyNow, r.id, r.status)){ /* the machine has it */ }
+    else if(h.job){
       help.appendChild(el('p', 'meta', 'Tailored answers asked for ' + when(h.at) + '.'));
       button(help, 'Read them', 'quiet', function(b){
         b.disabled = true;
@@ -1953,15 +1957,29 @@
       setTimeout(function(){ inputs.company.focus(); }, 250);
     });
   }
+  /* The internship machine (apply.js): what is ready to review sits on top of the tracker, and one opens as its own page */
+  var applyNow = null;
+  function machine(alive){
+    return { ask: ask, press: press, told: told, say: toast, button: button, twice: twice, input: 'input', linkClass: 'btn main', share: true,
+      card: function(parent, title){ return card(parent, title); }, alive: alive, again: function(){ render(); },
+      open: function(id){ state.applyId = id; go('apply'); }, close: function(){ goBack(); } };
+  }
+  page('apply', 'Review', 'study', function(root, alive){
+    if(!state.applyId){ go('internships'); return; }   /* reloaded here: the list knows what is ready */
+    window.Apply.review(root, machine(alive), state.applyId);
+  }, 'internships');
   page('internships', 'Internships', 'study', function(root, alive){
     skeleton(root, 3);
-    ask('/panel/internships').then(function(x){
+    Promise.all([ask('/panel/internships'), ask('/panel/apply').catch(function(){ return { status: 0 }; })]).then(function(both){
+      var x = both[0];
       if(!alive()){ return; }
+      applyNow = both[1].status === 200 ? both[1].body : null;
       root.textContent = '';
       if(x.status !== 200){ unread(root); return; }
       var d = x.body;
       if(d.on === false){ root.appendChild(el('p', 'empty center', 'Internships are switched off on the bot.')); return; }
       var rows = d.rows || [], picks = d.picks || [], tiers = d.tiers || [];
+      window.Apply.queue(root, machine(alive), applyNow);
       /* the count */
       var top = card(root, 'Applications', 'Add', function(){ jobAdd(d); });
       add(top, el('div', 'big', d.count + ' of ' + d.goal));

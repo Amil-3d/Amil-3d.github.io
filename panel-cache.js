@@ -18,7 +18,7 @@ window.PanelCache = (function(){
   var MOST_AGE = 600000;
   /* path -> the parts of the answer that change on every ask and mean nothing on their own */
   var KEEP = { '/panel/pulse': ['now'], '/panel/newsletter': [], '/panel/today': [], '/panel/budget': [], '/panel/waiting': [],
-               '/panel/internships': [], '/panel/study': [], '/panel/apps': ['at'], '/panel/tailnet': ['age_s'],
+               '/panel/internships': [], '/panel/apply': [], '/panel/study': [], '/panel/apps': ['at'], '/panel/tailnet': ['age_s'],
                '/panel/misc': [], '/panel/texts': [] };
 
   /* askAhead: what ahead() asks with, so a tab he has not opened puts no warning on the one he is on */
