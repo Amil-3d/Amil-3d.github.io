@@ -345,6 +345,8 @@ h1{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05}
 .hero .l{border:0;padding:var(--s6) var(--s4) var(--s5) var(--s6)}
 .hero .fig{padding:var(--s4)}
 .hero .lede{margin-bottom:var(--s5)}
+.hero .seek{margin-top:calc(-1*var(--s3))}
+.hero .seek b{font-weight:600;color:var(--text)}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero .l{border:0;padding:var(--s5) var(--s2) var(--s2) var(--s5)}}
 @media(max-width:620px){
   /* the whole intro with its buttons, then the photos */
@@ -580,6 +582,7 @@ html.scrolled .tb,html.scrolled[data-look="clean"] .tb{border-bottom-color:var(-
 @media(max-width:360px){
   .hero .l{display:flex;flex-direction:column}
   .hero .l .lede{order:2;margin:var(--s4) 0 0}
+  .hero .l .seek{order:0;margin:0 0 var(--s4)}
   .hero .cta .btn{padding:0 14px}
 }
 
