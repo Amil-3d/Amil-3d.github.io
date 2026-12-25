@@ -601,7 +601,8 @@
       '<table class="spec">' + rows.map(function(x){ return '<tr><th class="m">' + x[0] + '</th><td>' + x[1] + '</td></tr>'; }).join('') +
       '</table></div></div>' +
       (models.length ? '<section class="cv-card" aria-label="3D model"><div class="mdl-list" id="mlist" role="group" aria-label="Pick a model"></div>' +
-        '<div id="view3d"><button type="button" class="btn p" id="open3d">See it in 3D</button></div></section>' : '') +
+        '<div id="view3d"><button type="button" class="btn p" id="open3d">See it in 3D</button></div>' +
+        (models.length === 1 && models[0].label ? '<div class="mdl-about"><h2>' + esc(models[0].label) + '</h2></div>' : '') + '</section>' : '') +
       '<div class="ask"><span>' + (p.cad || models.length ? 'Want the details on this build, or the CAD?' : 'Want the details on this build?') + '</span>' +
       '<a class="btn p" href="mailto:amild@vt.edu?subject=' + encodeURIComponent('Your ' + p.title + ' project') + '">Email me about it</a></div>' +
       '<p class="onpaper">Amil Dhookie · amild@vt.edu · amil-3d.github.io/' + pageURL(p) + '</p>';

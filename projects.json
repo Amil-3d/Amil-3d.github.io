@@ -296,7 +296,7 @@
       },
       {
         "src": "img/pc-build/pc-build-07-pc-case-cad.jpg",
-        "alt": "The case assembly in Onshape"
+        "alt": "An early version of the case assembly in Onshape"
       },
       {
         "src": "img/pc-build/pc-build-03-pc-printed-case-blue.jpg",
@@ -327,7 +327,13 @@
       "Assembly"
     ],
     "link": "",
-    "cad": true
+    "cad": true,
+    "models": [
+      {
+        "src": "models/pc-case-early.3mf",
+        "label": "PC case, early version"
+      }
+    ]
   },
   {
     "title": "FDM Printer Modding",
