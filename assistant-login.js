@@ -20,8 +20,10 @@ window.AssistantLogin = (function(){
 
   function remember(value){
     token = value || null;
-    try{ if(token){ localStorage.setItem(KEY, token); } else { localStorage.removeItem(KEY); } }catch(e){}
+    try{ if(token){ localStorage.setItem(KEY, token); } else { localStorage.removeItem(KEY); wipe(/^kept:/); } }catch(e){}
   }
+  /* the answers offline.js keeps for when there is no signal: gone with the login they came from */
+  function wipe(which){ try{ Object.keys(localStorage).forEach(function(k){ if(which.test(k)){ localStorage.removeItem(k); } }); }catch(e){} }
   /* One request with a time limit, so a dead connection can't hang for good. The limit covers the wait for an answer and,
      counted again, the answer itself. A photo or a file gets longer to go up. */
   function timed(url, options, ms){
@@ -176,6 +178,7 @@ window.AssistantLogin = (function(){
     var had = token;
     var sent = had ? call('/dash/logout', { method: 'POST' }).catch(function(){}) : Promise.resolve();
     remember(null);
+    wipe(/^offline-/);   /* changes still waiting to be sent */
     return sent;
   }
 

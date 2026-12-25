@@ -152,12 +152,12 @@
     if(!Array.isArray(t.slots)){ c.appendChild(el('p', 'p-empty', 'The tracker row could not be read just now.')); return; }
     var grid = el('div', 'p-slots'), bar = el('div', 'p-slot-bar'), noteLine = el('p', 'p-note p-slot-note');
     t.slots.forEach(function(s, n){
-      var b = el('button', 'p-slot' + (s.value ? ' filled' : '') + (n === t.now_slot ? ' now' : '') + (s.note ? ' noted' : ''));
+      var b = el('button', 'p-slot' + (s.value ? ' filled' : '') + (n === t.now_slot ? ' now' : '') + (s.note ? ' noted' : '') + (s.unsent ? ' unsent' : ''));
       b.type = 'button';
       b.appendChild(el('span', 'p-slot-time', s.time.replace(':00', '').replace(' ', '').toLowerCase()));
       b.appendChild(el('span', 'p-slot-value', s.value || '·'));
       b.setAttribute('aria-pressed', picked[n] ? 'true' : 'false');
-      b.setAttribute('aria-label', s.time + ', ' + (s.value || 'empty') + (s.note ? ', note: ' + s.note : ''));
+      b.setAttribute('aria-label', s.time + ', ' + (s.value || 'empty') + (s.note ? ', note: ' + s.note : '') + (s.unsent ? ', waiting to send' : ''));
       b.addEventListener('click', function(){
         if(picked[n]){ delete picked[n]; } else { picked[n] = true; }
         b.setAttribute('aria-pressed', picked[n] ? 'true' : 'false');
@@ -233,6 +233,7 @@
       b.setAttribute('aria-pressed', item.open ? 'false' : 'true');
       b.appendChild(el('span', 'p-check', item.open ? '' : '✓'));
       b.appendChild(el('span', 'p-todo-text', item.text));
+      if(item.unsent){ b.appendChild(el('span', 'unsent', 'Waiting to send')); }
       b.addEventListener('click', function(){
         P.press('todo_check', { day: t.day, item: item.text, done: item.open }, b).then(function(r){
           if(r.status === 200 && !r.body.ok){ P.say(r.body.why, true); }

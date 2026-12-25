@@ -425,7 +425,7 @@
      skipping the copies the phone kept (GitHub Pages lets it keep them 10 minutes), then reloads on the same tab.
      If a file cannot be fetched it reloads anyway. The login stays, as it does on any reload. */
   var APP_FILES = ['phone.html', 'phone.webmanifest', 'phone.css', 'pulse.css', 'homelab.css', 'apply.css', 'scratch.css', 'notes.css', 'study-cards.css', 'coach.css', 'chat-view.css', 'closet.css', 'look.css', 'motion.css', 'steady.css', 'style.css',
-                   'look.js', 'assistant-login.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'apply.js', 'coach.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
+                   'look.js', 'assistant-login.js', 'offline.js', 'steady.js', 'panel-cache.js', 'scroll-keep.js', 'pulse.js', 'homelab.js', 'apply.js', 'coach.js', 'scratch-tools.js', 'panel-scratch.js', 'notes-store.js', 'notes-ink.js',
                    'notes-pdf.js', 'notes.js', 'study-cards.js', 'chat-view.js', 'closet.js', 'phone-push.js', 'phone.js', 'motion.js'];
   function reloadApp(e){
     var b = e && e.nodeType === 1 ? e : (e && e.currentTarget) || $('reload');   /* button() hands over the button itself */
@@ -454,8 +454,19 @@
   /* The bot answers again: draw the page again if something on it had not loaded, unless he is in the middle of something.
      A chat asks again by itself. */
   window.addEventListener('steady:back', function(){
+    if(!$('app').hidden){ loadHome().catch(function(){}); }   /* paused may have changed meanwhile */
     if($('app').hidden || !failedRead || SNUG[state.route] || sheetOpen || dock || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ return; }
     render();
+  });
+
+  /* The changes he made with no signal have gone out: show what the bot has now */
+  window.addEventListener('offline:sent', function(e){
+    if($('app').hidden){ return; }
+    if(e.detail.sent){ toast('Sent ' + plural(e.detail.sent, 'change') + ' you made with no signal.'); }
+    if(!/^(home|day|now)$/.test(state.route) || sheetOpen || dock || Steady.typing($('view'))){ return; }
+    var says = $('toast').textContent;
+    render();
+    if(e.detail.sent){ toast(says); }
   });
 
   function setBadge(id, n){
@@ -872,7 +883,7 @@
     var li = el('li'), b = el('button', 'todo' + (item.open ? '' : ' done'));
     b.type = 'button';
     b.setAttribute('aria-pressed', item.open ? 'false' : 'true');
-    add(b, add(el('span', 'box'), icon('check')), add(el('span', 'item-main'), el('div', 'item-title', item.text)));
+    add(b, add(el('span', 'box'), icon('check')), add(el('span', 'item-main'), el('div', 'item-title', item.text), item.unsent ? el('div', 'item-sub unsent', 'Waiting to send') : null));
     b.addEventListener('click', function(){
       /* flip it on the page at once, then let the bot's answer settle it */
       b.classList.toggle('done', item.open);
@@ -936,7 +947,7 @@
       b.type = 'button';
       b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
       b.setAttribute('aria-label', s.time + ', ' + (s.value || 'empty') + (s.note ? ', note: ' + s.note : ''));
-      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n', s.note || (s.value ? keyName(t, s.value) : '')));
+      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n' + (s.unsent ? ' unsent' : ''), s.unsent ? 'Waiting to send' : s.note || (s.value ? keyName(t, s.value) : '')));
       b.addEventListener('click', function(){
         if(dayState.picked[n]){ delete dayState.picked[n]; } else { dayState.picked[n] = true; }
         b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
@@ -1010,7 +1021,7 @@
         var changed = r.body.changed || [];
         render();
         if(!changed.length){ toast('Those slots already held that.'); return; }
-        toast('Changed ' + plural(changed.length, 'slot') + (code ? ' to ' + code : ' to empty') + '.', false, { label: 'Undo', run: function(b){
+        toast('Changed ' + plural(changed.length, 'slot') + (code ? ' to ' + code : ' to empty') + (r.body.queued ? ' on this phone. It sends when you have signal.' : '.'), false, { label: 'Undo', run: function(b){
           var back = {}, expect = {};
           changed.forEach(function(x){ back[x.slot] = x.old; expect[x.slot] = x.new; });
           press('slot_undo', { day: t.day, back: back, expect: expect }, b).then(function(u){
@@ -1194,6 +1205,8 @@
         el('div', 'item-sub', 'A tool on scratch paper, next to the calculator')), ts)));
     }
     if(window.ScratchTools){ tableRow(); } else{ need('scratch').then(tableRow, function(){}); }
+    var unsent = Offline.count();
+    if(unsent){ root.appendChild(el('p', 'note', plural(unsent, 'change') + ' on this phone still waiting to be sent. Signing out throws ' + (unsent === 1 ? 'it' : 'them') + ' away.')); }
     twice(add(root, el('div', 'btns')).lastChild, 'Sign out of this phone', 'Tap again to sign out', 'quiet wide', function(){ Login.signOut(); Steady.forget(); signedOut('Signed out.'); });
     root.appendChild(el('p', 'meta', 'Signed in as ' + (state.device || 'this device') + '.'));
 
@@ -2148,7 +2161,7 @@
       var text = input.value.trim();
       if(!text){ input.focus(); return; }
       press('board_add', { board: 'ideas', text: text, color: color }, b).then(function(r){
-        if(told(r, 'Saved to your Ideas board.')){ Steady.sent('idea'); input.value = ''; }
+        if(told(r, r.body.queued ? 'Saved on this phone. It goes to your Ideas board when you have signal.' : 'Saved to your Ideas board.')){ Steady.sent('idea'); input.value = ''; }
       }).catch(function(){});
     });
     root.appendChild(el('p', 'meta', 'Arrange the board in the full panel.'));
@@ -2311,6 +2324,7 @@
       if(r.status !== 200){ failedRead = true; throw new Error('status ' + r.status); }
       state.device = r.body.device && r.body.device.label;
       setPaused(r.body.paused);
+      state.old = !!r.body.kept;   /* the kept answer (offline.js): the bot did not give a new one */
       return true;
     });
   }
@@ -2440,6 +2454,7 @@
       window.PanelCache.later();
       window.Homelab.ahead(ask);   /* Home has asked for the other tabs' */
       window.PhonePush.start(ask);
+      askAgain();
       var again = null;
       try{ again = sessionStorage.getItem('reopenWorkbook'); sessionStorage.removeItem('reopenWorkbook'); }catch(x){}
       if(again && state.route === 'study'){ openWorkbook(again); }
@@ -2452,6 +2467,17 @@
       waitForBot();
       startTimer = setTimeout(start, 15000);   /* steady:back starts it sooner */
     });
+  }
+  /* Opened on the kept answers while the bot answers with errors: ask again until it is well. (With no answer at all,
+     steady:back does this.) */
+  function askAgain(){
+    clearTimeout(startTimer);
+    if(!state.old){ return; }
+    startTimer = setTimeout(function(){
+      if($('app').hidden){ return; }
+      if(Steady.state !== 'ok' || document.hidden || sheetOpen || dock || SNUG[state.route] || document.querySelector('.wb-full,.nb-full') || Steady.typing($('view'))){ askAgain(); return; }
+      loadHome().then(function(){ if(state.old){ askAgain(); } else{ render(); } }, askAgain);
+    }, 15000);
   }
   function waitForBot(){
     waking(true);

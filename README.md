@@ -150,6 +150,10 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   It reads `/panel/pulse` and `/panel/today`; every button goes through `/panel/do/<name>` like the rest.
   `panel-now.js` makes it the panel's first section; on the phone it sits at the top of Home. It also holds the
   light/dark circle wipe. Motion stops under reduced motion and Save-Data.
+- `offline.js` makes the phone app and the panel work with no signal. It keeps the last answers to a short list of
+  reads on the device (`KEEP`, and `ON_PHONE` only on a phone), a week at most, wiped on sign out, and holds to-do,
+  tracker, idea and flashcard changes until they can be sent. `assistant-sw.js`, the site's one service worker, keeps
+  the pages' own files for the same reason; new files are picked up by themselves.
 - `steady.js` and `steady.css` handle bad signal for the phone app and the panel: reads are tried again, a press goes
   again under the same id so the bot does it once (`once.py` there), what he was typing is kept on the device until it
   is sent, and one bar says what is wrong. Signing out wipes what was kept.
