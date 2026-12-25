@@ -1,11 +1,21 @@
-/* Reads STEP and 3MF files off the main thread, so the page keeps scrolling while a big part loads.
+/* Reads STEP and 3MF files off the main thread, and finds the lines to draw along a part's edges, so the page keeps
+   scrolling while a big part loads.
    In:  { kind: 'step' | '3mf', buffer }
    Out: { meshes: [{ name, color, position, normal, index, colors }] } in millimetres, or { error }.
+   In:  { kind: 'edges', parts: [{ position, index }], angle }
+   Out: { edges: [Float32Array] }, one for each part, two points a line, or { error }.
    STEP is read by OpenCascade (vendor/occt, about 3 MB over the network, fetched only for a STEP file). */
 /* global importScripts, occtimportjs, fflate */
 'use strict';
 
 self.onmessage = function(e){
+  if(e.data.kind === 'edges'){
+    try{
+      var edges = e.data.parts.map(function(p){ return partEdges(p.position, p.index, e.data.angle); });
+      self.postMessage({ edges: edges }, edges.map(function(a){ return a.buffer; }));
+    }catch(err){ self.postMessage({ error: String((err && err.message) || err) }); }
+    return;
+  }
   var bytes = new Uint8Array(e.data.buffer);
   Promise.resolve().then(function(){
     return e.data.kind === 'step' ? readStep(bytes) : read3mf(bytes);
@@ -42,6 +52,40 @@ function readStep(bytes){
       return out;
     }).filter(function(m){ return m.index.length; });
   });
+}
+
+/* The same lines as three.js's EdgesGeometry, which cannot be loaded here: every edge with one triangle on it, and
+   every edge where two meet at more than `angle` degrees. Corners within a ten-thousandth of a millimetre are one. */
+function partEdges(position, index, angle){
+  var limit = Math.cos(angle * Math.PI / 180), count = index ? index.length : position.length / 3;
+  var corners = new Map(), open = new Map(), out = [], id = [0, 0, 0], at = [0, 0, 0], step = Math.pow(2, 26);
+  function corner(i){
+    var key = Math.round(position[i * 3] * 1e4) + ',' + Math.round(position[i * 3 + 1] * 1e4) + ',' + Math.round(position[i * 3 + 2] * 1e4);
+    var n = corners.get(key);
+    if(n === undefined){ n = corners.size; corners.set(key, n); }
+    return n;
+  }
+  function add(a, b){
+    out.push(position[a * 3], position[a * 3 + 1], position[a * 3 + 2], position[b * 3], position[b * 3 + 1], position[b * 3 + 2]);
+  }
+  for(var i = 0; i + 2 < count; i += 3){
+    for(var j = 0; j < 3; j++){ at[j] = index ? index[i + j] : i + j; id[j] = corner(at[j]); }
+    if(id[0] === id[1] || id[1] === id[2] || id[2] === id[0]){ continue; }
+    var a = at[0] * 3, b = at[1] * 3, c = at[2] * 3;
+    var ux = position[c] - position[b], uy = position[c + 1] - position[b + 1], uz = position[c + 2] - position[b + 2];
+    var vx = position[a] - position[b], vy = position[a + 1] - position[b + 1], vz = position[a + 2] - position[b + 2];
+    var x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, len = Math.sqrt(x * x + y * y + z * z) || 1;
+    x /= len; y /= len; z /= len;
+    for(var k = 0; k < 3; k++){
+      var next = (k + 1) % 3, key = id[k] * step + id[next], back = id[next] * step + id[k], other = open.get(back);
+      if(other){
+        if(x * other.x + y * other.y + z * other.z <= limit){ add(at[k], at[next]); }
+        open.set(back, null);
+      }else if(!open.has(key)){ open.set(key, { a: at[k], b: at[next], x: x, y: y, z: z }); }
+    }
+  }
+  open.forEach(function(e){ if(e){ add(e.a, e.b); } });
+  return new Float32Array(out);
 }
 
 /* 3MF is a zip of XML. The mesh lists are scanned as text rather than parsed into a document, which a phone could not
