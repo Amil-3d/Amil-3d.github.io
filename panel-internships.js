@@ -263,8 +263,8 @@
     var m = s.data.materials || {};
     var line = el('div', 'p-job-files');
     line.appendChild(el('span', 'p-label', 'Your materials'));
-    if(!m.on){ line.appendChild(el('span', 'p-row-meta', 'Misc is not on, so no files yet.')); }
-    else if(!m.files.length){ line.appendChild(el('span', 'p-row-meta', 'Add your resume in Misc and it shows here.')); }
+    if(!m.on){ line.appendChild(el('span', 'p-row-meta', 'Files is not on, so there are none yet.')); }
+    else if(!m.files.length){ line.appendChild(el('span', 'p-row-meta', 'Add your resume under Ideas & files, Files and it shows here.')); }
     (m.files || []).forEach(function(f){ P.button(line, f.name + ' ↓', 'quiet p-link', function(b){ download(f, b); }); });
     parent.appendChild(line);
   }
@@ -692,9 +692,9 @@
   /* ---------- materials ---------- */
   function materialsCard(s, root){
     var m = s.data.materials || {}, c = P.card(root, 'Your materials');
-    if(!m.on){ c.appendChild(el('p', 'p-empty', 'Misc is not on, so files can\'t be kept yet.')); return; }
-    c.appendChild(el('p', 'p-note', m.picked ? 'The files you picked from Misc. They show on every internship card.' :
-      'Files in Misc named like a resume, CV, cover letter or transcript show on every card. You can pick others. Add a file in Misc first.'));
+    if(!m.on){ c.appendChild(el('p', 'p-empty', 'Files is not on, so nothing can be kept yet.')); return; }
+    c.appendChild(el('p', 'p-note', m.picked ? 'The ones you picked from Files. They show on every internship card.' :
+      'Anything in Files named like a resume, CV, cover letter or transcript show on every card. You can pick others. Add it under Ideas & files first.'));
     var list = P.rows(c);
     if(!m.files.length){ list.appendChild(el('li', 'p-empty', 'None yet.')); }
     m.files.forEach(function(f){

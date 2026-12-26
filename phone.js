@@ -758,7 +758,7 @@
         var box = add(dayBox, el('section', 'card hm-slim')).lastChild, b = el('button', 'hm-track'), f = el('button', 'btn hm-fill' + (s.value ? '' : ' main'), s.value ? 'Change' : 'Fill');
         b.type = f.type = 'button';
         add(b, el('span', 'label', 'Tracker · ' + s.time),
-          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty'));
+          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Nothing yet'));
         b.addEventListener('click', function(){ toDay('now'); });
         f.setAttribute('aria-label', (s.value ? 'Change ' : 'Fill ') + s.time + ' in the tracker');
         f.addEventListener('click', function(){
@@ -1715,7 +1715,7 @@
         meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null).classList.toggle('ahead', ahead > 0);
         if(d.this_month){
           var days = d.days_in - d.today + 1;   /* today counts */
-          if(left > 0){ b.appendChild(el('p', 'note', money(Math.floor(left / days), true) + ' a day from today keeps you inside it.')); }
+          if(left > 0){ b.appendChild(el('p', 'note', (left / days >= 100 ? money(Math.floor(left / days / 100) * 100, true) : money(Math.floor(left / days))) + ' a day from today keeps you inside it.')); }
           b.appendChild(el('p', 'meta', (ahead > 0 ? money(ahead, true) + ' over pace' : ahead < 0 ? money(-ahead, true) + ' under pace' : 'Right on pace') +
             ' for day ' + d.today + ' of ' + d.days_in + '. The line on the bar is an even pace.'));
         }
@@ -2272,7 +2272,7 @@
     var m = d.materials || {};
     var files = add(c, el('div', 'job-files')).lastChild;
     files.appendChild(el('span', 'label', 'Your materials'));
-    if(!m.on || !(m.files || []).length){ files.appendChild(el('span', 'meta', 'Add your resume in Misc and it shows here.')); }
+    if(!m.on || !(m.files || []).length){ files.appendChild(el('span', 'meta', 'Add your resume under More, Files and it shows here.')); }
     (m.files || []).forEach(function(f){ button(files, f.name + ' ↓', 'quiet job-small', function(b){ jobFile(f, b); }); });
     if(r.why){ copyBlock(c, 'Why this company (draft)', r.why, 'The answer'); }
     var h = r.help || {}, help = add(c, el('div', 'job-help')).lastChild;
