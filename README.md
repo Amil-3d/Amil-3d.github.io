@@ -241,6 +241,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   Today, Closet): clothes added from photos or in words, a full closet and a VT closet, five ready-made outfits, outfits from a vibe typed in plain words, each piece's real product and shop picture (with a short question when the bot isn't sure), and what goes with a
   piece. Pictures come from the bot as base64 and are drawn on canvases; nothing is kept on the device.
   `PanelCache.need('closet')` loads it when it is first opened.
+- `assistant-ucp.json`: what the assistant tells store catalogs about itself when it looks for pictures of clothes: that it only searches.
 - `chat-view.js` and `chat-view.css` are the one chat both apps use, for Claude (`ChatView.assistant`: Today, Chat on the
   desk and More, Chat on the phone) and for Hermes and the local models (`ChatView.lab`: `panel-qchat.js` on the desk,
   Homelab on the phone). The page hands it `ask` (read) and `press` (buttons); it holds no key or address.
