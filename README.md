@@ -238,7 +238,7 @@ Older addresses still land on the same view: `#assistant` opens Day, `#inside` C
   and `/panel/lab/run`; the machines are reached only by the bot. Dec 20: the pooling leftovers (Mac to MateBook link,
   Thunderbolt, rpc-server reservation, layer placement) and the old Chat with Qwen view are gone. On the desk's Now (`pulse.js`, Dec 20) a Devices card lists every Tailscale device with memory and temperature for the three AI machines, the newsletter is a swipe card, and Recent texts scrolls; on the phone Home the newsletter headlines swipe.
 - `closet.js` and `closet.css` are the closet (Dec 25), shared by the phone app (More, Closet) and the panel (`panel-closet.js`:
-  Today, Closet): clothes added from photos, a full closet and a VT closet, five ready-made outfits, outfits from a vibe typed in plain words, and what goes with a
+  Today, Closet): clothes added from photos or in words, a full closet and a VT closet, five ready-made outfits, outfits from a vibe typed in plain words, each piece's real product and shop picture (with a short question when the bot isn't sure), and what goes with a
   piece. Pictures come from the bot as base64 and are drawn on canvases; nothing is kept on the device.
   `PanelCache.need('closet')` loads it when it is first opened.
 - `chat-view.js` and `chat-view.css` are the one chat both apps use, for Claude (`ChatView.assistant`: Today, Chat on the
