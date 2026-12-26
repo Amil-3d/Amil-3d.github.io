@@ -1,7 +1,8 @@
 [
   {
-    "title": "Orbital Launch Vehicle Team",
-    "role": "Virginia Tech OLVT · Structures · 2026–present",
+    "title": "Rocket Wiring Channel",
+    "page": "orbital-launch-vehicle-team",
+    "role": "Orbital Launch Vehicle Team, Virginia Tech · Structures · 2026–present",
     "featured": true,
     "category": "Aerospace",
     "brief": "A 3D-printed wiring channel for the forward closure of Hokie 0.75, the team's two-stage rocket, shaped to keep the drogue chute from snagging on it. An early version, not flown yet.",
@@ -70,11 +71,11 @@
       },
       {
         "value": "12 people",
-        "label": "led as team manager / airframe and mechanical systems lead"
+        "label": "on the team I managed"
       }
     ],
     "did": [
-      "Led the 12-person team as team manager / airframe and mechanical systems lead",
+      "Managed the 12-person team and led its airframe and mechanical systems work",
       "Designed the fuselage in Fusion 360",
       "Designed a printable wing with integrated ailerons and elevators, built around a 1×1 in aluminum spar",
       "Iterated through repeated CAD-and-test cycles on foam board airframes"
@@ -406,8 +407,8 @@
     "brief": "Design a brushless motor in the browser and see what each change does to torque, speed and heat.",
     "facts": [
       {
-        "value": "10 motors",
-        "label": "real ones its math is compared with"
+        "value": "10 real motors",
+        "label": "used to check its math"
       },
       {
         "value": "STEP, 3MF, DXF",

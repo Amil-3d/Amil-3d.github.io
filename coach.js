@@ -175,7 +175,7 @@ window.Coach = (function(){
       data.week.forEach(function(d){
         add(week, add(el('span', 'co-day' + (d.done ? ' on' : '') + (d.day === data.today ? ' now' : '')), el('i'), el('small', '', DAYS[date(d.day).getDay()].charAt(0))));
       });
-      add(top, add(el('div', 'co-weeks'), week, el('p', 'co-note', data.streak > 1 ? data.streak + ' days in a row' : 'Practiced ' + did + ' of 7 days')));
+      add(top, add(el('div', 'co-weeks'), week, el('p', 'co-note', data.streak > 1 ? data.streak + ' days in a row' : did ? 'Practiced ' + did + ' of the last 7 days' : 'One task fills in today')));
       var next = data.exams.filter(function(e){ return e.days_left >= 0; }).sort(function(a, b){ return a.days_left - b.days_left; })[0];
       if(next){ add(c, el('p', 'co-note co-next', 'Next exam: ' + next['class'] + ', ' + left(next.days_left).toLowerCase() + '.')); }
       if(data.warmup){

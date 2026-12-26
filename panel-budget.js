@@ -231,7 +231,7 @@
       if(d.this_month && left >= 0){
         if(over > 0){ m.classList.add('warn'); }
         c.appendChild(el('p', 'p-pace' + (over > 0 ? ' over' : ''), Math.abs(over) < 100 ? 'Right on pace.' : money(Math.abs(over), true) + (over > 0 ? ' over pace.' : ' under pace.')));
-        c.appendChild(el('p', 'p-note', money(left) + ' left, about ' + money(left / togo) + (togo === 1 ? ' for today, the last day.' : ' a day for the next ' + togo + ' days.')));
+        c.appendChild(el('p', 'p-note', money(left) + ' left, about ' + money(left / togo, true) + (togo === 1 ? ' for today, the last day.' : ' a day for the next ' + togo + ' days.')));
       }
       else c.appendChild(el('p', 'p-row-meta', left >= 0 ? money(left) + ' left in the budget' + (d.this_month ? ', ' + (d.days_in - d.today + 1) + ' days to go.' : '.') : money(-left) + ' over.'));
     } else {

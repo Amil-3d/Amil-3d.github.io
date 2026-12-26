@@ -860,3 +860,6 @@ a.p-btn{text-decoration:none;display:inline-flex;align-items:center}
 .lab-line{fill:none;stroke:var(--p-accent);stroke-width:1.5}
 .lab-tick{fill:var(--p-ink-3);font-size:10px;font-family:var(--p-mono)}
 @media (max-width:640px){.lab-feed-line{grid-template-columns:auto 1fr}.lab-feed-where{display:none}}
+
+/* the answer that closes a company is not a green one */
+.p-btn.p-said-no{color:var(--p-ink-2)}

@@ -293,12 +293,12 @@ window.Pulse = (function(){
       shown.forEach(function(item){
         var due = new Date(item.due), n = now();
         var gap = Math.round((new Date(dayKey(due)) - new Date(dayKey(n))) / DAY);
-        var g = gap < 0 ? 'Earlier' : gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap < 7 ? 'This week' : 'Later';
+        var g = gap < 0 ? 'Earlier' : gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : gap < 7 ? 'Next 7 days' : 'Later';
         if(g !== group){ group = g; add(c, el('p', 'pu-group', g)); list = add(c, el('ul', 'pu-list')).lastChild; }
         var row = add(list, el('li', 'pu-row')).lastChild;
         add(row, el('span', 'pu-chip', item.course || 'VT'));
         var t = add(row, el('div', 'pu-title', item.title)).lastChild;
-        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' : '') + clock(due) + etToo(due) + (item.lockdown ? ' · LockDown Browser' : '') +
+        add(t, el('small', '', (gap > 1 ? weekday(due) + ' ' + monthDay(due) + ', ' : '') + clock(due) + etToo(due) + (item.lockdown ? ' · LockDown Browser' : '') +
           (item.done === true ? ' · checked off' : '')));
         var l = add(row, el('div', 'pu-left')).lastChild, lastTone = '';
         function paint(nn){
@@ -335,7 +335,7 @@ window.Pulse = (function(){
         add(tile, el('small', '', weekday(at) + ' ' + monthDay(at) + (t.time ? ' · ' + clock(at) + etToo(at) : '')));
         var lastTone = '';
         function paint(n){
-          var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 3 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 3 days */
+          var ms = at - n, tn = ms < DAY ? 'tone-bad' : ms < 5 * DAY ? 'tone-warn' : 'tone-ok';   /* a test: red the day before, amber within 5 days */
           if(tn !== lastTone){ tile.classList.remove('tone-ok', 'tone-warn', 'tone-bad'); tile.classList.add(tn); lastTone = tn; }
           /* whole days, the same count as Schedule ("3d 19h" here was "in 4 days" there); hours once it is today */
           var days = Math.round((new Date(t.time ? dayKey(at) : t.date) - new Date(t.time ? dayKey(n) : dayKey(n).replace(/(\d+)\/(\d+)\/(\d+)/, '$3-$1-$2'))) / DAY);
@@ -380,15 +380,15 @@ window.Pulse = (function(){
           line('off', 'Check-ins snoozed until ' + clock(until) + '.', 'Reminders and urgent texts still come.');
         }
         var latest = hb.latest, next = new Date(hb.next);
-        var nxt = line(hb.mode === 'off' ? 'off' : '', hb.mode === 'off' ? 'Check-ins are off.' : 'Next check-in look in …',
-          hb.counts ? (hb.counts.texted || 0) + ' texted · ' + (hb.counts.quiet || 0) + ' quiet · ' + (hb.counts.held || 0) + ' held today' : '');
+        var nxt = line(hb.mode === 'off' ? 'off' : '', hb.mode === 'off' ? 'Check-ins are off.' : 'Next check-in …',
+          hb.counts ? 'Today: ' + (hb.counts.texted || 0) + ' sent to you, ' + (hb.counts.quiet || 0) + ' with nothing to say' + (hb.counts.held ? ', ' + hb.counts.held + ' written but not sent' : '') : '');
         if(hb.mode !== 'off'){
           var first = nxt.firstChild;
-          state.ticking.push(function(n){ put(first, 'Next check-in look ' + (next - n > 0 ? 'in ' + Math.ceil((next - n) / 60000) + ' min' : 'now')); });
+          state.ticking.push(function(n){ put(first, 'Next check-in ' + (next - n > 0 ? 'in ' + Math.ceil((next - n) / 60000) + ' min' : 'now')); });
         }
         if(latest){
-          var p = line(latest.kind === 'sent' ? '' : 'off', 'Last look ' + latest.run + ': ' + (latest.kind === 'sent' ? 'texted you' :
-            latest.kind === 'held' ? 'held a text back' : latest.kind === 'quiet' ? 'stayed quiet' : (latest.did || 'no record')), '');
+          var p = line(latest.kind === 'sent' ? '' : 'off', 'Last check-in, ' + latest.run + ': ' + (latest.kind === 'sent' ? 'texted you' :
+            latest.kind === 'held' ? 'wrote a text but did not send it' : latest.kind === 'quiet' ? 'nothing worth a text' : (latest.did || 'no record')), '');
           var why = latest.text || latest.why;
           if(why){ add(p, el('div', 'pu-why', why)); }
         }
@@ -540,7 +540,7 @@ window.Pulse = (function(){
       if(snoozed){ act('Check-ins back on', '', snooze(0)); }
       else{
         var hours = (d && d.snooze_hours && d.snooze_hours.length) ? d.snooze_hours : [1, 2, 4];
-        hours.forEach(function(h, i){ act(i ? h + 'h' : 'Snooze check-ins ' + h + 'h', '', snooze(h)).setAttribute('aria-label', 'Snooze check-ins ' + h + ' hour' + (h === 1 ? '' : 's')); });
+        hours.forEach(function(h, i){ act(i ? 'or ' + h + 'h' : 'Snooze check-ins ' + h + 'h', '', snooze(h)).setAttribute('aria-label', 'Snooze check-ins ' + h + ' hour' + (h === 1 ? '' : 's')); });
       }
       var form = add(c, el('form', 'pu-add')).lastChild, input = add(form, el('input')).lastChild;
       form.hidden = true;
@@ -625,7 +625,7 @@ window.Pulse = (function(){
             var top = add(c, el('div', 'pu-now-slot')).lastChild;
             add(top, el('strong', '', s.value + (name ? ' · ' + name.name : '')), el('span', 'pu-muted', s.time));
           }
-          else{ add(c, el('p', 'pu-empty', 'The ' + s.time + ' slot is open')); }
+          else{ add(c, el('p', 'pu-empty', s.time + ' is not logged yet')); }
         }
         if(Array.isArray(t.todos)){
           var open = t.todos.filter(function(i){ return i.open; });

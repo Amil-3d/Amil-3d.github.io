@@ -211,7 +211,7 @@ h1{font-size:var(--fs-6);line-height:1.02;letter-spacing:-.035em;margin:var(--s3
 .kf{display:flex;flex-wrap:wrap;margin:0;border-bottom:1px solid var(--line)}
 .kf>div{flex:1 1 200px;padding:var(--s4) var(--pad);border-right:1px solid var(--line);display:flex;flex-direction:column-reverse;min-width:0}
 .kf>div:last-child{border-right:0}
-.kf dd{margin:0;font-family:var(--mono);font-size:var(--fs-5);font-weight:600;letter-spacing:-.02em;line-height:1.15;color:var(--accent)}
+.kf dd{margin:0;font-family:var(--mono);font-size:var(--fs-5);font-weight:600;letter-spacing:-.02em;line-height:1.15;color:var(--accent);white-space:nowrap}
 .kf dt{font-size:var(--fs-1);color:var(--muted);margin-top:4px}
 @media(max-width:620px){.kf>div{flex-basis:100%;border-right:0;border-bottom:1px solid var(--hair);padding:var(--s3) var(--s5)}.kf>div:last-child{border-bottom:0}}
 
@@ -321,6 +321,8 @@ a.chip:hover{border-color:var(--accent);color:var(--accent)}
 .policy .sh{font-size:var(--fs-4);margin:var(--s6) 0 var(--s2)}
 .policy .sh:first-child{margin-top:0}
 .policy p{margin:0 0 var(--s3)}
+.policy .plist{margin:0 0 var(--s4);padding-left:1.2em;line-height:1.6}
+.policy .plist li{margin:0 0 4px}
 
 /* footer */
 .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s3);padding:var(--s4) var(--pad);border-top:1px solid var(--line);color:var(--muted)}

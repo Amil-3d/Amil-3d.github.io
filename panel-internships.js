@@ -124,7 +124,7 @@
     if(r.status === 'Applied'){ P.button(parent, 'Interview', kind, function(b){ setStatus(s, r, 'Interviewing', b, r.company + ': interviewing.'); }).setAttribute('aria-label', r.company + ' gave you an interview'); }
     if(r.status === 'Interviewing'){ P.button(parent, 'Offer', kind, function(b){ setStatus(s, r, 'Offer', b, 'An offer from ' + r.company + '.'); }).setAttribute('aria-label', r.company + ' made an offer'); }
     if(r.status === 'Applied' || r.status === 'Interviewing'){
-      P.button(parent, 'Said no', kind, function(b){ setStatus(s, r, 'Not moving forward', b, r.company + ' is closed.'); }).setAttribute('aria-label', r.company + ' said no');
+      var no = P.button(parent, 'Said no', kind, function(b){ setStatus(s, r, 'Not moving forward', b, r.company + ' is closed.'); }); no.setAttribute('aria-label', r.company + ' said no'); no.classList.add('p-said-no');
     }
   }
   function late(s, r){

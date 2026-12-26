@@ -167,8 +167,8 @@ window.Apply = (function(){
     resumePart(box, opts, d);
     var a = put(box, el('div', 'ap-acts'));
     function auto(b){ act(opts, 'apply_auto', { on: !d.auto }, b, d.auto ? 'Off. Nothing new is prepared by itself.' : 'On.'); }
-    if(d.auto){ opts.twice(a, 'Turn the machine off', 'Tap again to turn it off', 'quiet', auto); }
-    else { opts.button(a, 'Turn the machine on', 'main', auto); }
+    if(d.auto){ opts.twice(a, 'Stop preparing new ones', 'Tap again to stop', 'quiet', auto); }
+    else { opts.button(a, 'Start preparing', 'main', auto); }
     put(box, el('p', 'ap-foot', 'At most ' + d.jobs_a_day * d.roles_a_job + ' a day. It never submits, and nothing about you goes to a company until you send it.'));
   }
 

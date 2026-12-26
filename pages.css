@@ -141,3 +141,5 @@ html[data-look="clean"]:not([data-theme="light"]) .talk{border-color:transparent
 #setpw .panel{margin-top:var(--s3)}
 #setpw .panel>.fine{margin-top:0}
 @media(max-width:620px){.owner{padding:0 var(--s1)}}
+
+.ph-head .brief+.brief{margin-top:var(--s2)}

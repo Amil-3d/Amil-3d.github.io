@@ -31,8 +31,8 @@
     lookBtn.type = 'button'; lookBtn.className = 'look-btn';
     var label = function(){
       var other = window.Look.get() === 'clean' ? 'Board' : 'Clean';
-      lookBtn.textContent = other + ' look';
-      lookBtn.title = 'Change the design of the site to ' + other;
+      lookBtn.textContent = other === 'Board' ? 'Circuit board style' : 'Clean style';
+      lookBtn.title = 'Change how the whole site looks';
     };
     label();
     lookBtn.addEventListener('click', function(){ window.Look.flip(); label(); });
@@ -107,7 +107,7 @@
   }
   function focus(p){ return p.focus && /^[\d.% ]+$/.test(p.focus) ? ' style="object-position:' + p.focus + '"' : ''; }
   function firstImage(p){ return mediaOf(p).filter(function(x){ return x.type === 'image'; })[0] || null; }
-  function pageURL(p){ return 'project.html?p=' + encodeURIComponent(slug(p.title)); }
+  function pageURL(p){ return 'project.html?p=' + encodeURIComponent(slug(p.page || p.title)); }
   /* The filter picked on the home page, kept for this tab: "All projects" and Previous/Next on a project page stay in it. */
   var KEPT = 'work-filter';
   function keepFilter(cat, tag){
@@ -523,7 +523,7 @@
     var want = slug(new URLSearchParams(location.search).get('p'));      /* any capitals, and a pasted title, work too */
     loadProjects().then(function(list){
       var i = -1;
-      list.forEach(function(p, k){ if(slug(p.title) === want){ i = k; } });
+      list.forEach(function(p, k){ if(slug(p.page || p.title) === want || slug(p.title) === want){ i = k; } });
       if(i < 0){
         document.getElementById('ptitle').textContent = 'Project not found';
         document.title = 'Project not found · Amil Dhookie';

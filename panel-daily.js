@@ -79,7 +79,7 @@
     head.appendChild(el('div', 'p-mail-subject', d.subject));
     c.appendChild(head);
     c.appendChild(el('div', 'p-mail-body', d.body));
-    var meta = el('div', 'p-row-meta', 'Saved ' + P.when(d.saved) + (d.asked ? ' · a task is waiting on your yes' : ''));
+    var meta = el('div', 'p-row-meta', 'Saved ' + P.when(d.saved) + (d.asked ? ' · a job is waiting for you to send this' : ''));
     c.appendChild(meta);
     if(d.note){ c.appendChild(el('p', 'p-note p-outcome', d.note)); }
     if(d.busy || d.status === 'sending'){
@@ -425,7 +425,7 @@
       if(window.Look){
         c = P.card(cols[0], 'Look');
         var looks = P.rows(c);
-        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look. On this device only.', window.Look.get() === 'clean', 'Clean look',
+        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the circuit board style. On this device only.', window.Look.get() === 'clean', 'Clean look',
                   function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
       }
 
