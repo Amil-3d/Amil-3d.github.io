@@ -121,6 +121,13 @@ i.k-main{border-color:var(--accent)!important}
 .mo-lessons li{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .mo-lessons p{margin:var(--s1) 0 var(--s3);color:var(--muted);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
 .mo-lessons>li>.btn{margin-top:auto}
+.mo-more{display:none}
+@media(max-width:639px){
+  .mo-lessons>li{position:relative;padding-bottom:var(--s4)}
+  .mo-lessons>li:not(.open)>p{display:none}
+  .mo-lessons>li>h3{padding:10px 64px 10px 0}
+  .mo-more{display:block;position:absolute;right:0;top:0;min-width:56px;min-height:44px;padding:0;text-align:right;font:500 15px/1 var(--sans);color:var(--accent);background:none;border:0;cursor:pointer}
+}
 .mo-card .btn:disabled{opacity:.45;cursor:default}
 /* what the button did, under the button. Its own row in the grid, so the buttons beside it stay put */
 .mo-lessons>li{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:start}

@@ -388,7 +388,10 @@ const lessons = LESSONS.map(([name, text, button, run, called, why, keys, full])
       box.replaceChildren(el('b', '', name), dl, ...(no ? [el('p', 'mo-no', no[2] + '.')] : []), el('p', '', why), foot); shown = { box, d };
     });
   });
-  li.append(el('h3', '', name), p, b, box); $('lessons').append(li);
+  /* on a phone the words fold away, so the six things to try are a list and not a chapter (motor.css) */
+  const more = el('button', 'mo-more', 'Why'); more.type = 'button'; more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-label', 'Why: ' + name);
+  more.addEventListener('click', () => { const on = li.classList.toggle('open'); more.setAttribute('aria-expanded', String(on)); more.textContent = on ? 'Hide' : 'Why'; });
+  li.append(el('h3', '', name), more, p, b, box); $('lessons').append(li);
   return () => { const stop = full && full(); p.textContent = text() + (stop ? ' ' + stop : ''); b.textContent = typeof button === 'function' ? button() : button; b.disabled = !!stop; };
 });
 

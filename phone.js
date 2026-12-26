@@ -1124,7 +1124,7 @@
       b.type = 'button';
       b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
       b.setAttribute('aria-label', s.time + ', ' + (s.value || (missed.indexOf(n) >= 0 ? 'not logged' : 'empty')) + (s.note ? ', note: ' + s.note : ''));
-      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n' + (s.unsent ? ' unsent' : ''), s.unsent ? 'Waiting to send' : s.note || (s.value ? keyName(t, s.value) : missed.indexOf(n) >= 0 ? 'Not logged' : '')));
+      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n' + (s.unsent ? ' unsent' : ''), s.unsent ? 'Waiting to send' : s.note || (s.value ? keyName(t, s.value) : n === t.now_slot ? 'Now, tap to fill' : missed.indexOf(n) >= 0 ? 'Not logged' : '')));
       b.addEventListener('click', function(){
         /* the first tap and the last one are enough for a run of time; after that each tap adds or takes one */
         var was = chosen();
@@ -1353,6 +1353,7 @@
   }
   function draft(root, d, paused, again){
     var c = card(root, d.where + ' draft'), edited = mailEdited(d);
+    c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Draft: ' + (d.subject || 'no subject'));   /* four cards of the same buttons, told apart by voice */
     c.parentNode.querySelector('.card-head').appendChild(el('span', 'pill' + (edited ? ' warn' : ''), d.busy || d.status === 'sending' ? 'Working on it' : edited ? 'Edited, not sent' : 'Not sent'));
     add(c, el('div', 'mail-to', 'To ' + d.to + (d.cc ? ' · cc ' + d.cc : '')), el('div', 'mail-subject', d.subject || '(no subject)'));
     var text = add(c, el('div', 'mail-body', d.body)).lastChild;
@@ -2097,13 +2098,13 @@
         add(card(root), el('p', 'mid', 'No card sets yet'), el('p', 'note', 'Card sets you export to the study library land here.'));
         return;
       }
-      var ul = add(card(root, 'Your sets \u00b7 mastered / cards'), el('ul', 'list')).lastChild;
+      var ul = add(card(root, 'Your sets'), el('ul', 'list')).lastChild;
       all.forEach(function(i){
         var b = el('button', 'item');
         b.type = 'button';
         b.addEventListener('click', function(){ study(root, i.id); });
         var sub = [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' \u00b7 ');
-        add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', (i.known || 0) + '/' + i.count), icon('chev', 'chev'))));
+        add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', i.known ? i.known + ' of ' + i.count + ' known' : i.count + ' cards'), icon('chev', 'chev'))));
       });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
@@ -2258,7 +2259,7 @@
       link.href = r.link; link.target = '_blank'; link.rel = 'noopener noreferrer';
       a.appendChild(link);
     }
-    if(r.status === 'Not started'){ button(a, 'Started', 'quiet', function(b){ jobAct({ id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
+    if(r.status === 'Not started'){ button(a, 'Mark started', 'quiet', function(b){ jobAct({ id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
     if(r.status === 'Not started' || r.status === 'Started'){ button(a, 'I applied', 'quiet', function(b){ jobAct({ id: r.id, status: 'Applied' }, b, 'Counted ' + r.company + '.'); }); }
     if(r.status === 'Applied'){ button(a, 'Interview', 'quiet', function(b){ jobStatus(r, 'Interviewing', b, r.company + ': interviewing.'); }); }
     if(r.status === 'Interviewing'){ button(a, 'Offer', 'quiet', function(b){ jobStatus(r, 'Offer', b, 'An offer from ' + r.company + '.'); }); }
@@ -2639,8 +2640,8 @@
       var w = r.body;
       setPaused(w.paused);
       var c = card(root, 'Pause everything');
-      c.appendChild(el('p', 'note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent run, email send and check-in.') +
-        ' Texts, to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'note', (w.paused ? 'Stopped now' : 'Stops') + ': agent runs, sending email, check-ins.'));
+      c.appendChild(el('p', 'note', 'Keeps working: texts, to-dos, the tracker, reminders.'));
       var a = add(c, el('div', 'btns gap')).lastChild;
       if(w.paused){
         button(a, 'Turn everything back on', 'go wide', function(b){ press('resume_all', {}, b).then(function(r){ render(); told(r, 'Everything is back on.'); }).catch(function(){}); });

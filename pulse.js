@@ -214,6 +214,7 @@ window.Pulse = (function(){
           b.type = 'button';
           add(b, el('span', 'pu-dot' + (busy ? ' off' : ' busy')), add(el('span', 'pu-wait-main'), el('strong', '', d.subject || '(no subject)'),
             el('small', '', d.where + ' draft to ' + d.to)), el('span', 'pu-wait-go', busy ? 'Working' : 'Review'));
+          b.setAttribute('aria-label', 'Review ' + (d.subject || 'a draft') + ', ' + d.where + ' draft to ' + d.to);
           b.addEventListener('click', function(){ opts.go('assistant/waiting'); });
         });
         if(all.length > 4){ add(c, el('p', 'pu-empty', 'and ' + (all.length - 4) + ' more')); }

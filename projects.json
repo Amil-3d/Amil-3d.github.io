@@ -245,12 +245,12 @@
     "summary": "The ducts, camera and FC stack are built into the same shell, so it comes off the printer as one piece. I designed it to stay under 250 g, the weight below which the FAA does not require registration for recreational flying.",
     "images": [
       {
-        "src": "img/prop-guard-drone/prop-guard-drone-01-prop-guard-cad.jpg",
-        "alt": "Onshape CAD model of the ducted prop guard frame with camera and stack"
-      },
-      {
         "src": "img/prop-guard-drone/prop-guard-drone-02-prop-guard-printed.jpg",
         "alt": "Printed prop guard frame in blue PLA"
+      },
+      {
+        "src": "img/prop-guard-drone/prop-guard-drone-01-prop-guard-cad.jpg",
+        "alt": "Onshape CAD model of the ducted prop guard frame with camera and stack"
       }
     ],
     "tags": [
@@ -359,9 +359,9 @@
       "Swapped the X and Y axes to linear rails and upgraded the belts",
       "Built a new toolhead with a custom part cooling shroud",
       "Wired a bed probe into the toolhead breakout board",
-      "Flashed Klipper, hosted it on a Raspberry Pi, and tuned acceleration, jerk and input shaping"
+      "Flashed Klipper, hosted it on a Raspberry Pi, and tuned acceleration, cornering speed and input shaping"
     ],
-    "summary": "My printer makes the parts for almost everything on this site, so I rebuilt it to be faster and more reliable. Moving it to Klipper is what let me actually tune acceleration, jerk and input shaping.",
+    "summary": "My printer makes the parts for almost everything on this site, so I rebuilt it to be faster and more reliable. Moving it to Klipper is what let me actually tune acceleration, cornering speed and input shaping.",
     "images": [
       {
         "src": "img/printer-mods/printer-mods-00-modded-printer-enclosure.jpg",

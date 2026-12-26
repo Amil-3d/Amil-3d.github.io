@@ -125,7 +125,7 @@ window.Apply = (function(){
     var c = opts.card(root, 'Ready for you'), box = put(c, el('div', 'ap'));
     put(box, el('p', 'ap-big', ready.length ? count(ready.length, 'application') + ' to review' : 'Nothing to review yet'));
     if(ready.length){
-      put(box, el('p', 'ap-say', 'Check it, add the resume to their form and submit. You\'re at ' + d.count + ' of ' + d.goal + '.'));
+      put(box, el('p', 'ap-say', 'Check it, add the resume to their form and submit.'));
       var list = put(box, el('ul', 'ap-rows'));
       ready.forEach(function(x){
         var li = item(list, opts, x, [x.role, x.place].filter(Boolean).join(' · '), 'ready');

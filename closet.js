@@ -431,7 +431,7 @@ window.Closet = (function(){
     function asker(deck){
       var form = add(body, el('form', 'cl-ask')).lastChild, box = el('input', io.input), go = el('button', io.btn + ' main', 'Ask');
       box.type = 'text'; box.maxLength = 400; box.autocomplete = 'off'; box.enterKeyHint = 'send'; go.type = 'submit';
-      box.placeholder = S.talk.length ? 'Change it, or a new vibe' : 'Type a vibe: cozy coffee date';
+      box.placeholder = S.talk.length ? 'Change it, or a new vibe' : 'Describe an outfit: cozy coffee date';
       box.setAttribute('aria-label', S.talk.length ? 'What to change about these outfits, or a new vibe' : 'The vibe you want an outfit for');
       box.value = S.typed;
       box.addEventListener('input', function(){ S.typed = box.value; });

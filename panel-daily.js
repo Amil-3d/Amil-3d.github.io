@@ -73,7 +73,8 @@
     });
   }
   function draftCard(d, paused){
-    var c = P.card(body, d.where + ' draft');  /* the draft's id is internal; who it is to and the subject come right under */
+    var c = P.card(body, d.where + ' draft');
+    c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Draft: ' + (d.subject || 'no subject'));  /* the draft's id is internal; who it is to and the subject come right under */
     var head = el('div', 'p-mail-head');
     head.appendChild(el('div', '', 'To ' + d.to + (d.cc ? ' (cc ' + d.cc + ')' : '')));
     head.appendChild(el('div', 'p-mail-subject', d.subject));
@@ -382,8 +383,8 @@
 
       var c, cols = P.columns(body, 3);
       c = P.card(cols[0], 'Pause everything');
-      c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
-        ' Texts, to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'p-note', (w.paused ? 'Stopped now' : 'Stops') + ': agent runs and running jobs, sending email, check-ins.'));
+      c.appendChild(el('p', 'p-note', 'Keeps working: texts, to-dos, the tracker, reminders.'));
       var a = el('div', 'p-actions');
       if(w.paused){
         P.button(a, 'Turn everything back on', 'main', function(b){

@@ -350,7 +350,7 @@
       tab.href = r.link; tab.target = '_blank'; tab.rel = 'noopener noreferrer';
       a.appendChild(tab);
     }
-    if(r.status === 'Not started'){ P.button(a, 'Started', '', function(b){ change(s, 'internships_edit', { id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
+    if(r.status === 'Not started'){ P.button(a, 'Mark started', '', function(b){ change(s, 'internships_edit', { id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
     if(r.status === 'Not started' || r.status === 'Started'){
       P.button(a, 'I applied', '', function(b){ change(s, 'internships_edit', { id: r.id, status: 'Applied' }, b, 'Counted ' + r.company + '.'); });
     }
