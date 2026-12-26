@@ -355,14 +355,14 @@ window.Closet = (function(){
         }, function(){});
       }
       function say(text, b){ if(text){ told({ say: text }, b, 'Looking for it again.'); } }
-      add(c, add(el('div', 'cl-quiz-top'), el('h2', '', some ? 'Is it one of these?' : 'What is this one?'), left.length > 1 ? el('span', 'cl-where', left.length + ' to go') : null));
+      add(c, add(el('div', 'cl-quiz-top'), el('h2', '', some ? (f.choices.every(function(x){ return x.like; }) ? 'Closest I found' : 'Is it one of these?') : 'What is this one?'), left.length > 1 ? el('span', 'cl-where', left.length + ' to go') : null));
       var about = f.note || (f.said && !some ? 'You said: ' + f.said + '. No picture of it found yet. A photo of its tag or a link helps most.' : f.turn > 1 && !some ? 'Still not found. A photo of its tag or a link works best.' : f.ask || 'Where is it from?');
       add(c, add(el('div', 'cl-quiz-piece'), add(el('span', 'cl-frame'), picture(io, it)), add(el('div', 'cl-row-main'), el('strong', '', it.name), el('small', '', some ? (it.drawn ? 'What you added' : 'Your photo') : about))));
       if(some){
         var row = add(c, el('div', 'cl-mini big')).lastChild;
         f.choices.forEach(function(x){
-          var t = tile(io, { id: x.id, pic: f.turn, name: x.name || 'This one' }, true, function(b){ told({ pick: x.n }, b); });
-          add(t, el('span', 'cl-wears', x.shop));
+          var t = tile(io, { id: x.id, pic: f.look || f.turn, name: x.name || 'This one' }, true, function(b){ told({ pick: x.n }, b); });
+          add(t, el('span', 'cl-wears', (x.like ? 'Similar, ' : '') + x.shop));
           row.appendChild(t);
         });
         add(c, el('p', 'cl-note', 'None of these? ' + about));
