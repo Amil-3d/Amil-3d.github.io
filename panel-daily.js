@@ -73,13 +73,15 @@
     });
   }
   function draftCard(d, paused){
-    var c = P.card(body, d.where + ' draft');  /* the draft's id is internal; who it is to and the subject come right under */
+    var c = P.card(body, d.where + ' draft');
+    c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Draft: ' + (d.subject || 'no subject'));  /* the draft's id is internal; who it is to and the subject come right under */
     var head = el('div', 'p-mail-head');
     head.appendChild(el('div', '', 'To ' + d.to + (d.cc ? ' (cc ' + d.cc + ')' : '')));
     head.appendChild(el('div', 'p-mail-subject', d.subject));
     c.appendChild(head);
     c.appendChild(el('div', 'p-mail-body', d.body));
-    var meta = el('div', 'p-row-meta', 'Saved ' + P.when(d.saved) + (d.asked ? ' · a task is waiting on your yes' : ''));
+    if(d.reply){ answered(c, d); }
+    var meta = el('div', 'p-row-meta', 'Saved ' + P.when(d.saved) + (d.asked ? ' · a job is waiting for you to send this' : ''));
     c.appendChild(meta);
     if(d.note){ c.appendChild(el('p', 'p-note p-outcome', d.note)); }
     if(d.busy || d.status === 'sending'){
@@ -102,6 +104,23 @@
     }
     twice(a, 'Discard', 'Tap again to discard', 'danger', function(b){
       P.press('draft_discard', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, slow ? 'Discarding it in Outlook. This takes about a minute.' : 'Discarded.'); }).catch(function(){});
+    });
+  }
+  /* the email this draft answers, read only when he opens it */
+  function answered(c, d){
+    var box = el('details', 'p-mail-reply'), inside = el('div', ''), asked = false;
+    box.appendChild(el('summary', '', 'See the email you are answering'));
+    box.appendChild(inside); c.appendChild(box);
+    box.addEventListener('toggle', function(){
+      if(!box.open || asked){ return; }
+      asked = true; inside.textContent = 'Reading it…';
+      function no(why){ asked = false; inside.textContent = why; }
+      P.ask('/panel/waiting/original?id=' + encodeURIComponent(d.id)).then(function(r){
+        if(r.status !== 200){ no(r.status === 404 ? 'That email is not there any more.' : 'That email could not be read just now.'); return; }
+        inside.textContent = '';
+        inside.appendChild(el('div', 'p-row-meta', r.body.from + ' · ' + r.body.date));
+        inside.appendChild(el('div', 'p-mail-body', r.body.text + (r.body.cut ? '\n\nThe rest is in Gmail.' : '')));
+      }).catch(function(){ no('That email could not be read just now. Close this and open it to try again.'); });
     });
   }
   function editor(c, d, actions){
@@ -364,8 +383,8 @@
 
       var c, cols = P.columns(body, 3);
       c = P.card(cols[0], 'Pause everything');
-      c.appendChild(el('p', 'p-note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent, email and check-in, and any running job.') +
-        ' Texts, to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'p-note', (w.paused ? 'Stopped now' : 'Stops') + ': agent runs and running jobs, sending email, check-ins.'));
+      c.appendChild(el('p', 'p-note', 'Keeps working: texts, to-dos, the tracker, reminders.'));
       var a = el('div', 'p-actions');
       if(w.paused){
         P.button(a, 'Turn everything back on', 'main', function(b){
@@ -425,7 +444,7 @@
       if(window.Look){
         c = P.card(cols[0], 'Look');
         var looks = P.rows(c);
-        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the Board look. On this device only.', window.Look.get() === 'clean', 'Clean look',
+        switchRow(looks, 'Clean look', 'Flat black, big numbers, round buttons. Off is the circuit board style. On this device only.', window.Look.get() === 'clean', 'Clean look',
                   function(on){ window.Look.set(on ? 'clean' : 'board'); showSwitches(); });
       }
 

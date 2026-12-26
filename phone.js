@@ -601,12 +601,12 @@
     (function(){
       var say = el('button', 'hm-say'), mail = el('button', 'hm-round'), idea = el('button', 'hm-round');
       say.type = mail.type = idea.type = 'button';
-      add(say, icon('chat'), add(el('span', '', 'Message'), el('span', 'hm-wide', ' Claude')));
-      say.setAttribute('aria-label', 'Message Claude');
+      add(say, icon('chat'), add(el('span', '', 'Message'), el('span', 'hm-wide', ' your assistant')));
+      say.setAttribute('aria-label', 'Message your assistant');
       say.addEventListener('click', writeNow);
-      mail.setAttribute('aria-label', 'Mail'); mail.appendChild(icon('mail'));
+      mail.setAttribute('aria-label', 'Mail'); add(mail, icon('mail'), el('small', '', 'Mail'));
       mail.addEventListener('click', function(){ go('mail'); });
-      idea.setAttribute('aria-label', 'New idea'); idea.appendChild(icon('idea'));
+      idea.setAttribute('aria-label', 'New idea'); add(idea, icon('idea'), el('small', '', 'Idea'));
       idea.addEventListener('click', function(){ go('idea'); });
       add(bar, say, mail, idea);
       mailCount = function(n){
@@ -758,7 +758,7 @@
         var box = add(dayBox, el('section', 'card hm-slim')).lastChild, b = el('button', 'hm-track'), f = el('button', 'btn hm-fill' + (s.value ? '' : ' main'), s.value ? 'Change' : 'Fill');
         b.type = f.type = 'button';
         add(b, el('span', 'label', 'Tracker · ' + s.time),
-          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Empty'));
+          el('span', 'hm-now', s.value ? s.value + (keyName(t, s.value) ? ' · ' + keyName(t, s.value) : '') : 'Nothing yet'));
         b.addEventListener('click', function(){ toDay('now'); });
         f.setAttribute('aria-label', (s.value ? 'Change ' : 'Fill ') + s.time + ' in the tracker');
         f.addEventListener('click', function(){
@@ -831,7 +831,7 @@
         fit();
         if(!Array.isArray(today.slots)){ return; }
         var gaps = today.can_fill ? today.slots.slice(0, Math.max(0, today.now_slot)).filter(function(x){ return !x.value; }).length : 0;
-        need(2, gaps ? plural(gaps, 'gap') : '', function(){ toDay('gaps'); }, '', plural(gaps, 'gap') + ' in the tracker');
+        need(2, gaps ? hours(gaps / 2) + ' to log' : '', function(){ toDay('gaps'); }, '', hours(gaps / 2) + ' of the tracker not logged yet');
         return true;
       });
     }
@@ -865,7 +865,7 @@
       if(r.status === 200){
         var n = r.body.waiting.length;
         setBadge('more', n); mailCount(n);   /* on Home the chip is the one that shows it (phone.css) */
-        need(1, n ? plural(n, 'draft') : '', function(){ go('mail'); });
+        need(1, n ? plural(n, 'email draft') : '', function(){ go('mail'); });
       }
       needDone(r.status === 200);
     }).catch(function(){ if(alive()){ needDone(false); } });
@@ -874,7 +874,7 @@
       needDone(r.status === 200);
       if(r.status !== 200 || !r.body.on){ tile(1); return; }
       var d = r.body, due = (d.due || []).length;
-      need(3, due ? plural(due, 'follow-up') : '', function(){ jobState.want = 'due'; go('internships'); });
+      need(3, due ? plural(due, 'follow-up') : '', function(){ jobState.want = 'due'; go('internships'); }, '', plural(due, 'internship follow-up') + ' due');
       var targets = (d.rows || []).filter(function(x){ return x.tier === 'Target' && x.status === 'Not started' && x.open !== 'closed'; }).length;
       function show(ready){
         tile(1, 'Internships', d.count + ' / ' + d.goal, ready ? ready + ' to review' : targets ? plural(targets, 'target') + ' left' : 'applied', function(){ go('internships'); });
@@ -995,7 +995,7 @@
   /* =====================================================================
      Day: to-dos and the tracker
      ===================================================================== */
-  var dayState = { day: '', shown: '', picked: {}, scrolled: '', want: '', ends: null };   /* want: what Home sent him for; ends: a run just filled in from its two ends */
+  var dayState = { day: '', shown: '', picked: {}, unfolded: {}, scrolled: '', want: '', ends: null };   /* want: what Home sent him for; ends: a run just filled in from its two ends */
   function todoRow(list, t, item, after){
     var li = el('li'), b = el('button', 'todo' + (item.open ? '' : ' done'));
     b.type = 'button';
@@ -1057,7 +1057,7 @@
     picker(t, rows);
     showRow(rows[gaps[0]]);
   }
-  function paintPicks(rows){ rows.forEach(function(b, n){ b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false'); }); }
+  function paintPicks(rows){ rows.forEach(function(b, n){ if(dayState.picked[n] && rows.open){ rows.open(n); } b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false'); }); }
   /* Beside the day chips, always in reach: the to-dos (the page opens past them, at the time it is), the gaps, and now */
   function dayJumps(bar, t, list, rows, alive){
     var open = Array.isArray(t.todos) ? t.todos.filter(function(i){ return i.open; }).length : 0, gaps = gapsOf(t);
@@ -1070,7 +1070,7 @@
     }
     if(rows){ jump('To-dos', open ? open + ' open' : 'all done', 'to-todos', function(){ window.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); }); }
     if(rows && gaps.length){ jump(gaps.length === 1 ? 'Gap' : 'Gaps', String(gaps.length), '', function(){ pickGaps(t, rows); }); }
-    if(rows && t.now_slot >= 0){ jump('Now', '', '', function(){ showRow(rows[Math.max(0, t.now_slot - 3)]); }); }
+    if(rows && t.now_slot >= 0){ jump('Now', '', '', function(){ showRow(rows.at(Math.max(0, t.now_slot - 3))); }); }
     if(row.children.length){ bar.appendChild(row); }
   }
   function hours(n){ return (Math.round(n * 100) / 100) + 'h'; }
@@ -1124,7 +1124,7 @@
       b.type = 'button';
       b.setAttribute('aria-pressed', dayState.picked[n] ? 'true' : 'false');
       b.setAttribute('aria-label', s.time + ', ' + (s.value || (missed.indexOf(n) >= 0 ? 'not logged' : 'empty')) + (s.note ? ', note: ' + s.note : ''));
-      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n' + (s.unsent ? ' unsent' : ''), s.unsent ? 'Waiting to send' : s.note || (s.value ? keyName(t, s.value) : missed.indexOf(n) >= 0 ? 'Not logged' : '')));
+      add(b, el('span', 't', s.time), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), el('span', 'n' + (s.unsent ? ' unsent' : ''), s.unsent ? 'Waiting to send' : s.note || (s.value ? keyName(t, s.value) : n === t.now_slot ? 'Now, tap to fill' : missed.indexOf(n) >= 0 ? 'Not logged' : '')));
       b.addEventListener('click', function(){
         /* the first tap and the last one are enough for a run of time; after that each tap adds or takes one */
         var was = chosen();
@@ -1143,13 +1143,51 @@
       buttons.push(b);
       add(list, add(el('li'), b));
     });
+    /* A run of the same thing (a night of sleep, the empty rest of the day) is one row that opens on a tap */
+    var folds = [];
+    runsOf(t, missed).forEach(function(r){
+      var s = t.slots[r[0]], name = s.value ? keyName(t, s.value) : t.now_slot >= 0 ? 'Rest of the day' : 'Nothing yet', key = t.day + ' ' + s.time + ' ' + s.value;
+      if(dayState.unfolded[key]){ return; }
+      var b = el('button', 'slot run'), li = el('li'), long = hours((r[1] - r[0] + 1) / 2), text = spanText(t, r[0], r[1]);
+      b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+      b.setAttribute('aria-label', text + ', ' + (name || s.value) + ', ' + long + '. Show each half hour');
+      add(b, el('span', 't', text), el('span', 'v' + (s.value ? '' : ' none'), s.value || '·'), add(el('span', 'n', (name ? name + ' · ' : '') + long), icon('chev', 'chev')));
+      add(li, b);
+      list.insertBefore(li, buttons[r[0]].parentNode);
+      function hide(on){ for(var i = r[0]; i <= r[1]; i++){ buttons[i].parentNode.hidden = on; } }
+      function open(){ dayState.unfolded[key] = true; hide(false); li.remove(); folds.splice(folds.indexOf(f), 1); }
+      var f = { a: r[0], z: r[1], row: b, open: open };
+      hide(true); folds.push(f);
+      b.addEventListener('click', function(){ open(); buttons[r[0]].focus({ preventScroll: true }); });
+    });
+    function foldAt(n){ return folds.filter(function(f){ return n >= f.a && n <= f.z; })[0]; }
+    buttons.open = function(n){ var f = foldAt(n); if(f){ f.open(); } };
+    buttons.at = function(n){ var f = foldAt(n); return f ? f.row : buttons[n]; };   /* what is on screen for a half hour */
+    chosen().forEach(buttons.open);
     /* open on the current half hour the first time today's row is shown */
     if(t.now_slot >= 0 && (atOnce || dayState.scrolled !== t.day) && buttons[t.now_slot]){
       dayState.scrolled = t.day;
-      setTimeout(function(){ if(alive()){ showRow(buttons[Math.max(0, t.now_slot - 3)]); } }, 60);
+      setTimeout(function(){ if(alive()){ showRow(buttons.at(Math.max(0, t.now_slot - 3))); } }, 60);
     }
     if(Object.keys(dayState.picked).length){ picker(t, buttons); }
     return buttons;
+  }
+  /* Three or more half hours in a row that hold the same thing, with no note, not the current one, and not a gap to fill */
+  function runsOf(t, missed){
+    var out = [], from = 0;
+    function plain(n){ var s = t.slots[n]; return !s.note && !s.unsent && n !== t.now_slot && missed.indexOf(n) < 0 && (s.value || n > t.now_slot + 2); }
+    for(var n = 1; n <= t.slots.length; n++){
+      if(n < t.slots.length && plain(n) && plain(from) && t.slots[n].value === t.slots[from].value){ continue; }
+      if(plain(from) && n - from >= 3){ out.push([from, n - 1]); }
+      from = n;
+    }
+    return out;
+  }
+  /* "7:00 to 9:00 AM", up to the end of the last half hour */
+  function spanText(t, a, z){
+    function at(n){ return n < t.slots.length ? t.slots[n].time : '12:00 AM'; }
+    var from = at(a), to = at(z + 1);
+    return a === z ? from : (from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from) + ' to ' + to;
   }
   function chosen(){ return Object.keys(dayState.picked).map(Number).sort(function(a, b){ return a - b; }); }
   /* The picker docks above the tabs without covering the list, so more slots can be picked while it is open */
@@ -1162,14 +1200,9 @@
   }
   /* What is picked, in words that cannot be read as more than it is: "7:00 to 9:00 AM" only when every half hour in it is */
   function pickedText(t, slots){
-    function at(n){ return n < t.slots.length ? t.slots[n].time : '12:00 AM'; }
-    function run(a, z){   /* up to the end of the last half hour */
-      var from = at(a), to = at(z + 1);
-      return a === z ? from : (from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from) + ' to ' + to;
-    }
     var runs = [];
     slots.forEach(function(n){ var r = runs[runs.length - 1]; if(r && r[1] === n - 1){ r[1] = n; } else { runs.push([n, n]); } });
-    return runs.slice(0, 3).map(function(r){ return run(r[0], r[1]); }).join(', ') + (runs.length > 3 ? ' and ' + (runs.length - 3) + ' more' : '');
+    return runs.slice(0, 3).map(function(r){ return spanText(t, r[0], r[1]); }).join(', ') + (runs.length > 3 ? ' and ' + (runs.length - 3) + ' more' : '');
   }
   function picker(t, rows){
     var slots = chosen();
@@ -1302,8 +1335,25 @@
     });
   }
   var mailRead = {};   /* long ones he has opened, so a redraw does not fold them again */
+  /* the email this draft answers, read only when he opens it */
+  function answered(c, d){
+    var box = add(c, el('details', 'mail-reply')).lastChild, asked = false;
+    box.appendChild(el('summary', '', 'See the email you are answering'));
+    var inside = add(box, el('div', 'meta')).lastChild;
+    box.addEventListener('toggle', function(){
+      if(!box.open || asked){ return; }
+      asked = true; inside.textContent = 'Reading it…';
+      function no(why){ asked = false; inside.textContent = why; }
+      ask('/panel/waiting/original?id=' + encodeURIComponent(d.id)).then(function(r){
+        if(r.status !== 200){ no(r.status === 404 ? 'That email is not there any more.' : 'That email could not be read just now.'); return; }
+        inside.textContent = '';
+        add(inside, el('p', 'meta', r.body.from + ' · ' + r.body.date), el('div', 'mail-body', r.body.text + (r.body.cut ? '\n\nThe rest is in Gmail.' : '')));
+      }).catch(function(){ no('That email could not be read just now. Close this and open it to try again.'); });
+    });
+  }
   function draft(root, d, paused, again){
     var c = card(root, d.where + ' draft'), edited = mailEdited(d);
+    c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Draft: ' + (d.subject || 'no subject'));   /* four cards of the same buttons, told apart by voice */
     c.parentNode.querySelector('.card-head').appendChild(el('span', 'pill' + (edited ? ' warn' : ''), d.busy || d.status === 'sending' ? 'Working on it' : edited ? 'Edited, not sent' : 'Not sent'));
     add(c, el('div', 'mail-to', 'To ' + d.to + (d.cc ? ' · cc ' + d.cc : '')), el('div', 'mail-subject', d.subject || '(no subject)'));
     var text = add(c, el('div', 'mail-body', d.body)).lastChild;
@@ -1313,7 +1363,8 @@
       whole = function(){ mailRead[readKey] = true; whole = null; text.classList.remove('short'); all.remove(); if(send){ send.textContent = 'Send'; } };
       all = linkButton(c, 'Show the whole email', function(){ whole(); });
     }
-    c.appendChild(el('p', 'meta', 'Saved ' + when(d.saved) + (d.asked ? ' · a job is waiting on your yes' : '')));
+    if(d.reply){ answered(c, d); }
+    c.appendChild(el('p', 'meta', 'Saved ' + when(d.saved) + (d.asked ? ' · a job is waiting for you to send this' : '')));
     if(d.note){ c.appendChild(el('p', 'note', d.note)); }
     if(d.busy || d.status === 'sending'){
       c.appendChild(el('p', 'note', d.where === 'Outlook' ? 'Working in Outlook. This takes about a minute.' : 'Working on it…'));
@@ -1428,7 +1479,7 @@
     });
     /* Board or Clean (Dec 16): the whole site's look, shared with the panel and the portfolio by look.js */
     if(window.Look){
-      var lookSide = item('skin', 'Look', 'Tap to switch between Board and Clean', function(){
+      var lookSide = item('skin', 'Look', 'Circuit board style or clean, on all your pages', function(){
         window.Look.flip(); lookSide.textContent = window.Look.name(); setThemeColor();
         toast(window.Look.name() + ' look on, here and on your other pages.');
       }, window.Look.name(), '', true);
@@ -1664,8 +1715,9 @@
         meter(b, d.spent, d.total, d.this_month ? d.today / d.days_in : null).classList.toggle('ahead', ahead > 0);
         if(d.this_month){
           var days = d.days_in - d.today + 1;   /* today counts */
-          b.appendChild(el('p', 'meta', (ahead > 0 ? money(ahead, true) + ' ahead of an even pace' : ahead < 0 ? money(-ahead, true) + ' under an even pace' : 'Right on an even pace') +
-            ' (the line) for day ' + d.today + ' of ' + d.days_in + '.' + (left > 0 ? ' That leaves ' + money(Math.floor(left / days), true) + ' a day, counting today.' : '')));
+          if(left > 0){ b.appendChild(el('p', 'note', (left / days >= 100 ? money(Math.floor(left / days / 100) * 100, true) : money(Math.floor(left / days))) + ' a day from today keeps you inside it.')); }
+          b.appendChild(el('p', 'meta', (ahead > 0 ? money(ahead, true) + ' over pace' : ahead < 0 ? money(-ahead, true) + ' under pace' : 'Right on pace') +
+            ' for day ' + d.today + ' of ' + d.days_in + '. The line on the bar is an even pace.'));
         }
       }
       if(d.saved){ root.appendChild(el('p', 'meta', money(d.saved) + ' went to Robinhood this month (savings, not spending).')); }
@@ -1678,7 +1730,7 @@
         var items = el('ul', 'buys');
         add(b, add(el('div', 'cat-top'), el('span', 'cat-name', c.name), el('span', 'item-side', money(c.spent) + (c.limit ? ' / ' + money(c.limit, true) : '')), opens ? icon('chev', 'chev') : null));
         add(b, el('div', 'meta', plural(c.count, 'purchase') + (c.limit ? '' : ' · no limit set')));
-        if(c.limit){ meter(b, c.spent, c.limit, d.this_month ? d.today / d.days_in : null); }   /* a bar only where there is something to fill */
+        if(c.limit){ meter(b, c.spent, c.limit, d.this_month ? d.today / d.days_in : null).classList.toggle('ahead', d.this_month && c.spent > c.limit * d.today / d.days_in); }   /* a bar only where there is something to fill */
         c.items.forEach(function(i){ items.appendChild(buyRow(i, c.name, names, d.words || [])); });
         if(opens){
           b.type = 'button';
@@ -1829,7 +1881,7 @@
     var li = add(list, el('li', 'with-more')).lastChild;
     var b = el('button', 'item'); b.type = 'button';
     b.addEventListener('click', function(){ openItem(i); });
-    var side = i.kind === 'cards' ? i.count + ' cards' : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
+    var side = i.kind === 'cards' ? (i.known ? i.known + ' of ' + i.count + ' known' : i.count + ' cards') : i.total ? i.done + '/' + i.total : i.mock ? 'mock' : '';
     add(li, add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title),
       el('div', 'item-sub', [i.pinned && !i.archived && !inPins ? 'Pinned' : '', studyClass && !inPins ? '' : i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' · '))),
       side ? el('span', 'count', side) : null, i.archived ? icon('chev', 'chev') : null));
@@ -2046,13 +2098,13 @@
         add(card(root), el('p', 'mid', 'No card sets yet'), el('p', 'note', 'Card sets you export to the study library land here.'));
         return;
       }
-      var ul = add(card(root, 'Your sets \u00b7 mastered / cards'), el('ul', 'list')).lastChild;
+      var ul = add(card(root, 'Your sets'), el('ul', 'list')).lastChild;
       all.forEach(function(i){
         var b = el('button', 'item');
         b.type = 'button';
         b.addEventListener('click', function(){ study(root, i.id); });
         var sub = [i['class'], i.test, i.test_date ? 'test ' + dayText(i.test_date) : ''].filter(Boolean).join(' \u00b7 ');
-        add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', (i.known || 0) + '/' + i.count), icon('chev', 'chev'))));
+        add(ul, add(el('li'), add(b, add(el('div', 'item-main'), el('div', 'item-title', i.title), el('div', 'item-sub', sub)), el('span', 'count', i.known ? i.known + ' of ' + i.count + ' known' : i.count + ' cards'), icon('chev', 'chev'))));
       });
     }).catch(function(e){ if(alive()){ failed(root, e); } });
   }, 'study');
@@ -2207,7 +2259,7 @@
       link.href = r.link; link.target = '_blank'; link.rel = 'noopener noreferrer';
       a.appendChild(link);
     }
-    if(r.status === 'Not started'){ button(a, 'Started', 'quiet', function(b){ jobAct({ id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
+    if(r.status === 'Not started'){ button(a, 'Mark started', 'quiet', function(b){ jobAct({ id: r.id, status: 'Started' }, b, r.company + ': started.'); }); }
     if(r.status === 'Not started' || r.status === 'Started'){ button(a, 'I applied', 'quiet', function(b){ jobAct({ id: r.id, status: 'Applied' }, b, 'Counted ' + r.company + '.'); }); }
     if(r.status === 'Applied'){ button(a, 'Interview', 'quiet', function(b){ jobStatus(r, 'Interviewing', b, r.company + ': interviewing.'); }); }
     if(r.status === 'Interviewing'){ button(a, 'Offer', 'quiet', function(b){ jobStatus(r, 'Offer', b, 'An offer from ' + r.company + '.'); }); }
@@ -2220,7 +2272,7 @@
     var m = d.materials || {};
     var files = add(c, el('div', 'job-files')).lastChild;
     files.appendChild(el('span', 'label', 'Your materials'));
-    if(!m.on || !(m.files || []).length){ files.appendChild(el('span', 'meta', 'Add your resume in Misc and it shows here.')); }
+    if(!m.on || !(m.files || []).length){ files.appendChild(el('span', 'meta', 'Add your resume under More, Files and it shows here.')); }
     (m.files || []).forEach(function(f){ button(files, f.name + ' ↓', 'quiet job-small', function(b){ jobFile(f, b); }); });
     if(r.why){ copyBlock(c, 'Why this company (draft)', r.why, 'The answer'); }
     var h = r.help || {}, help = add(c, el('div', 'job-help')).lastChild;
@@ -2588,8 +2640,8 @@
       var w = r.body;
       setPaused(w.paused);
       var c = card(root, 'Pause everything');
-      c.appendChild(el('p', 'note', (w.paused ? 'Paused: no agent runs, emails or check-ins.' : 'Stops every agent run, email send and check-in.') +
-        ' Texts, to-dos, the tracker and reminders keep working.'));
+      c.appendChild(el('p', 'note', (w.paused ? 'Stopped now' : 'Stops') + ': agent runs, sending email, check-ins.'));
+      c.appendChild(el('p', 'note', 'Keeps working: texts, to-dos, the tracker, reminders.'));
       var a = add(c, el('div', 'btns gap')).lastChild;
       if(w.paused){
         button(a, 'Turn everything back on', 'go wide', function(b){ press('resume_all', {}, b).then(function(r){ render(); told(r, 'Everything is back on.'); }).catch(function(){}); });

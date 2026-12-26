@@ -60,8 +60,7 @@ html[data-look="clean"]:not([data-theme="light"]) .mo-card{border-color:transpar
 .mo-tile.long b{font-size:17px}
 .mo-tile.bad b,.mo-tiles.dead .bad b{color:var(--danger)}
 
-.mo-tabs{overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--s4));padding:0 var(--s4)}
-.mo-tabs::-webkit-scrollbar{display:none}
+.mo-tabs{flex-wrap:wrap}
 .mo-said{margin:var(--s3) 0 var(--s1);font-size:14px;line-height:1.45;min-height:7.3em}
 .mo-said span{color:var(--muted)}
 .mo-no{color:var(--danger)!important}
@@ -72,11 +71,11 @@ html[data-look="clean"]:not([data-theme="light"]) .mo-card{border-color:transpar
 .mo-typing{display:flex;align-items:center;gap:6px;font:500 14px/1 var(--mono);color:var(--muted);margin:-6px 0}
 .mo-type{width:84px;height:32px;padding:0 8px;text-align:right;font:500 16px/1 var(--mono);color:var(--text);background:var(--surface-2);border:1px solid var(--accent);border-radius:var(--radius-sm)}
 .mo-line{grid-column:1/-1;display:flex;align-items:center;gap:var(--s2)}
-.mo-step{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--text);font:500 20px/1 var(--sans);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mo-step{flex:none;width:44px;height:44px;border:1px solid var(--control);border-radius:50%;background:none;color:var(--text);font:500 20px/1 var(--sans);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mo-step:active{background:var(--surface-2)}
 .mo-line input{flex:1;min-width:0;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:pan-y}
-.mo-line input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--at,50%),var(--line) var(--at,50%))}
-.mo-line input::-moz-range-track{height:4px;border-radius:4px;background:var(--line)}
+.mo-line input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--at,50%),var(--control) var(--at,50%))}
+.mo-line input::-moz-range-track{height:4px;border-radius:4px;background:var(--control)}
 .mo-line input::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent)}
 .mo-line input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--text);border:0}
 .mo-line input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--text);border:0}
@@ -122,6 +121,13 @@ i.k-main{border-color:var(--accent)!important}
 .mo-lessons li{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .mo-lessons p{margin:var(--s1) 0 var(--s3);color:var(--muted);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
 .mo-lessons>li>.btn{margin-top:auto}
+.mo-more{display:none}
+@media(max-width:639px){
+  .mo-lessons>li{position:relative;padding-bottom:var(--s4)}
+  .mo-lessons>li:not(.open)>p{display:none}
+  .mo-lessons>li>h3{padding:10px 64px 10px 0}
+  .mo-more{display:block;position:absolute;right:0;top:0;min-width:56px;min-height:44px;padding:0;text-align:right;font:500 15px/1 var(--sans);color:var(--accent);background:none;border:0;cursor:pointer}
+}
 .mo-card .btn:disabled{opacity:.45;cursor:default}
 /* what the button did, under the button. Its own row in the grid, so the buttons beside it stay put */
 .mo-lessons>li{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:start}

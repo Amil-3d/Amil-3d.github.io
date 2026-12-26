@@ -264,6 +264,10 @@ textarea.input{resize:none;line-height:1.4}
 .slot .v.none{color:var(--hair);font-weight:400}
 .slot .n{font-size:var(--fs-xs);color:var(--ink-3);max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a half hour that went by empty: an edge and words, so it does not look like one still to come */
+.slots li[hidden]{display:none}
+.slot.run{grid-template-columns:minmax(64px,auto) 1fr auto;min-height:52px}
+.slot.run .n{display:flex;align-items:center;gap:6px;max-width:none}
+.slot.run .chev{width:16px;height:16px;transform:rotate(90deg)}
 .slot.missed{box-shadow:inset 2px 0 0 var(--ink-3)}
 .slot.missed .v.none{color:var(--ink-3)}
 .day-sums{margin:0;padding:0 var(--pad) 8px}
@@ -297,6 +301,9 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .mail-to{font-size:var(--fs-sm);color:var(--ink-2);overflow-wrap:anywhere}
 .mail-subject{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.015em;line-height:1.25;margin:2px 0 8px;overflow-wrap:anywhere}
 .mail-body{white-space:pre-wrap;font-size:var(--fs-md);line-height:1.5;overflow-wrap:anywhere;position:relative}
+.mail-reply summary{min-height:44px;display:flex;align-items:center;color:var(--accent);cursor:pointer;list-style:none}
+.mail-reply summary::-webkit-details-marker{display:none}
+.mail-reply .mail-body{padding:12px;border-radius:12px;background:var(--bg);color:var(--ink-2)}
 .mail-body.short{max-height:9.2em;overflow:hidden}
 .mail-body.short::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,var(--surface))}
 .link{background:none;border:0;padding:8px 0;color:var(--accent);font-size:var(--fs-sm);min-height:44px}
@@ -590,6 +597,8 @@ html.side-strip .wb-full .wb-bar{padding-top:8px;padding-left:calc(8px + max(var
 .hm-say,.hm-round{height:48px;border:1px solid transparent;border-radius:var(--round,999px);background:var(--surface-2,var(--hair));color:var(--ink-2)}
 .hm-say{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;text-align:left}
 .hm-round{flex:none;width:48px;padding:0;display:flex;align-items:center;justify-content:center;position:relative}
+.hm-round small{font-size:11px;line-height:1;margin-top:2px}
+.hm-round{flex-direction:column}
 .hm-bar svg{width:20px;height:20px;flex:none;color:var(--accent)}
 .hm-say:active,.hm-round:active,.more-tile:active{background:var(--accent-soft)}
 .hm-round .badge,.more-tile .badge{position:absolute;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:var(--on-bad);font-size:var(--fs-xs);display:flex;align-items:center;justify-content:center}
