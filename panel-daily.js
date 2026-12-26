@@ -79,6 +79,7 @@
     head.appendChild(el('div', 'p-mail-subject', d.subject));
     c.appendChild(head);
     c.appendChild(el('div', 'p-mail-body', d.body));
+    if(d.reply){ answered(c, d); }
     var meta = el('div', 'p-row-meta', 'Saved ' + P.when(d.saved) + (d.asked ? ' · a job is waiting for you to send this' : ''));
     c.appendChild(meta);
     if(d.note){ c.appendChild(el('p', 'p-note p-outcome', d.note)); }
@@ -102,6 +103,23 @@
     }
     twice(a, 'Discard', 'Tap again to discard', 'danger', function(b){
       P.press('draft_discard', { id: d.id, mark: d.mark }, b).then(function(r){ after(r, slow ? 'Discarding it in Outlook. This takes about a minute.' : 'Discarded.'); }).catch(function(){});
+    });
+  }
+  /* the email this draft answers, read only when he opens it */
+  function answered(c, d){
+    var box = el('details', 'p-mail-reply'), inside = el('div', ''), asked = false;
+    box.appendChild(el('summary', '', 'See the email you are answering'));
+    box.appendChild(inside); c.appendChild(box);
+    box.addEventListener('toggle', function(){
+      if(!box.open || asked){ return; }
+      asked = true; inside.textContent = 'Reading it…';
+      function no(why){ asked = false; inside.textContent = why; }
+      P.ask('/panel/waiting/original?id=' + encodeURIComponent(d.id)).then(function(r){
+        if(r.status !== 200){ no(r.status === 404 ? 'That email is not there any more.' : 'That email could not be read just now.'); return; }
+        inside.textContent = '';
+        inside.appendChild(el('div', 'p-row-meta', r.body.from + ' · ' + r.body.date));
+        inside.appendChild(el('div', 'p-mail-body', r.body.text + (r.body.cut ? '\n\nThe rest is in Gmail.' : '')));
+      }).catch(function(){ no('That email could not be read just now. Close this and open it to try again.'); });
     });
   }
   function editor(c, d, actions){

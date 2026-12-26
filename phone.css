@@ -301,6 +301,9 @@ body.docked .toast{bottom:calc(var(--tabs) + var(--bottom) + 12px)}
 .mail-to{font-size:var(--fs-sm);color:var(--ink-2);overflow-wrap:anywhere}
 .mail-subject{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.015em;line-height:1.25;margin:2px 0 8px;overflow-wrap:anywhere}
 .mail-body{white-space:pre-wrap;font-size:var(--fs-md);line-height:1.5;overflow-wrap:anywhere;position:relative}
+.mail-reply summary{min-height:44px;display:flex;align-items:center;color:var(--accent);cursor:pointer;list-style:none}
+.mail-reply summary::-webkit-details-marker{display:none}
+.mail-reply .mail-body{padding:12px;border-radius:12px;background:var(--bg);color:var(--ink-2)}
 .mail-body.short{max-height:9.2em;overflow:hidden}
 .mail-body.short::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,var(--surface))}
 .link{background:none;border:0;padding:8px 0;color:var(--accent);font-size:var(--fs-sm);min-height:44px}

@@ -1335,6 +1335,22 @@
     });
   }
   var mailRead = {};   /* long ones he has opened, so a redraw does not fold them again */
+  /* the email this draft answers, read only when he opens it */
+  function answered(c, d){
+    var box = add(c, el('details', 'mail-reply')).lastChild, asked = false;
+    box.appendChild(el('summary', '', 'See the email you are answering'));
+    var inside = add(box, el('div', 'meta')).lastChild;
+    box.addEventListener('toggle', function(){
+      if(!box.open || asked){ return; }
+      asked = true; inside.textContent = 'Reading it…';
+      function no(why){ asked = false; inside.textContent = why; }
+      ask('/panel/waiting/original?id=' + encodeURIComponent(d.id)).then(function(r){
+        if(r.status !== 200){ no(r.status === 404 ? 'That email is not there any more.' : 'That email could not be read just now.'); return; }
+        inside.textContent = '';
+        add(inside, el('p', 'meta', r.body.from + ' · ' + r.body.date), el('div', 'mail-body', r.body.text + (r.body.cut ? '\n\nThe rest is in Gmail.' : '')));
+      }).catch(function(){ no('That email could not be read just now. Close this and open it to try again.'); });
+    });
+  }
   function draft(root, d, paused, again){
     var c = card(root, d.where + ' draft'), edited = mailEdited(d);
     c.parentNode.querySelector('.card-head').appendChild(el('span', 'pill' + (edited ? ' warn' : ''), d.busy || d.status === 'sending' ? 'Working on it' : edited ? 'Edited, not sent' : 'Not sent'));
@@ -1346,6 +1362,7 @@
       whole = function(){ mailRead[readKey] = true; whole = null; text.classList.remove('short'); all.remove(); if(send){ send.textContent = 'Send'; } };
       all = linkButton(c, 'Show the whole email', function(){ whole(); });
     }
+    if(d.reply){ answered(c, d); }
     c.appendChild(el('p', 'meta', 'Saved ' + when(d.saved) + (d.asked ? ' · a job is waiting for you to send this' : '')));
     if(d.note){ c.appendChild(el('p', 'note', d.note)); }
     if(d.busy || d.status === 'sending'){

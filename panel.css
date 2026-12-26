@@ -230,6 +230,8 @@ a.p-pill{text-decoration:none}
 /* ---------- Inbox: an email draft ---------- */
 .p-mail-head{color:var(--p-ink-2);overflow-wrap:anywhere}
 .p-mail-subject{font-size:var(--p-fs-4);font-weight:600;color:var(--p-ink);margin-top:2px}
+.p-mail-reply summary{min-height:32px;display:flex;align-items:center;cursor:pointer;color:var(--p-accent-ink);list-style:none}
+.p-mail-reply summary::-webkit-details-marker{display:none}
 .p-mail-body{margin:12px 0;padding:12px;background:var(--p-bg);border:1px solid var(--p-line);border-radius:var(--p-radius-small);white-space:pre-wrap;overflow-wrap:anywhere}
 .p-outcome{margin:10px 0 0}
 .p-edit{margin-top:12px;border-top:1px solid var(--p-line)}
